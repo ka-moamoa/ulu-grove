@@ -799,3 +799,27 @@ body.stormPair header{z-index:4}
  .planStats strong,.planBanner strong{font-size:12px}
  .planStats small,.planBanner small{font-size:10px}
 }
+
+#careBox{width:min(460px,94vw)}
+#careForm{padding:22px}
+#careForm h2{font-size:21px}
+#careForm label{font-size:13px;color:var(--soft)}
+#careChoice{display:block;width:100%;max-width:100%;margin-top:6px;background:#1d382f;color:white;padding:11px;border:1px solid #658372;border-radius:8px;font-size:14px}
+#carePreview{color:var(--a);font-size:13px}
+#cancelCare{font-size:26px;width:34px;height:34px}
+#rcForm>.rcEdges{margin:12px 0}
+.severePreview{border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--a);background:#c6f08c0c;font-size:14px;line-height:1.55;margin:10px 0}
+#rcForm .rcFields>label{min-width:0}
+#trialView .rcStats>div:first-child{min-width:0}
+#trialView .rcAmount{flex:none}
+#trialView .rcStats small{overflow-wrap:break-word}
+#rcForm select{overflow:hidden;text-overflow:ellipsis}
+#planStorm .linkTrial[data-action=severe]{color:var(--gold)}
+@media(max-width:760px){
+ #careForm{padding:15px}
+ #rcForm .rcFields label:first-child:last-of-type{grid-column:1/-1}
+ #rcForm .rcEdges label{font-size:11px;gap:3px}
+ #rcForm .rcFields select{padding-inline:6px;font-size:12px}
+ .rcReport td,.rcReport th{padding-inline:3px;font-size:11px}
+ #rcForm .rcFields label{align-content:end}
+}

@@ -131,6 +131,23 @@ export function squall(surface,roots,scene,sun,sky,layers){
  const mapSun=color(0xc2d9f3),mapFog=color(0x9ebcc2),mapSky=color(0x91b6c8)
  const dry=color(0xffffff),wet=color(0x819b93)
  const axis=new T.Vector3(),bend=new T.Matrix4()
+ const hinge=new T.Vector3(),settle=new T.Matrix4()
+ // Pivot about the roots. The terminal angle follows the tangent plane
+ // with a little clearance for the trunk. Lower boughs fold under the
+ // tree at contact while the span across the wind stays unchanged.
+ function topple(matrix,id,fall,heading,level){
+  const a=heading+.115*Math.sin(2.37*id+.64)
+  const x=-Math.sin(a),z=Math.cos(a)
+  const grade=level?-(level.elements[1]*x+level.elements[9]*z):0
+  const turn=fall*(Math.PI/2-Math.atan(grade+.155))
+  const flatten=.84*smooth((fall-.39)/.61)
+  settle.set(1-flatten*x*x,0,-flatten*x*z,0,
+             0,1,0,0,
+             -flatten*x*z,0,1-flatten*z*z,0,
+             0,0,0,1)
+  hinge.set(z,0,-x)
+  matrix.premultiply(settle).premultiply(bend.makeRotationAxis(hinge,turn))
+ }
  let power=0
  function light(v,map=false){
   power=v
@@ -154,13 +171,14 @@ export function squall(surface,roots,scene,sun,sky,layers){
   // Keep a light historical wind visibly gentler than a 45-knot example.
   const kt=state.kt||0,peak=Math.max(40,state.peak?.kt||state.peak||kt||1)
   const onset=smooth(p/.15)*smooth((1-p)/.17)
-  const force=onset*clamp(kt/peak)
-  const mood=state.peak?onset*(.32+.68*clamp(kt/peak)):0
+  const force=onset*(state.displayForce??clamp(kt/peak))
+  const mood=state.displayForce!=null?force:state.peak?onset*(.32+.68*clamp(kt/peak)):0
   light(mood,mode==='storms')
   rainAt(reduced?0:t,mood,dx,dz)
   const gust=reduced?0:Math.sin(t*5)+.46*Math.sin(t*11.7)
   const lean=force*(.155+.029*gust)
-  layers.bend(dx*lean,dz*lean)
+  layers.bend(dx*lean,dz*lean,state.rowFall)
+  const fallHeading=(state.fallFrom??state.peak?.from??state.from??0)*Math.PI/180
   axis.set(dz,0,-dx)
   for(let j=0;j<2;j++){
    const [leaves,fruit]=debris[j]
@@ -168,13 +186,15 @@ export function squall(surface,roots,scene,sun,sky,layers){
    for(const {id,x,z} of cells){
     const m=models[j][id]
     if(!m.g.visible||m.kind!=='ulu')continue
-    const loss=clamp(damage?.[j]?.[id]??0)
-    const local=onset*clamp((wind?.[j]?.[id]??kt)/peak)
+    const fall=clamp(state.felled?.[j]?.[id]??0)
+    const loss=Math.max(fall,clamp(damage?.[j]?.[id]??0))
+    const local=onset*(state.displayForce??clamp((wind?.[j]?.[id]??kt)/peak))
     const shake=reduced?0:Math.sin(t*7.1+id*2.2)+.44*Math.cos(13.7*t+id)
     const flex=(.26+.045*gust+.035*shake)*local**1.45
     m.body.matrixAutoUpdate=false
     m.body.updateMatrix()
-    m.body.matrix.premultiply(bend.makeRotationAxis(axis,flex))
+    m.body.matrix.premultiply(bend.makeRotationAxis(axis,flex*(1-fall)))
+    if(fall)topple(m.body.matrix,id,fall,fallHeading,level)
     if(level)m.body.matrix.premultiply(level)
     // Mapped damage controls visible loss. Regrowth reverses the same branch
     // changes, so moving the timeline in either direction gives the same frame.

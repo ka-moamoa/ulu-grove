@@ -49,6 +49,30 @@ export function landuse(scene,roots){
   // Keep living windbreaks separate from the rigid paddock posts so the
   // canopy and trunks can bend without moving the animals or map annotations.
   const trunks=batch(layer,wood,material,80)
+  const row=[plants.node,trunks.node],sections=[]
+  let upright=null,lastFall=0
+  // Failed rows fold outwards around their own edge, even on a slope.
+  // Keep the unbent instances for seeking across the failure in either
+  // direction. Leave fences, animals and the other viewport untouched.
+  function collapse(fall){
+   if(fall===lastFall||!sections.length)return
+   lastFall=fall
+   upright??=row.map(n=>n.instanceMatrix.array.slice(0,n.count*16))
+   const angle=fall*1.46,depth=1-.88*fall*fall,span=1-.54*fall
+   const anchor=v(),axis=v(),roll=new T.Matrix4(),piece=new T.Matrix4()
+   for(const {side,first,end} of sections){
+    const x=side===1?1:side===3?-1:0,z=side===0?-1:side===2?1:0
+    anchor.set(x*20.45,0,z*15.32)
+    roll.makeRotationAxis(axis.set(z,0,-x),angle)
+    roll.scale(v(x?depth:1,span,z?depth:1))
+    roll.setPosition(anchor.clone().sub(anchor.clone().applyMatrix4(roll)))
+    for(let k=0;k<row.length;k++)for(let i=first[k];i<end[k];i++){
+     piece.fromArray(upright[k],16*i)
+     row[k].setMatrixAt(i,piece.premultiply(roll))
+    }
+   }
+   for(const n of row)n.instanceMatrix.needsUpdate=true
+  }
   function fence(x,z,X,Z,height=1.03,guard=false){
    posts.add(x,height/2,z,.055,height,.055,guard?0x966037:0x724c36)
    const tone=guard?0xabc9bc:0xfff2b4
@@ -74,6 +98,7 @@ export function landuse(scene,roots){
    herd.add(animal)
   }
   function windbreak(side,H){
+   const first=row.map(n=>n.count)
    const r=random(1942+side),horizontal=side%2===0
    const count=horizontal?22:17
    for(let i=0;i<count;i++){
@@ -87,6 +112,7 @@ export function landuse(scene,roots){
      plants.add(x+r()*.66-.33,y,z+r()*.68-.34,w+r()*.4,H*(.15+r()*.09),w+r()*.38,[0x245e43,0x1c5944,0x307653,0x296d44,0x478444,0x598932,0x71a340][t],r()*3)
     }
    }
+   sections.push({side,first,end:row.map(n=>n.count)})
   }
   // In a growing orchard only the tree-top markers move. Leave windbreaks,
   // ground overlays and all of the fence and herd geometry in place.
@@ -110,12 +136,13 @@ export function landuse(scene,roots){
    }
    rims.finish()
   }
-  return {row:[plants.node,trunks.node],tween,update(a,l,h,mode,impact,scheduled){
+  return {row,collapse,tween,update(a,l,h,mode,impact,scheduled){
    const isWind=mode==='storms',isGrazing=mode==='pasture'
    const g=a.grazing
    groundBand=isWind?impact.band:null;rowHeight=l.height
    const barriers=mode==='split'||mode==='recovery'||(level||scheduled)&&['site','grove'].includes(mode)
    layer.visible=isGrazing||isWind||barriers&&l.edges.some(Boolean)
+   sections.length=0;upright=null;lastFall=0
    if(!layer.visible)return
    const groups=[plants,posts,lines,pads,rims,trunks]
    groups.forEach(b=>b.clear());herd.clear()
@@ -178,11 +205,15 @@ export function landuse(scene,roots){
   tween(trees){
    models[0].tween(trees[0]);models[1].tween(trees[1])
   },
-  bend(dx,dz){
-   for(const {row} of models)for(const tree of row){
-    tree.matrixAutoUpdate=false
-    tree.matrix.set(1,dx,0,0, 0,1,0,0, 0,dz,1,0, 0,0,0,1)
-    tree.matrixWorldNeedsUpdate=true
+  bend(dx,dz,rowFall){
+   for(let j=0;j<models.length;j++){
+    const fall=Math.max(0,Math.min(1,rowFall?.[j]??0))
+    models[j].collapse(fall)
+    for(const tree of models[j].row){
+     tree.matrixAutoUpdate=false
+     tree.matrix.set(1,dx*(1-fall),0,0, 0,1,0,0, 0,dz*(1-fall),1,0, 0,0,0,1)
+     tree.matrixWorldNeedsUpdate=true
+    }
    }
   },
   tick(t){

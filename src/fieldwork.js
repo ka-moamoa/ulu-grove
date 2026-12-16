@@ -1,4 +1,4 @@
-import {cells,parse,initial,run,table,entry} from './model.js'
+import {cells,parse,initial,run,evaluate,table,entry} from './model.js'
 import wind from '../data/wind.json' with {type:'json'}
 import mini from '../weather/hone.json' with {type:'json'}
 import {windEvent} from '../atlas/wind/wind.js'
@@ -68,10 +68,23 @@ export function restore(raw){
  function check(ok){if(!ok)throw Error('Invalid field settings.')}
  function num(v,min,max){check(Number.isInteger(v)&&v>=min&&v<=max);return v}
  function bool(v){check(typeof v==='boolean');return v}
+ function record(v){return v&&typeof v==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(v))}
  check(Array.isArray(layouts)&&layouts.length===2)
  const plans=layouts.map(l=>{
   check(Array.isArray(l.edges)&&l.edges.length===4&&Array.isArray(l.mask)&&l.mask.length===48)
-  return {edges:l.edges.map(v=>num(v,0,1)),height:num(l.height,1,10),guard:bool(l.guard),mask:l.mask.map(bool)}
+  const layout={edges:l.edges.map(v=>num(v,0,1)),height:num(l.height,1,10),guard:bool(l.guard),mask:l.mask.map(bool)}
+  if(Object.hasOwn(l,'care')){
+   check(record(l.care))
+   layout.care={}
+   for(const [key,action] of Object.entries(l.care)){
+    const id=num(Number(key),0,cells.length-1)
+    check(String(id)===key&&record(action)&&Object.keys(action).length===1)
+    const [kind]=Object.keys(action)
+    check(kind==='years'||kind==='replant')
+    layout.care[id]={[kind]:num(action[kind],kind==='years'?1:0,5)}
+   }
+  }
+  return layout
  })
  const {species,size,kg,days,milk,forage}=herd
  check(['sheep','cattle'].includes(species))
@@ -203,7 +216,7 @@ export function eventImpact(a,l,w,frames=sampleSeries(w),g=visit(a,l,animals()))
  const frac=kt=>lossFraction(kt,w)
  const costs=peaks.map((kt,i)=>treeBaseline(a.details[i])*frac(kt))
  const lost=costs.reduce((a,b)=>a+b,0)
- const base=a.base??a.lb
+ const base=a.potential??a.base??a.lb
  return {open,peaks,costs,lost,bare:base*frac(open),remaining:base-lost}
 }
 
@@ -212,25 +225,41 @@ export function eventImpact(a,l,w,frames=sampleSeries(w),g=visit(a,l,animals()))
 export function stormPenalty(a,damage){
  let lost=0
  for(const t of a.details)if(t?.kind==='ulu')lost+=treeBaseline(t)*damage[t.id]
- return Math.min(lost,a.base??a.lb)
+ return Math.min(lost,a.potential??a.base??a.lb)
 }
+
+// Only the cohort present at impact can have a treatment. A stale instruction
+// on an empty cell, bed or later planting must never change that planting.
+function careFor(plan,layout,year){
+ if(!year||!layout.care)return []
+ return Object.entries(layout.care)
+  .filter(([id])=>plan[id]?.kind==='ulu'&&plan[id].start<=year)
+  .map(([id,action])=>({id:Number(id),...action}))
+}
+const carry=(elapsed,years)=>elapsed===0?1:elapsed>0&&elapsed<years?(years-elapsed)/years:0
 
 // Linear recovery acts on the fraction of harvest lost by each tree present
 // in the storm, including nonbearing trees. A new planting inherits no damage.
 // Update only fresh run() snapshots, keeping their manual setbacks intact.
-export function applyRecovery(rows,w,event,year=w.apply,years=w.recovery??1){
+export function applyRecovery(rows,w,event,year=w.apply,years=w.recovery??1,care=[]){
  const hit=event?event.peaks.map(kt=>lossFraction(kt,w)):Array(cells.length).fill(0)
  let total=0,lostTotal=0
  for(const a of rows){
   const elapsed=a.year-year
-  a.carry=0
-  if(event&&elapsed===0)a.carry=1
-  if(event&&elapsed>0&&elapsed<years)a.carry=(years-elapsed)/years
+  a.carry=event?carry(elapsed,years):0
   a.damage=hit.map(f=>f*a.carry)
-  a.base=a.lb
-  a.baseTotal=a.total
-  a.lost=stormPenalty(a,a.damage)
-  a.lb=a.base-a.lost
+  if(event)for(const action of care){
+   const {id}=action
+   a.damage[id]=action.years!==undefined?hit[id]*carry(elapsed,action.years):Number(elapsed===0)
+  }
+  // The original plan is the no-storm benchmark. A gap or young replacement
+  // changes the current orchard's potential before any survivor penalty.
+  a.base??=a.lb
+  a.baseTotal??=a.total
+  a.potential=a.lb
+  const penalty=stormPenalty(a,a.damage)
+  a.lost=a.base-a.potential+penalty
+  a.lb=a.potential-penalty
   a.total=total+=a.lb
   a.lostTotal=lostTotal+=a.lost
   a.retainedPct=a.base?100*a.lb/a.base:null
@@ -243,13 +272,26 @@ export function project(d){
  const frames=sampleSeries(w)
  return d.plans.map((p,i)=>{
   const rows=run(p,d.settings,d.site)
+  const care=careFor(p,layouts[i],w.apply)
+  const losses=care.filter(c=>c.replant!==undefined)
+  if(losses.length){
+   const later=p.slice()
+   for(const {id,replant} of losses)later[id]=replant?{...p[id],start:w.apply+replant}:null
+   // Keep the tree at its original height in the impact year. Re-evaluate
+   // later crowns, beds and grazing using the actual planting at that time.
+   for(let j=w.apply;j<rows.length;j++){
+    const {year,lb:base,total:baseTotal}=rows[j]
+    rows[j]={...evaluate(later,year,d.settings,d.site),base,baseTotal}
+   }
+  }
   for(const a of rows){
+   a.potential=a.lb
    a.grazing=visit(a,layouts[i],herd)
    // Preview the chosen weather independently in each year, even when
    // the saved plan already has an applied storm in a different year.
    a.storm=eventImpact(a,layouts[i],w,frames,a.grazing)
   }
-  applyRecovery(rows,w,w.apply?rows[w.apply-1].storm:null)
+  applyRecovery(rows,w,w.apply?rows[w.apply-1].storm:null,w.apply,w.recovery??1,care)
   for(const a of rows)for(const t of a.details)if(t?.kind==='ulu'){
    t.baseLb=t.lb
    t.lb-=t.baseLb*a.damage[t.id]
@@ -263,14 +305,27 @@ export function results(d,profile=null){
  raw[0].push('paddock_m2','under_crowns_m2','fence_m','guards','deferred_trees','excluded_beds','species','head','liveweight_kg','lactating','visit_days','kg_dm_needed','kg_dm_per_ha_available','kg_dm_available','event','location','member','windbreak_sides','windbreak_length_m','height_m','assumed_max_reduction_pct','assumed_loss_at_30kt_pct','applied_year','before_storm_lb','unsheltered_scenario_loss_lb','with_barrier_scenario_loss_lb','after_storm_if_applied_lb','wind_peak_kt','peak_from_deg','peak_paddock_lee_m2','peak_beds_lee_m2','peak_tree_tops_in_lee')
  const samples=sampleSeries(w),peak=samples[peakIndex(samples)]
  raw[0].push('recovery_years','recovery_carry_fraction','actual_storm_loss_lb','actual_cumulative_storm_loss_lb','healthy_benchmark_lb','healthy_cumulative_benchmark_lb','retained_pct','cumulative_retained_pct')
+ const care=d.plans.map((p,i)=>careFor(p,layouts[i],w.apply))
+ const withCare=care.some(actions=>actions.length)
+ if(withCare)raw[0].push('care_recovery_overrides','care_lost_trees','care_gaps','care_replacements','care_actions')
  // Precise pin coordinates belong only to the user's local plan.
  const location=w.event<2?sites[w.station].id:w.event===3?'custom':
   w.event>=4?'Pinned site - archived WRF model ~6 km - no gusts':pointFor(w).lat+'N '+(-pointFor(w).lon)+'W'
  series.forEach((yr,i)=>yr.forEach((a,j)=>{
   const r=raw[1+i*10+j],g=a.grazing,t=a.storm,l=layouts[i],at=frameImpact(a,l,w,peak,g)
-  r[3]=a.lb.toFixed(2);r[4]=a.total.toFixed(2)
-  r.push(g.area,g.under,g.length,g.guards,g.deferred,g.beds,h.species,h.size,h.kg,h.milk,h.days,g.demand.toFixed(2),h.forage??'',g.supply?.toFixed(2)??'',eventName(w),location,w.event===2?w.member+1:'',l.edges.map((v,k)=>v?compass[k]:'').filter(Boolean).join('+')||'None',l.edges.reduce((s,n,i)=>s+n*lengths[i],0),l.height,w.reduction,w.loss,w.apply||'',a.base.toFixed(2),t.bare.toFixed(2),t.lost.toFixed(2),t.remaining.toFixed(2),peak.kt.toFixed(2),peak.from?.toFixed(2)??'',at.grazing,at.bed,at.hit)
+  // Replace the original table's tree, harvest, crown, bed and site columns
+  // together so an empty square never contributes its former tree's canopy.
+  r.splice(2,11,a.trees,a.lb.toFixed(2),a.total.toFixed(2),a.cover.toFixed(2),a.close,a.area,a.open,a.overlap,...a.marks.slice(1))
+  r.push(g.area,g.under,g.length,g.guards,g.deferred,g.beds,h.species,h.size,h.kg,h.milk,h.days,g.demand.toFixed(2),h.forage??'',g.supply?.toFixed(2)??'',eventName(w),location,w.event===2?w.member+1:'',l.edges.map((v,k)=>v?compass[k]:'').filter(Boolean).join('+')||'None',l.edges.reduce((s,n,i)=>s+n*lengths[i],0),l.height,w.reduction,w.loss,w.apply||'',a.potential.toFixed(2),t.bare.toFixed(2),t.lost.toFixed(2),t.remaining.toFixed(2),peak.kt.toFixed(2),peak.from?.toFixed(2)??'',at.grazing,at.bed,at.hit)
   r.push(w.recovery??1,a.carry.toFixed(6),a.lost.toFixed(2),a.lostTotal.toFixed(2),a.base.toFixed(2),a.baseTotal.toFixed(2),a.retainedPct?.toFixed(2)??'',a.retainedTotalPct?.toFixed(2)??'')
+  if(withCare){
+   const actions=a.year>=w.apply?care[i]:[]
+   const lost=actions.filter(c=>c.replant!==undefined)
+   const gaps=lost.filter(c=>!a.details[c.id]).length
+   const replanted=a.year>w.apply?lost.length-gaps:0
+   const summary=actions.map(({id,years,replant})=>cells[id].label+' '+(years?'recover '+years+'y':replant?'replant +'+replant+'y':'leave gap'))
+   r.push(actions.length-lost.length,lost.length,gaps,replanted,summary.join(' | '))
+  }
  }))
  if(profile&&w.pin){
   const {s,r,t,w:local}=profile

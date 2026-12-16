@@ -60,7 +60,7 @@ export function experiment(state,plan,opts={}){
   applyRecovery(rows,field.weather,event,year,years)
   return {rows,trace:windTrace(a,layout,field.weather,frames,grazing)}
  })
- return {plan,year,years,field,settings,weather:field.weather,frames,peakIndex:index,peak:frames[index],
+ return {trial:true,plan,year,years,field,settings,weather:field.weather,frames,peakIndex:index,peak:frames[index],
   rows:pair.map(b=>b.rows),trace:pair.map(b=>b.trace)}
 }
 
@@ -79,6 +79,12 @@ export function passage(sim,p){
   const sample=sim.trace[side][index],a=sim.rows[side][sim.year-1]
   const current=sample.wind.map(v=>v*envelope)
   const loss=t<ramp?current.map(v=>lossFraction(v,sim.weather)):sample.damage.slice()
+  if(!sim.trial){
+   const collapse=Math.max(0,Math.min(1,(t-.36)/.29))
+   for(const [id,choice] of Object.entries(sim.field.layouts[side].care||{})){
+    if(choice.replant!=null&&a.details[id]?.kind==='ulu')loss[id]=Math.max(loss[id],collapse)
+   }
+  }
   wind.push(current)
   damage.push(loss)
   lb.push(a.base-stormPenalty(a,loss))

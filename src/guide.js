@@ -1,5 +1,6 @@
 import {reference} from './model.js'
 import {intake} from './fieldwork.js'
+import {evidence} from './severeUI.js'
 
 const link=(href,title)=>`<a href="${href}" target="_blank" rel="noopener noreferrer">${title}</a>`
 const fmt=(n,places=1)=>n.toLocaleString('en-US',{maximumFractionDigits:places})
@@ -23,9 +24,9 @@ function harvest(state,rows,year,label){
   summary:`Layout ${label} · Year ${year} · ${pounds(a.lb)}`,
   html:`<p>Count the trees at each age and multiply by the pounds per tree in the ${link('https://ulu.coop/cultivars','Hawaiʻi ʻUlu Cooperative table')}. The benchmark assumes a suitable site, optimal care and active harvesting.</p>
   <h4>${calculation}</h4>
-  ${setback&&before?`<p>Your ${fmt(s.loss)}% setback leaves ${pounds(a.base)}.</p>`:''}
+  ${setback&&before?`<p>Your ${fmt(s.loss)}% setback leaves ${pounds(a.potential)}.</p>`:''}
   ${applied&&a.base?`<p>The storm test removes ${pounds(a.lost)} from ${pounds(a.base)}.</p>`:''}
-  ${w.apply&&year>w.apply&&a.carry>0&&a.base?`<p>Recovery from year ${w.apply} leaves ${fmt(100*a.carry)}% of each affected tree’s original penalty. That removes ${pounds(a.lost)} from this year’s ${pounds(a.base)}.</p>`:''}
+  ${w.apply&&year>w.apply&&a.lost>.001?`<p>Without the storm this layout would give ${pounds(a.base)} this year. Gaps or younger replacements account for ${pounds(a.base-a.potential)} of lost crop and recovering survivors for ${pounds(a.potential-a.lb)}.</p>`:''}
   <p><strong>${pounds(a.lb)} this year · ${pounds(rows[9].total)} over ten years</strong></p>
   <p>Planting year counts as age one. ${s.delay?'Your bearing delay shifts each tree back '+s.delay+' '+(s.delay===1?'year':'years')+' in the table.':'Your plan has no extra bearing delay.'}</p>
   <table><thead><tr><th>Table age</th><th>lb per tree</th><th>Trees here</th></tr></thead><tbody>${ages.map(i=>`<tr${count[i]?' class="current"':''}><td>${i===4?'4 or less':i}</td><td>${reference[i]}</td><td>${count[i]}</td></tr>`).join('')}</tbody></table>
@@ -72,7 +73,7 @@ export function guideSections({state,data,year,plan,profile,trial}){
   },
   {
    id:'storms',title:'Will a windbreak help?',
-   summary:w.apply?'Shared storm in year '+w.apply+' · '+(w.recovery??1)+' yr to full yield':'Storm losses are previews',
+   summary:w.apply?'Shared storm in year '+w.apply+' · '+(w.recovery??1)+' yr default recovery':'Storm losses are previews',
    html:`<p>Choose ${link('https://mesonet.agron.iastate.edu/request/download.phtml','airport reports')}, hourly WRF forecasts at a saved pin, or custom wind. ${link('https://huggingface.co/weathernext-community/weathernext2-mini','WeatherNext 2 Mini')} offers four regional Hone simulations on a roughly 100 km grid. These replays cannot predict farm gusts.</p>
    <h4>Read the shelter map</h4>
    <p>Wind direction tells you where the wind comes from. A square can be in the lee if the wind crosses a selected row first. For a ${rowHeight} m row the example gives strongest shelter ${2*rowHeight}–${5*rowHeight} m downwind, fading to zero by ${10*rowHeight} m. Short rows and angled winds weaken it. See ${link('https://www.fs.usda.gov/nac/assets/documents/agroforestrynotes/an25w01.pdf#page=4','USDA guidance')}.</p>
@@ -86,7 +87,12 @@ export function guideSections({state,data,year,plan,profile,trial}){
    <h4>What happens in later years?</h4>
    <p>Each tree present at impact carries its own penalty, even if too young to bear. Later plantings escape the event. In the three-year example, year five takes the full penalty, year six takes two thirds, year seven one third and year eight none. Each fraction applies to the current year’s crop. Lost pounds stay lost in the ten-year total.</p>
    <p>Editing trees, rows or weather updates both the report and CSV. <strong>Remove storm</strong> keeps the layouts. The separate <strong>One-planting trial</strong> compares the same planting with and without windbreaks and leaves your plans unchanged.</p>
-   <p>Both tests assume surviving trees and intact rows. Foliage loss is illustrative. Open bed and pasture areas keep the planned crown sizes. The damage and recovery rates are assumptions. See the trial’s book icon for evidence and limits.</p>`
+   <h4>Tap the markers on your trees</h4>
+   <p><strong>Amber</strong> shows the current annual yield penalty. It clears when the penalty ends. A <strong>red ×</strong> shows an assumed loss until you replace that tree. <strong>Teal Y1, Y2…</strong> tracks a replacement’s age. In Grove or Compare you can tap a marker to adjust a tree’s recovery, mark it lost, keep a gap or change the replant year. The editor also has <strong>Recovery or replacement</strong> on each affected ʻulu.</p>
+   <p>Your choices are scenario inputs. They stay with the plan when you change winds or windbreaks. Removing the storm clears them. Moving or changing a tree’s planting year clears its individual choice. A gap or replacement changes canopy and grazing area from the following year. Recovering survivors keep their original crown geometry.</p>
+   <h4>Could the orchard be lost?</h4>
+   <p>The default curve reaches 100% crop loss at 60 kt and assumes survival. To explore tree loss, use <strong>Severe storm test</strong>. It copies one planting, puts an example row on one side and leaves the other open. Set how many trees are lost in the open, how many a standing row spares and when to replant. Try row failure too. These choices stay separate from the A/B plan.</p>
+   ${evidence()}`
   },
   {
    id:'build',title:'How it works on your device',

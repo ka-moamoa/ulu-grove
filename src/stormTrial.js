@@ -3,6 +3,9 @@ import {experiment,passage,recoveryCSV} from './recovery.js'
 import {card,compass,sites,hst,treeHeight} from './fieldwork.js'
 import {yearMs,stormMs,durationMs,trialFrame,trialTime} from './time.js'
 import {stormMethods} from './stormMethods.js'
+import {severeTrial,severeFrame,severeCSV} from './severe.js'
+import {severeGuide,severeSettings,severeReport,bindSevere,evidence} from './severeUI.js'
+import {markersFor,treeDialog} from './treeCare.js'
 
 const $=id=>document.getElementById(id)
 const fmt=(n,d=1)=>n.toLocaleString('en-US',{maximumFractionDigits:d})
@@ -17,15 +20,15 @@ const label=w=>w.event===3?'Custom wind':w.event===2?'WeatherNext · Run '+(w.me
 
 // The regular planner stays mounted below this view. Its two plans, year,
 // site and any single-year loss are never overwritten by the paired run.
-export function openTrial({state,plan,terrain,scene,ic,save,onExit,inherit,autoplay}){
+export function openTrial({state,plan,terrain,scene,ic,save,onExit,inherit,autoplay,severe=false}){
  const view=$('trialView'),box=$('rcPanel'),field=$('field')
  const oldLabel=field.getAttribute('aria-label')
  const w=state.field.weather,l=state.field.layouts[plan]
  const useSelected=inherit||w.event>=4||w.apply>0
  const active=useSelected&&l.edges.some(Boolean)
- let sim=experiment(state,plan,{
+ let sim=severe?severeTrial(state,plan,{year:w.apply||5}):experiment(state,plan,{
   weather:useSelected?w:{event:3,speed:45,bearing:90,loss:25,reduction:30},
-  year:useSelected&&w.apply?w.apply:5,years:3,
+  year:useSelected&&w.apply?w.apply:5,years:w.apply?w.recovery??1:3,
   edges:active?l.edges:[0,1,0,0],height:active?l.height:8
  })
  let elapsed=0,last=0,playing=false,raf=0,rects,current,renderedYear=0,step=0
@@ -40,7 +43,7 @@ export function openTrial({state,plan,terrain,scene,ic,save,onExit,inherit,autop
  </div>`
  view.innerHTML=`<div class="rcTop">
   ${small('back','Return to planner','back')}
-  <div class="rcTitle"><h2>Storm recovery</h2><small id="rcSetup"></small></div>
+  <div class="rcTitle"><h2>${severe?'Severe storm':'Storm recovery'}</h2><small id="rcSetup"></small></div>
   <div class="rcOptions">${small('home','Reset camera','home')+small('guide','How recovery works','book')+btn('settings','Settings','tune')+btn('report','Results','report','lime')}</div>
  </div>
  <div class="rcPair">${half(0,'With windbreak')+half(1,'Without windbreak')}</div>
@@ -111,7 +114,9 @@ export function openTrial({state,plan,terrain,scene,ic,save,onExit,inherit,autop
   if(auto)play()
  }
  function setup(auto){
-  change('rcSetup',`Layout ${'AB'[sim.plan]} · ${label(sim.weather)} · ${sim.years}-year scenario`)
+  const s=sim.severe
+  change('rcSetup',s?`What if · Layout ${'AB'[sim.plan]} · ${s.losses[1]} of ${s.atRisk} lost in open · ${s.failed?'Row fails':s.saved+' spared by row'}`:
+   `Layout ${'AB'[sim.plan]} · ${label(sim.weather)} · ${sim.years}-year scenario`)
   renderedYear=0
   layout()
   restart(auto)
@@ -120,7 +125,8 @@ export function openTrial({state,plan,terrain,scene,ic,save,onExit,inherit,autop
   current=trialFrame(elapsed,sim.year)
   const {year,phase,progress}=current
   const rows=sim.rows.map(r=>r[year-1]),next=sim.rows.map(r=>r[Math.min(year,9)])
-  const storm=progress===null?null:passage(sim,progress)
+  const stress=severe?severeFrame(sim,year,progress):null
+  const storm=stress?stress.storm:progress===null?null:passage(sim,progress)
   if(year!==renderedYear){
    renderedYear=year
    scene.update(rows[0],rows[1],state.site,sim.field,null,null,terrain)
@@ -129,6 +135,7 @@ export function openTrial({state,plan,terrain,scene,ic,save,onExit,inherit,autop
   const damage=storm?.damage||rows.map((r,i)=>r.damage.map((v,k)=>year<sim.year?0:v+(next[i].damage[k]-v)*phase))
   const from=storm?.from??sim.peak.from??0
   scene.passage({next,phase,progress,from,kt:storm?.kt??0,peak:sim.peak.kt,
+   felled:stress?.felled,rowFall:stress?.rowFall,fallFrom:stress?.fallFrom,displayForce:storm?.force,markers:markersFor(sim,year,storm,progress),
    seconds:progress===null?0:progress*stormMs/1000,damage,wind:storm?.wind||[zeros,zeros],rects,
    stormYear:sim.year,recoveryYears:sim.years})
   const base=rows[0].base,yields=storm?.lb||rows.map(r=>r.lb)
@@ -140,9 +147,13 @@ export function openTrial({state,plan,terrain,scene,ic,save,onExit,inherit,autop
   $('playhead').setAttribute('transform',`translate(${(year-.5+phase)*step} 0)`)
   change('yearsub',storm?'Storm':months?'+'+months+' mo':'of 10 years')
   for(let i=0;i<2;i++){
-   const mean=storm&&trees?storm.wind[i].reduce((a,b)=>a+b,0)/trees:null
+   const mean=!severe&&storm&&trees?storm.wind[i].reduce((a,b)=>a+b,0)/trees:null
    const speed=mean==null?'':fmt(mean)+' kt at crowns'
-   change('rcName'+i,i===0?edge+(speed?' · '+speed:' high'):speed||`Same layout · ${trees} ʻulu`)
+   const s=sim.severe
+   const name=severe?(year<sim.year?(i===0?l.edges.some(Boolean)?edge:'No row':trees+' ʻulu · Same planting'):
+    s.losses[i]+' lost · '+rows[i].replacements+' replanted'):
+    i===0?edge+(speed?' · '+speed:' high'):speed||`Same layout · ${trees} ʻulu`
+   change('rcName'+i,name)
    change('rcYield'+i,lbs(yields[i]))
    change('rcLoss'+i,!base?'No baseline crop':base-yields[i]<.00001?'Full harvest':percent(base-yields[i],base)+' lost')
    change('rcKey'+i,percent(yields[i],base))
@@ -153,18 +164,22 @@ export function openTrial({state,plan,terrain,scene,ic,save,onExit,inherit,autop
   }
   const before=year<sim.year,end=year>=sim.year+sim.years
   const diff=yields[0]-yields[1],total=sim.rows[0][9].total-sim.rows[1][9].total
-  const status=storm?'Storm passing · '+wind(storm.kt,storm.from):before?'Storm in year '+sim.year:end?'Recovery complete':
+  const s=sim.severe
+  const status=severe?(before?'Storm in year '+s.year:storm?'Storm from '+card(s.bearing)+(s.failed?' · Row fails':''):
+   year===s.year?'Full crop lost':end?'Year '+year+' · Orchard after storm':'Year '+year+' · Recovery'):
+   storm?'Storm passing · '+wind(storm.kt,storm.from):before?'Storm in year '+sim.year:end?'Recovery complete':
    year===sim.year?'After the storm':'Recovery · Year '+(year-sim.year)+' of '+sim.years
   let note=`Year ${year} baseline · ${lbs(base)}`
-  if(before)note=label(sim.weather)+' · '+wind(sim.peak.kt,sim.peak.from)+' peak'
+  if(severe)note=before?'Assumed losses · Change in Settings':storm?'Hypothetical damage':'Tap a marker to inspect or replant'
+  else if(before)note=label(sim.weather)+' · '+wind(sim.peak.kt,sim.peak.from)+' peak'
   else if(storm&&sim.frames.length>1)note=label(sim.weather)+' · '+hst(storm.utc)
   else if(!rows[0].trees)note='No ʻulu planted this year'
   else if(!base)note='No harvest due this year'
-  if(!storm&&year===sim.year&&base&&sim.peak.kt>0&&rows[0].details.every(t=>t?.kind!=='ulu'||treeHeight(t)>=l.height))
+  if(!severe&&!storm&&year===sim.year&&base&&sim.peak.kt>0&&rows[0].details.every(t=>t?.kind!=='ulu'||treeHeight(t)>=l.height))
    note='Treetops reach above the row. Try a taller windbreak.'
   change('rcState',status);change('rcNote',note)
-  change('rcSaved',before?sim.years+' years':end?lbs(total):lbs(diff))
-  change('rcSavedLabel',before?'Recovery assumption':end?'Saved over 10 years':'Saved this year')
+  change('rcSaved',severe?lbs(total):before?sim.years+' years':end?lbs(total):lbs(diff))
+  change('rcSavedLabel',severe?'10-year difference':before?'Recovery assumption':end?'Saved over 10 years':'Saved this year')
   $('rcProgress').style.transform='scaleX('+(storm?progress:0)+')'
   view.classList.toggle('inStorm',!!storm)
   const replay=view.querySelector('[data-rc=replay] span')
@@ -176,15 +191,18 @@ export function openTrial({state,plan,terrain,scene,ic,save,onExit,inherit,autop
  }
  function show(name){
   pause()
-  const title={report:'Ten-year harvest',settings:'Storm settings',guide:'How storm recovery works'}[name]
+  const title=severe?{report:'Cost of tree loss',settings:'Severe storm assumptions',guide:'How trees recover'}[name]:{report:'Ten-year harvest',settings:'Storm settings',guide:'How storm recovery works'}[name]
   box.innerHTML=`<div class="rcDialog"><div class="head"><h2 id="rcTitle">${title}</h2>${small('close','Close dialog','x')}</div>
-   ${name==='settings'?settings(sim):name==='report'?report(sim,current.year,btn):stormMethods(sim.years)}
+   ${severe?(name==='settings'?severeSettings(sim):name==='report'?severeReport(sim,current.year,btn):severeGuide()):
+    name==='settings'?settings(sim):name==='report'?report(sim,current.year,btn):stormMethods(sim.years)+evidence()}
   </div>`
   if(!box.open)box.showModal()
   box.scrollTop=0
-  if(name==='settings')bindSettings(box,state,sim,next=>{
-   box.close();sim=next;setup(true)
-  })
+  if(name==='settings'){
+   const apply=next=>{box.close();sim=next;setup(true)}
+   if(severe)bindSevere(box,state,apply)
+   else bindSettings(box,state,sim,apply)
+  }
  }
  function click(e){
   const action=e.target.closest('[data-rc]')?.dataset.rc
@@ -195,14 +213,37 @@ export function openTrial({state,plan,terrain,scene,ic,save,onExit,inherit,autop
    pause();elapsed=Math.max(0,(sim.year-1)*yearMs-650);paint();play()
   }
   if(['settings','guide','report'].includes(action))show(action)
-  if(action==='csv')save('ulu-storm-recovery.csv',recoveryCSV(sim),'text/csv')
+  if(action==='csv'){
+   if(severe)save('ulu-severe-scenario.csv',severeCSV(sim),'text/csv')
+   else save('ulu-storm-recovery.csv',recoveryCSV(sim),'text/csv')
+  }
  }
  view.onclick=box.onclick=click
  setup(autoplay&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
  // A wrapped wind reading can resize the field on compact phones.
  const observer=new ResizeObserver(()=>{measure();paint()})
  observer.observe($('rcView0'));observer.observe($('rcView1'))
- return {play,pause,redraw,position:()=>current.year+current.phase,
+ function inspect(side,id){
+  pause()
+  // A choice applies to the outcome at this year's end, not a transient gust.
+  if(current.progress!=null){elapsed=trialTime(sim.year,sim.year);paint()}
+  const updated=(value,key)=>{
+   const s=sim.severe,care=structuredClone(s.care)
+   if(value)care[id]={...care[id],...value}
+   else if(care[id]){
+    delete care[id][key]
+    if(!Object.keys(care[id]).length)delete care[id]
+   }
+   const {year,years,height,edges,bearing,lossPct,spared,failed,replant}=s
+   return severeTrial(state,sim.plan,{year,years,height,edges,bearing,lossPct,spared,failed,replant,care})
+  }
+  const save=(value,key)=>{
+   sim=updated(value,key)
+   renderedYear=0;layout();paint()
+  }
+  treeDialog({sim,year:current.year,id,side,trial:true,preview:(choice,key)=>updated(choice,key).rows[side],save:severe?save:null})
+ }
+ return {play,pause,redraw,inspect,position:()=>current.year+current.phase,
   seek(v){pause();elapsed=trialTime(v,sim.year);paint();playButton()},
   close(){
    observer.disconnect()
@@ -266,6 +307,7 @@ function report(sim,year,btn){
   !peak.kt?'This wind sequence was calm.':!w.loss?'Loss at 30 kt is set to zero.':
   !w.reduction?'Maximum wind reduction is set to zero.':
   !base?'There is no harvest in this plan.':
+  [a,b].every(rows=>rows[sim.year-1].base&&rows[sim.year-1].lb<.001)?'Both sides lost the full crop. This formula caps losses at 100% and assumes every tree survives. Try the severe storm test to explore replacement.':
   'Check when trees bear, which edges face the wind and whether treetops rise above the row.'
  return `<p>Layout ${'AB'[sim.plan]} · ${sides(l)} windbreak, ${l.height} m high<br>Year ${sim.year} · ${source} · Peak ${wind(peak.kt,peak.from)}</p>
  <h3>${d>.001?(d<.05?'Under 0.1 lb':lbs(d))+' more ʻulu over ten years':'Same ten-year harvest'}</h3>

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {landuse} from './landuse.js'
 import {squall} from './squall.js'
+import {treeMarkers} from './treeMarkers.js'
 import {land} from './land.js'
 import {crop} from './crops.js'
 import {cells} from './model.js'
@@ -94,7 +95,8 @@ export function makeScene(canvas,select,hover){
    return {g,ring,line,mulch,bed}
  }))
  const layers=landuse(surface,roots)
- let weather,panels,previousCamera,paired=false
+ const flags=treeMarkers(canvas)
+ let weather,panels,previousCamera,paired=false,markers=null
  const still=matchMedia('(prefers-reduced-motion: reduce)')
  let lastTick=0,sim=false
  let width,height,az=.34,el=.69,zoom=1,tx=0,tz=0,mode='grove',plan=0,split=.5,active=-1,editing=false,dirty=true
@@ -167,7 +169,7 @@ export function makeScene(canvas,select,hover){
   m.ring.scale.setScalar(radius);m.line.scale.setScalar(radius)
   m.mulch.scale.setScalar(.62*presence+f*.84)
  }
- function tween(nextA,nextB,fraction,beforeStorm=false){
+ function tween(nextA,nextB,fraction,beforeStorm=false,felled=null){
   if(!current[0])return
   const t=Number.isFinite(fraction)?clamp(fraction,0,1):0
   for(let j=0;j<2;j++){
@@ -175,7 +177,10 @@ export function makeScene(canvas,select,hover){
    // Annual details are sparse, including an entirely empty first year.
    for(let i=0;i<models[j].length;i++){
     if(from[i]&&to[i]&&from[i].kind!=='ulu')continue
-    growth(models[j][i],i,from[i],to[i],t,beforeStorm)
+    // Leave windthrow at its original size until the year changes. The
+    // next snapshot may show bare ground or a newly planted replacement.
+    const down=felled?.[j]?.[i]>0
+    growth(models[j][i],i,from[i],down?from[i]:to[i],t,beforeStorm)
    }
   }
   if(mode==='storms'&&!beforeStorm)layers.tween(models)
@@ -188,6 +193,7 @@ export function makeScene(canvas,select,hover){
   // Every annual snapshot is also a complete reset when playback stops,
   // an event is removed, the plan changes or a new view opens.
   weather?.clear()
+  markers=null
   slope(terrain)
   sim=mode==='pasture'||mode==='storms'||(mode==='site'&&pinned&&!editing)
   layers.update(a,b,field,mode,impacts,obs,pinned?level:null)
@@ -205,9 +211,10 @@ export function makeScene(canvas,select,hover){
  }
  function passage(state){
   if(!current[0])return
+  markers=state.markers
   weather??=squall(surface,roots,scene,sun,sky,layers)
   if(paired&&state.rects)panels=state.rects
-  tween(state.next?.[0],state.next?.[1],state.phase||0,true)
+  tween(state.next?.[0],state.next?.[1],state.phase||0,true,state.felled)
   weather.update(state,models,pinned?level:null,still.matches,current[0].year,mode)
   if(mode==='storms')layers.tween(models)
   dirty=true
@@ -262,6 +269,7 @@ export function makeScene(canvas,select,hover){
    renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h)
    renderer.shadowMap.needsUpdate=true
    renderer.render(scene,camera)
+   flags.draw(j,box,markers?.[j],camera,models[j])
   }
   renderer.setScissorTest(false)
   renderer.setViewport(0,0,width,height)
@@ -291,8 +299,10 @@ export function makeScene(canvas,select,hover){
  }
  function draw(){
   animation=0
+  flags.begin()
   if(paired&&panels){
    pairedDraw()
+   flags.end()
    if(mode==='split')sendLabels()
    return
   }
@@ -309,6 +319,8 @@ export function makeScene(canvas,select,hover){
    renderer.render(scene,camera)
   }
   renderer.setScissorTest(false)
+  if(!paired&&!both&&!sim&&!editing)flags.draw(plan,{x:0,y:0,width,height},markers?.[plan],camera,models[plan])
+  flags.end()
   dirty=both;sendLabels()
   if(mode==='storms'&&!still.matches&&document.visibilityState==='visible'){
    clearTimeout(lastTick);lastTick=setTimeout(request,40)

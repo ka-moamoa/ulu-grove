@@ -8,6 +8,7 @@ import {makeScene} from './scene.js'
 import {guideSections} from './guide.js'
 import {advance,rates,snapshot,stepYear,yearMs,trialFrame,trialTime,stormMs} from './time.js'
 import {openTrial} from './stormTrial.js'
+import {treeDialog} from './treeCare.js'
 import {plannedStorm,passage} from './recovery.js'
 import {planDialog,bindPlan,compareMarkup,measurePair,plannedFrame,paintStorm,stormReport} from './planStorm.js'
 const icons={fence:Fence,pin:MapPin,trees:Trees,layers:Layers,split:Columns2,save:Save,book:BookOpen,shovel:Shovel,slide:ChevronsLeftRight,map:Map,view:Mountain,turn:RotateCw,plus:Plus,minus:Minus,home:Scan,goal:Trophy,tune:SlidersHorizontal,report:ChartNoAxesCombined,reset:RotateCcw,play:Play,pause:Pause,arrow:ArrowRight,switch:ArrowLeftRight,x:X,check:Check,kalo:Sprout,uala:Leaf,inspect:MousePointer2,undo:Undo2,erase:Eraser,copy:Copy,wind:Wind,sun:Sun,wet:Droplets,down:Download,open:Upload,move:Move,next:ChevronRight,ulu:TreeDeciduous,circles:Blend}
@@ -100,7 +101,9 @@ function change(fn){
  stop();phase=0
  history.push(JSON.stringify(state))
  if(history.length>60)history.shift()
- fn();store();recalc();draw()
+ fn()
+ if(!state.field.weather.apply){dropCare(0);dropCare(1)}
+ store();recalc();draw()
 }
 function undo(){
  if(!history.length)return
@@ -218,7 +221,7 @@ function drawLabels(){
   lastPins=pins;return
  }
  lastPins=''
- if(mode!=='grove'||editing||innerWidth<970||innerHeight<685){lastLabels='';if(node.firstChild)node.replaceChildren();return}
+ if(mode!=='grove'||editing||scheduled&&year>=scheduled.year||innerWidth<970||innerHeight<685){lastLabels='';if(node.firstChild)node.replaceChildren();return}
  const a=data[plan][year-1],taken=[],labels=[]
  for(let kind of ['ulu','kalo','uala']){
   const choices=a.details.filter(d=>d&&d.kind===kind)
@@ -252,7 +255,7 @@ function tip(i,e){
   const top=tree?'Tree top '+(tree.fraction?'in lee':'exposed')+' · '+f(tree.kt,1)+' kt':null
   t.innerHTML=`<b>${cells[i].label} · From ${card(obs.from)}</b><small>${obs.kt?top||(impact.band[i]?'Ground in lee':'Ground exposed'):'Calm'}</small>`;return
  }
- t.innerHTML=`<b>${cells[i].label} · ${p?names[p.kind]:'Open ground'}</b><small>${mode==='site'?zoneNames[state.site[i]]:!p?'5 × 5 m square':!d?'Starts in year '+p.start:p.kind==='ulu'?f(d.lb,1)+' lb · '+f(d.radius*2,1)+' m crown':f(d.open,1)+' of 16 m² open'}</small>`
+ t.innerHTML=`<b>${cells[i].label} · ${p?names[p.kind]:'Open ground'}</b><small>${mode==='site'?zoneNames[state.site[i]]:!p?'5 × 5 m square':!d?year<p.start?'Starts in year '+p.start:'Tree lost after storm':p.kind==='ulu'?f(d.lb,1)+' lb · '+f(d.radius*2,1)+' m crown':f(d.open,1)+' of 16 m² open'}</small>`
 }
 function drawer(){
  let p=state.plans[plan][active],d=data[plan][year-1].details[active],isSite=mode==='site',z=state.site[active]
@@ -272,7 +275,8 @@ function drawer(){
    html+=select('Starts','start',yearOptions,p.start,1)
    if(p.kind==='ulu'){
     html+=select('Variety','v',varieties,p.v)
-    html+=d?row('Year '+year+' harvest',f(d.lb,1)+' lb')+row('Crown diameter',f(d.radius*2,1)+' m'):'<small>Planting is scheduled for a later year.</small>'
+    html+=d?row('Year '+year+' harvest',f(d.lb,1)+' lb')+row('Crown diameter',f(d.radius*2,1)+' m'):year<p.start?'<small>Planting is scheduled for a later year.</small>':'<small>This tree was lost in the storm.</small>'
+    if(scheduled&&p.start<=scheduled.year&&year>=scheduled.year)html+=button('inspectcare','Recovery or replacement','ulu','full')
     html+='<p class="mini">The variety label records your choice. All varieties use the same benchmark.</p>'
    }else{
     const w=windowFor(p)
@@ -310,12 +314,12 @@ function pick(i){
  if(move!==-1){
   if(list[i]){signal('Choose an empty square for this planting.');return}
   const src=move;move=-1;tool='inspect'
-  change(()=>{list[i]=list[src];list[src]=null})
+  change(()=>{list[i]=list[src];list[src]=null;dropCare(plan,src);dropCare(plan,i)})
  }else if(tool==='inspect')draw()
  else if(mode==='site')change(()=>state.site[i]=Number(tool))
- else if(tool==='erase'){if(list[i])change(()=>list[i]=null);else draw()}
+ else if(tool==='erase'){if(list[i])change(()=>{list[i]=null;dropCare(plan,i)});else draw()}
  else if(list[i]){tool='inspect';draw()}
- else {year=Math.max(year,baseYear);change(()=>list[i]=entry(tool,baseYear,baseV))}
+ else {year=Math.max(year,baseYear);change(()=>{list[i]=entry(tool,baseYear,baseV);dropCare(plan,i)})}
 }
 function pauseFrames(){running=false;clearInterval(loop);const b=document.querySelector('[data-field-action="replay"]');if(b){b.title='Replay wind';b.innerHTML=ic('play');b.setAttribute('aria-label','Replay wind')}}
 // Playback interpolates the two existing plans together. A year boundary
@@ -407,7 +411,7 @@ function save(name,content,type){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}))
  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
 }
-function startRecovery(autoplay){
+function startRecovery(autoplay,severe=false){
  if(recovery)return
  stop()
  if($('modal').open)close()
@@ -416,9 +420,9 @@ function startRecovery(autoplay){
  $('tip').hidden=true
  $('signal').hidden=true
  $('pointers').replaceChildren();lastLabels=lastPins=''
- returnHash=['#guide','#recovery'].includes(location.hash)?'':location.hash
- recovery=openTrial({scene,state,plan,terrain:profile?.t,ic,save,onExit:()=>endRecovery(true),inherit:mode==='storms',autoplay})
- try{window.history.replaceState(null,'',location.pathname+location.search+'#recovery')}catch{}
+ returnHash=['#guide','#recovery','#severe','#planstorm'].includes(location.hash)?'':location.hash
+ recovery=openTrial({severe,scene,state,plan,terrain:profile?.t,ic,save,onExit:()=>endRecovery(true),inherit:mode==='storms',autoplay})
+ try{window.history.replaceState(null,'',location.pathname+location.search+(severe?'#severe':'#recovery'))}catch{}
 }
 function endRecovery(back){
  if(!recovery)return
@@ -440,7 +444,7 @@ function showGuide(){
   harvest:button('scenario','Adjust assumptions','tune')+button('report','Compare annual results','report'),
   layout:button('goal','Try the challenge','goal'),
   site:button('guidepin','Drop a pin','pin'),
-  storms:button('planstorm','Compare your layouts','wind')+button('recovery','One-planting trial','trees')+button('research','Research notes','book')+(trial?'':link('?trial=edges#storms','Try the windbreak comparison')),
+  storms:button('planstorm','Compare your layouts','wind')+button('severe','Severe storm test','wind')+button('recovery','One-planting trial','trees')+button('research','Research notes','book')+(trial?'':link('?trial=edges#storms','Try the windbreak comparison')),
   pasture:button('research','Research notes','book')
  }
  box.innerHTML=`<div class="guideHead">
@@ -554,8 +558,34 @@ function show(k){
  else if(focus)$('modal').querySelector('[data-prop="'+focus+'"]')?.focus()
 }
 function close(){modal='';$('modal').close()}
+function inspectTree(side,id){
+ if(recovery){recovery.inspect(side,id);return}
+ if(!scheduled||year<scheduled.year)return
+ stop()
+ if(progress!=null)position(scheduled.year)
+ function setChoice(d,choice){
+  const l=d.field.layouts[side]
+  if(choice){l.care??={};l.care[id]=choice}
+  else if(l.care){
+   delete l.care[id]
+   if(!Object.keys(l.care).length)delete l.care
+  }
+  return d
+ }
+ treeDialog({sim:scheduled,year,side,id,preview:choice=>project(setChoice(structuredClone(state),choice))[side],save:choice=>{
+  change(()=>setChoice(state,choice))
+  signal('Layout '+L(side)+' · '+cells[id].label+' updated. The other layout is unchanged.')
+ }})
+}
+function dropCare(side,id){
+ const layout=state.field.layouts[side]
+ if(!layout.care)return
+ if(id!=null)delete layout.care[id]
+ if(id==null||!Object.keys(layout.care).length)delete layout.care
+}
 function doAction(k){
- if(k==='recovery'){startRecovery(true);return}
+ if(k==='recovery'||k==='severe'){startRecovery(true,k==='severe');return}
+ if(k==='inspectcare'){inspectTree(plan,active);return}
  if(k==='guide'){showGuide();return}
  if(k==='controls'){showControls($('controls').hidden);return}
  if(k==='guideclose'){$('guideBox').close();return}
@@ -594,7 +624,7 @@ function doAction(k){
  if(k==='useplan'&&profile){
   const {plan:trialRows}=proposal(profile)
   close()
-  change(()=>{state.plans[1]=trialRows;state.field.layouts[1].edges=profile.weatherEdge.slice();plan=1})
+  change(()=>{state.plans[1]=trialRows;dropCare(1);state.field.layouts[1].edges=profile.weatherEdge.slice();plan=1})
   signal('Layout B updated. Undo restores the previous design.')
   return
  }
@@ -616,7 +646,7 @@ function doAction(k){
   let action=modal;close();active=move=-1;tool='inspect'
   change(()=>{if(action==='resetall'){state=initialField();plan=0;year=8;mode='grove';editing=false}
    else if(action==='copy'){state.plans[1-plan]=structuredClone(state.plans[plan]);state.field.layouts[1-plan]=structuredClone(state.field.layouts[plan]);plan=1-plan}
-   else state.plans[plan].fill(null)})
+   else {state.plans[plan].fill(null);dropCare(plan)}})
   if(action==='resetall'){setMode(trial?'storms':example?'split':'grove');if(example)rewind()}
   return
  }
@@ -628,7 +658,7 @@ function doAction(k){
  if(k==='upload')$('open').click()
  if(k==='undo'){if(modal)close();if(!history.length)signal('No edits to undo.');else undo()}
  if(k==='move'){move=active;drawer()}
- if(k==='remove'){change(()=>state.plans[plan][active]=null)}
+ if(k==='remove'){change(()=>{state.plans[plan][active]=null;dropCare(plan,active)})}
  if(k==='cancelmove'){move=-1;drawer()}
  if(k==='restoresite'){change(()=>state.site=profile?Array(48).fill(0):siteDemo())}
  if(['edit','done','challenge'].includes(k)){
@@ -649,6 +679,7 @@ document.addEventListener('click',e=>{
  if(!b)return
  if(b.dataset.fieldAction)return fieldAction(b.dataset.fieldAction)
  let d=b.dataset
+ if(d.treeId!=null){inspectTree(+d.treeSide,+d.treeId);return}
  if(d.action)doAction(d.action)
  if(d.cam)scene.control(d.cam)
  if(d.mode)setMode(d.mode)
@@ -669,7 +700,7 @@ document.addEventListener('change',e=>{
  if(k==='newyear'){stop();baseYear=v;year=Math.max(year,v);phase=0;progress=null;draw();return}
  if(k==='newv'){baseV=v;return}
  if(Object.hasOwn(state.settings,k)){change(()=>state.settings[k]=v);show('scenario')}
- else change(()=>state.plans[plan][active][k]=v)
+ else change(()=>{state.plans[plan][active][k]=v;if(k==='start')dropCare(plan,active)})
 })
 $('open').onchange=async e=>{
  const file=e.target.files[0];if(!file)return
@@ -708,6 +739,7 @@ $('divider').oninput=e=>divide(e.target.value/100)
 $('rail').onpointerdown=e=>{$('rail').setPointerCapture(e.pointerId);divide(e.clientX/innerWidth)}
 $('rail').onpointermove=e=>{if($('rail').hasPointerCapture(e.pointerId))divide(e.clientX/innerWidth)}
 document.addEventListener('keydown',e=>{
+ if($('careBox').open)return
  if(recovery){
   if($('rcPanel').open)return
   if(e.key==='Escape'){e.preventDefault();endRecovery(true)}
@@ -732,7 +764,10 @@ try{
  recalc();scene=makeScene($('field'),pick,tip);scene.setLabels(drawLabels)
  if(scheduled){year=1;progress=scheduled.year===1?0:null}
  const route=()=>{const hash=location.hash.slice(1)
- if(hash==='recovery'){startRecovery(false);return}
+ if(hash==='recovery'||hash==='severe'){
+  if(recovery)endRecovery(false)
+  startRecovery(false,hash==='severe');return
+ }
  if(recovery)endRecovery(false)
  if(hash==='map'){draw();chooseLocation()}
  else if(hash==='timelapse'){stop();year=1;phase=0;progress=scheduled?.year===1?0:null;draw()}

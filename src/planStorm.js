@@ -3,6 +3,7 @@ import {card,compass,frameImpact,sampleSeries,sites,treeHeight,peakIndex,hst} fr
 import {near} from './siteData.js'
 import {stormMs} from './time.js'
 import {passage} from './recovery.js'
+import {markersFor} from './treeCare.js'
 
 const $=id=>document.getElementById(id)
 const fmt=(n,d=1)=>n.toLocaleString('en-US',{maximumFractionDigits:d})
@@ -38,7 +39,8 @@ export function planDialog(state,title,button){
   <div class="dialogbar"><button class="btn lime" type="submit">Play A and B</button>
    <button type="submit" name="saveOnly" class="btn">Save storm</button>
    ${w.apply?button('unstorm','Remove storm','x'):''}</div>
-  <p class="mini">Saves the storm and windbreaks with both plantings. Recovery is an illustrative scenario.</p>
+  <p class="mini">Tap tree markers after the storm to change recovery or replant. Individual choices stay in the plan until you remove the storm. Rates are illustrative.</p>
+  <button type="button" data-action="severe" class="linkTrial">Severe storm test · Tree loss and replanting</button><br>
   <button type="button" data-action="recovery" class="linkTrial">Try one planting with and without a windbreak</button>
  </form>`
 }
@@ -56,7 +58,8 @@ export function bindPlan(state,data,apply){
   for(const [i,l] of layouts.entries()){
    const a=data[i][w.apply-1],hit=frameImpact(a,l,w,peak,a.grazing)
    const tops=hit.tree.map(t=>treeHeight(a.details[t.id]))
-   let hint=hit.hit+' of '+a.trees+' treetops sheltered at peak'
+   const mean=hit.tree.reduce((n,t)=>n+t.kt,0)/hit.tree.length
+   let hint=!peak.kt?'Calm at peak':hit.hit+' of '+a.trees+' in lee · '+fmt((1-mean/peak.kt)*100)+'% mean wind reduction'
    if(!a.trees)hint='No trees planted yet'
    else if(!l.edges.some(Boolean))hint=a.trees+' trees · No windbreak'
    else if(l.height<=Math.min(...tops))hint=`Treetops reach ${fmt(Math.min(...tops))} m or higher. Try a taller row.`
@@ -100,7 +103,9 @@ export function plannedFrame(sim,year,phase,progress){
  const storm=progress===null?null:passage(sim,progress)
  const rows=sim.rows.map(r=>r[year-1]),next=sim.rows.map(r=>r[Math.min(year,9)])
  const damage=storm?.damage||rows.map((r,i)=>r.damage.map((v,k)=>year<sim.year?0:v+(next[i].damage[k]-v)*phase))
- return {storm,rows,next,damage,phase,progress,from:storm?.from??sim.peak.from??0,
+ const fall=storm?Math.max(0,Math.min(1,(progress-.36)/.29)):1
+ const felled=rows.map((r,i)=>r.damage.map((_,id)=>year===sim.year&&r.details[id]?.kind==='ulu'&&sim.field.layouts[i].care?.[id]?.replant!=null?fall:0))
+ return {storm,rows,next,damage,phase,progress,felled,fallFrom:sim.peak.from,markers:markersFor(sim,year,storm,progress),from:storm?.from??sim.peak.from??0,
   kt:storm?.kt??0,peak:sim.peak.kt,seconds:(progress??0)*stormMs/1000,
   wind:storm?.wind||[zeros,zeros],stormYear:sim.year,recoveryYears:sim.years}
 }
@@ -108,7 +113,8 @@ export function plannedFrame(sim,year,phase,progress){
 export function paintStorm(sim,frame,mode,plan,paired){
  const {rows,storm,progress}=frame,year=rows[0].year,age=year-sim.year
  const status=storm?wind(storm.kt,storm.from):age<0?'Storm in year '+sim.year:age===0?'After the storm':
-  age<sim.years?'Recovery · '+age+' of '+sim.years+' years':'Back to baseline'
+  frame.markers.some(side=>side.some(m=>m.kind!=='hurt'))?'Tree loss · Tap a marker':
+  age<sim.years?'Recovery · '+age+' of '+sim.years+' years':rows.some(r=>r.lost>.001)?'Individual recovery':'Back to baseline'
  const yields=storm?.lb||rows.map(r=>r.lb)
  const source=label(sim.weather)
  const losses=rows.map((r,i)=>!r.base?'No baseline crop':r.base-yields[i]<.0001?'Full harvest':pct(100*(1-yields[i]/r.base))+' lost')
@@ -146,11 +152,18 @@ export function paintStorm(sim,frame,mode,plan,paired){
 export function stormReport(sim){
  if(!sim)return ''
  const {rows,year,years,weather}=sim,end=year+years
+ const hits=rows.map((r,i)=>frameImpact(r[year-1],sim.field.layouts[i],weather,sim.peak,r[year-1].grazing))
+ const mean=i=>hits[i].tree.reduce((s,t)=>s+t.kt,0)/hits[i].tree.length
+ const outcomes=sim.field.layouts.map((l,i)=>Object.entries(l.care||{}).filter(([id])=>rows[i][year-1].details[id]?.kind==='ulu').map(([,v])=>v))
  const line=(label,fn)=>`<tr><td>${label}</td>${rows.map((r,i)=>`<td class="${i?'b':'a'}">${fn(r,i)}</td>`).join('')}</tr>`
  return `<section id="sharedReport"><h3>Shared storm · Year ${year}</h3>
  <p>${label(weather)} · Peak ${wind(sim.peak.kt,sim.peak.from)}<br>Each layout is compared with its own harvest without this storm.</p>
  <table><thead><tr><th>Impact</th><th class="a">A</th><th class="b">B</th></tr></thead><tbody>
  ${line('Trees when the storm hits',r=>r[year-1].trees)}
+ ${line('Mean crown wind at peak',(_,i)=>hits[i].tree.length?fmt(mean(i))+' kt':'—')}
+ ${line('Mean speed reduction',(_,i)=>hits[i].tree.length&&sim.peak.kt?pct(100*(1-mean(i)/sim.peak.kt)):'—')}
+ ${line('Trees marked lost',(_,i)=>outcomes[i].filter(t=>t.replant!=null).length)}
+ ${line('Replanted by year 10',(_,i)=>outcomes[i].filter(t=>t.replant&&year+t.replant<=10).length)}
  ${line('Storm-year baseline',r=>lbs(r[year-1].base))}
  ${line('Storm-year harvest',r=>lbs(r[year-1].lb))}
  ${line('Storm-year harvest kept',r=>pct(r[year-1].retainedPct))}
@@ -160,6 +173,7 @@ export function stormReport(sim){
  </tbody></table>
  <h3>Harvest lost during recovery</h3>
  <table><thead><tr><th>Year</th><th>A · lb lost</th><th>B · lb lost</th><th>A kept</th><th>B kept</th></tr></thead><tbody>
- ${rows[0].slice(year-1,end).map(a=>{const b=rows[1][a.year-1];return `<tr><td>${a.year}</td><td>${fmt(a.lost)}</td><td>${fmt(b.lost)}</td><td>${pct(a.retainedPct)}</td><td>${pct(b.retainedPct)}</td></tr>`}).join('')}</tbody></table>
- <p class="mini">The assumed yield penalty falls to zero in year ${end}${end>10?', beyond this report':''}. A dash means no baseline crop. The estimate includes any manual setback. Open bed and grazing areas use the original crown geometry.</p></section>`
+ ${rows[0].slice(year-1,sim.field.layouts.some(l=>l.care)?10:end).map(a=>{const b=rows[1][a.year-1];return `<tr><td>${a.year}</td><td>${fmt(a.lost)}</td><td>${fmt(b.lost)}</td><td>${pct(a.retainedPct)}</td><td>${pct(b.retainedPct)}</td></tr>`}).join('')}</tbody></table>
+ <p class="mini">Default survivor recovery ends in year ${end}${end>10?', beyond this report':''}. A dash means no baseline crop. Estimates include any manual setback. Replacements grow from age one. Lost trees leave the canopy and grazing calculation the year after impact.</p>
+ <div class="dialogbar"><button class="btn" data-action="severe">Test catastrophic loss</button></div></section>`
 }
