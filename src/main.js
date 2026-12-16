@@ -1,0 +1,337 @@
+import {createElement,MapPin,Trees,Layers,Columns2,Save,BookOpen,Shovel,ChevronsLeftRight,Map,Mountain,RotateCw,Plus,Minus,Scan,Trophy,SlidersHorizontal,ChartNoAxesCombined,RotateCcw,Play,Pause,ArrowRight,ArrowLeftRight,X,Check,Sprout,Leaf,MousePointer2,Undo2,Eraser,Copy,Wind,Sun,Droplets,Download,Upload,Move,ChevronRight,TreeDeciduous,Blend} from 'lucide'
+import {names,varieties,months,zoneNames,entry,cells,windowFor,parse,initial,table,run,defaults,siteDemo} from './model.js'
+import {makeScene} from './scene.js'
+const icons={pin:MapPin,trees:Trees,layers:Layers,split:Columns2,save:Save,book:BookOpen,shovel:Shovel,slide:ChevronsLeftRight,map:Map,view:Mountain,turn:RotateCw,plus:Plus,minus:Minus,home:Scan,goal:Trophy,tune:SlidersHorizontal,report:ChartNoAxesCombined,reset:RotateCcw,play:Play,pause:Pause,arrow:ArrowRight,switch:ArrowLeftRight,x:X,check:Check,kalo:Sprout,uala:Leaf,inspect:MousePointer2,undo:Undo2,erase:Eraser,copy:Copy,wind:Wind,sun:Sun,wet:Droplets,down:Download,open:Upload,move:Move,next:ChevronRight,ulu:TreeDeciduous,circles:Blend}
+const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)]
+const ic=k=>createElement(icons[k],{'aria-hidden':'true'}).outerHTML
+const f=(v,d=0)=>v.toLocaleString('en-US',{maximumFractionDigits:d})
+const L=i=>'AB'[i],selected=(a,b)=>a===b?' selected':''
+const button=(act,text,icon,classes='')=>`<button class="btn ${classes}" data-action="${act}">${icon?ic(icon):''}${text}</button>`
+const row=(label,x)=>`<div class="stat"><span>${label}</span><b>${x}</b></div>`
+const select=(label,key,values,val,offset=0)=>`<label class="row">${label}<select data-prop="${key}">${values.map((v,i)=>`<option value="${i+offset}"${selected(i+offset,val)}>${v}</option>`).join('')}</select></label>`
+const link=(url,label)=>`<a href="${url}" rel="noopener noreferrer" target="_blank">${label}</a>`
+const guideLink=link('https://ulu.coop/cultivars','Co-op yield table'),calLink=link('https://ulu.coop/co-crop-management-calendar','Co-op calendar')
+const yearOptions=Array.from({length:10},(_,i)=>'Year '+(i+1))
+const colours=['#e3efd9','#ffac50','#64d6ff','#ffdd6e']
+const dot=(n,label)=>`<div><i class="dot" style="background:${n}"></i>${label}</div>`
+let state=initial(),history=[],scene,data,mode='grove',year=8,plan=0,active=-1,tool='inspect',editing=false,split=.5,playing=false,timer,notice,modal='',move=-1,baseYear=1,baseV=0,aim=0
+const key='ulu-grove:plans:v1'
+try{const local=localStorage.getItem(key);if(local)state=parse(JSON.parse(local))}catch{}
+all('[data-icon]').forEach(node=>node.innerHTML=ic(node.dataset.icon))
+function signal(t){$('signal').textContent=t;$('signal').hidden=false;clearTimeout(notice);notice=setTimeout(()=>$('signal').hidden=true,3000)}
+function recalc(){
+ data=state.plans.map(p=>run(p,state.settings,state.site))
+}
+function store(){
+ try{localStorage.setItem(key,JSON.stringify(state))}catch{signal('Browser storage unavailable. Save a plan file before leaving.')}
+}
+function change(fn){
+ history.push(JSON.stringify(state))
+ if(history.length>60)history.shift()
+ fn();store();recalc();draw()
+}
+function undo(){
+ if(!history.length)return
+ state=JSON.parse(history.pop());store();move=-1;tool='inspect';recalc();draw()
+}
+function switcher(){
+ return `<div class="seg">${[0,1].map(i=>`<button data-layout="${i}" aria-pressed="${i===plan}" class="${i===plan?'on':''}">Layout ${L(i)}</button>`).join('')}</div>`
+}
+function chart(){
+ const both=mode==='split',a=data[plan],n=$('graph').clientWidth||700
+ const W=n,H=68,X=i=>W*(i+.5)/10
+ const max=Math.max(1,...data.flat().map(v=>v.lb)),maxOpen=Math.max(1,...data.flat().map(v=>v.area))
+ let bars='',line='',yearText=''
+ const w=Math.max(2,Math.min(W*.057,55))
+ for(let i=0;i<10;i++){
+  const x=X(i),j=year-1===i
+  if(both){
+   for(let k of [0,1]){
+    const h=Math.max(1.3,38*data[k][i].lb/max)
+    bars+=`<rect x="${x-w/2+k*w/2}" y="${46-h}" width="${Math.max(.5,w/2-1)}" height="${h}" rx="1" fill="${k?'#75e6dd':'#c8f582'}" opacity="${j?1:.65}"/>`
+   }
+  }else{
+   const h=Math.max(1.3,35*a[i].lb/max)
+   bars+=`<rect x="${x-w/2}" y="${46-h}" width="${w}" height="${h}" rx="2" fill="#c8f582" opacity="${j?1:.59}"/>`
+   line+=`${i?'L':'M'}${x},${46-38*a[i].open/maxOpen} `
+  }
+  yearText+=`<text x="${x}" y="63" fill="${j?'#e0ff9a':'#bfcec8'}" font-family="Plex,monospace" font-size="11.5" text-anchor="middle">${i+1}</text>`
+ }
+ $('graph').innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46H${W}" stroke="#ffffff32"/>${bars}<path d="${line}" stroke="#75e6dd" stroke-width="2.4" fill="none" stroke-linejoin="round"/>${yearText}<path d="M${X(year-1)} 4V49" stroke="#efffc5" stroke-width="1.5"/><circle cx="${X(year-1)}" cy="4" r="3.7" fill="#d5ff81"/></svg>`
+ $('scrub').value=year;$('scrub').setAttribute('aria-valuetext','Year '+year)
+ $('year').textContent='Year '+year
+ const A=a[year-1]
+ $('keys').innerHTML=both?`<div><i></i>A · ʻUlu <b>${f(data[0][year-1].lb)} lb</b></div><div><i class="line"></i>B · ʻUlu <b>${f(data[1][year-1].lb)} lb</b></div>`:`<div><i></i>ʻUlu <b>${f(A.lb)} lb</b></div><div><i class="line"></i>Open beds <b>${f(A.open)} m²</b></div>`
+ $('play').innerHTML=ic(playing?'pause':'play')
+ $('play').setAttribute('aria-label',playing?'Pause years':'Play years')
+}
+function draw(){
+ const A=data[plan][year-1],both=mode==='split'
+ document.body.classList.toggle('editing',editing)
+ document.body.classList.toggle('lens',mode==='site'||mode==='crowns')
+ $('tip').hidden=true
+ $('summary').hidden=both
+ $('comparison').hidden=$('splitter').hidden=!both
+ $('edit').innerHTML=editing?ic('check')+'Done':ic('shovel')+'Edit layout'
+ $('drawer').hidden=!editing
+ $('summary').innerHTML=switcher()+`<div class="read"><span class="sub">Year ${year} · ʻUlu harvest</span><div class="big">${f(A.lb,1)}<span class="unit">lb</span></div></div><div class="sub extra">${A.trees} ʻulu trees · ${A.beds} co-crop beds</div><hr>${row('10-year ʻulu',f(data[plan][9].total,1)+' lb')}${row('Crown cover',f(A.cover)+'%')}${row('Open beds',f(A.open)+' / '+A.area+' m²')}<button class="more" data-mode="split">Compare A and B ${ic('arrow')}</button>`
+ const [a,b]=data.map(r=>r[year-1])
+ $('comparison').innerHTML=`<div>Layout A<b>${f(a.lb)} lb</b><small>${f(a.open)} m² open</small></div><button data-action="report">Year ${year} · ʻUlu<small>${a.lb===b.lb?'Same harvest':L(a.lb>b.lb?0:1)+' +'+f(Math.abs(a.lb-b.lb),1)+' lb'} · Report</small></button><div>Layout B<b>${f(b.lb)} lb</b><small>${f(b.open)} m² open</small></div>`
+ $('rail').style.left=split*100+'%'
+ $('legend').hidden=mode!=='site'&&mode!=='crowns'
+ $('legend').innerHTML=mode==='site'?zoneNames.slice(1).map((v,i)=>dot(colours[i+1],v+' · '+A.marks[i+1]+' planted')).join(''):dot('#ffdf63','ʻUlu crown footprint')+dot('#47f0c6','Co-crop beds')+`<div>${A.overlap} of ${A.beds} beds touch crowns</div>`
+ all('[data-mode]').forEach(e=>{const on=e.dataset.mode===mode;e.classList.toggle('on',on);e.setAttribute('aria-pressed',on)})
+ if(editing)drawer()
+ chart()
+ scene.view({mode,plan,split,active,editing,tool:move===-1?tool:'move'})
+ scene.update(a,b,state.site)
+}
+function drawLabels(){
+ const node=$('pointers')
+ if(mode!=='grove'||editing||innerWidth<970||innerHeight<685){node.replaceChildren();return}
+ const a=data[plan][year-1],taken=[],labels=[]
+ for(let kind of ['ulu','kalo','uala']){
+  const choices=a.details.filter(d=>d&&d.kind===kind)
+  let best
+  for(let d of choices){
+   const [x,y]=scene.project(d.id,kind==='ulu'?d.radius*1.6+.6:kind==='kalo'?1.6:.8)
+   if(y<125||y>innerHeight-215||x<300||x>innerWidth-95||taken.some(([px,py])=>Math.hypot((x-px)*.68,y-py)<102))continue
+   const score=Math.abs(x/innerWidth-({ulu:.39,kalo:.56,uala:.72}[kind]))+Math.abs(y/innerHeight-(kind==='ulu'?.36:.56))
+   if(!best||score<best.score)best={x,y,score}
+  }
+  if(best){
+   taken.push([best.x,best.y])
+   labels.push(`<span class="maplabel" style="left:${best.x}px;top:${best.y}px"><i class="dot" style="background:${kind==='ulu'?'#cdff83':kind==='kalo'?'#76efdd':'#ffcc72'};margin:0"></i>${names[kind]}</span>`)
+  }
+ }
+ node.innerHTML=labels.join('')
+}
+function tip(i,e){
+ if(i<0){$('tip').hidden=true;return}
+ const p=state.plans[plan][i],d=data[plan][year-1].details[i],t=$('tip')
+ t.hidden=false;t.style.left=Math.min(innerWidth-219,e.clientX+13)+'px';t.style.top=Math.max(72,e.clientY-72)+'px'
+ t.innerHTML=`<b>${cells[i].label} · ${p?names[p.kind]:'Open ground'}</b><small>${mode==='site'?zoneNames[state.site[i]]:!p?'5 × 5 m square':!d?'Starts in year '+p.start:p.kind==='ulu'?f(d.lb,1)+' lb · '+f(d.radius*2,1)+' m crown':f(d.open,1)+' of 16 m² open'}</small>`
+}
+function drawer(){
+ let p=state.plans[plan][active],d=data[plan][year-1].details[active],isSite=mode==='site',z=state.site[active]
+ const scroll=$('drawer').scrollTop
+ const tools=isSite?[['inspect','Inspect'],['1','Wind','wind'],['2','Wet','wet'],['3','Dry','sun'],['0','Clear','erase'],['undo','Undo']]:[['inspect','Inspect'],['ulu','ʻUlu'],['kalo','Kalo'],['uala','ʻUala'],['erase','Remove'],['undo','Undo']]
+ let html=`<div class="head"><h2>${isSite?'Site notes':'Edit layout '+L(plan)}</h2><button data-action="done" aria-label="Close editor">${ic('x')}</button></div>${isSite?'<small>Mark a condition on both layouts. The starting marks are examples.</small>':switcher()}<div class="tools">${tools.map(([k,t,icon])=>`<button data-tool="${k}" class="${tool===k?'on':''}" ${k==='undo'&&!history.length?'disabled':''}>${ic(icon||k)}${t}</button>`).join('')}</div>`
+ html+=`<p class="mini">${move!==-1?'Choose an empty destination.':tool==='inspect'?'Select a square to inspect it.':tool==='erase'?'Tap a planting to remove it.':isSite?'Tap squares to mark them.':'Tap an empty square to plant. Occupied squares open for inspection.'}</p>`
+ if(move!==-1)html+=button('cancelmove','Cancel move','x')
+ if(!isSite&&Object.hasOwn(names,tool)){
+  html+=select('Plant in','newyear',yearOptions,baseYear,1)
+  if(tool==='ulu')html+=select('Variety','newv',varieties,baseV)
+ }
+ if(active>=0){
+  html+=`<hr><div class="row"><strong>${cells[active].label} · ${p?names[p.kind]:'Open ground'}</strong><small>${zoneNames[z]}</small></div>`
+  if(z)html+=`<p class="mini gold">${['','Check the windward edge and nearby shelter before planting.','Look for standing water after rain and verify drainage in the field.','Check irrigation reach and soil moisture during establishment.'][z]}</p>`
+  if(p&&!isSite&&tool==='inspect'){
+   html+=select('Starts','start',yearOptions,p.start,1)
+   if(p.kind==='ulu'){
+    html+=select('Variety','v',varieties,p.v)
+    html+=d?row('Year '+year+' harvest',f(d.lb,1)+' lb')+row('Crown diameter',f(d.radius*2,1)+' m'):'<small>Planting is scheduled for a later year.</small>'
+    html+='<p class="mini">The variety label records your choice. All varieties use the same benchmark.</p>'
+   }else{
+    const w=windowFor(p)
+    html+=select('Planting month','month',months,p.month)
+    html+=row('Harvest window',w.text)+`<small>${w.following?'Following year. ':w.cross?'Crosses New Year. ':''}${w.peak?'Overlaps Sep–Dec. Arrange delivery in advance.':w.check?'Includes August. Confirm with the Co-op.':'Within Jan–Jul. Confirm demand before planting.'} ${calLink}</small>`
+    if(d)html+=row('Bed outside crowns',f(d.open,1)+' / 16 m²')
+   }
+   html+=`<div class="pair">${button('move','Move','move')}${button('remove','Remove','erase')}</div>`
+  }
+ }
+ if(!isSite)html+=`<hr><div class="pair">${button('copy','Copy '+L(plan)+' to '+L(1-plan),'copy') }${button('empty','Clear '+L(plan),'erase')}</div>`
+ else html+=`<hr>${button('restoresite','Restore demo marks','reset','full')}`
+ $('drawer').innerHTML=html;$('drawer').scrollTop=scroll
+}
+function pick(i){
+ stop()
+ $('signal').hidden=true
+ if(mode==='split')return
+ const list=state.plans[plan]
+ editing=true
+ active=i;aim=i
+ if(move!==-1){
+  if(list[i]){signal('Choose an empty square for this planting.');return}
+  const src=move;move=-1;tool='inspect'
+  change(()=>{list[i]=list[src];list[src]=null})
+ }else if(tool==='inspect')draw()
+ else if(mode==='site')change(()=>state.site[i]=Number(tool))
+ else if(tool==='erase'){if(list[i])change(()=>list[i]=null);else draw()}
+ else if(list[i]){tool='inspect';draw()}
+ else {year=Math.max(year,baseYear);change(()=>list[i]=entry(tool,baseYear,baseV))}
+}
+function stop(){playing=false;clearInterval(timer);if(data)chart()}
+function play(){
+ if(playing){stop();return}
+ if(year===10)year=1
+ playing=true;draw()
+ timer=setInterval(()=>{if(++year>=10)stop();draw()},1150)
+}
+function setMode(m){
+ stop();mode=m;active=move=-1;tool='inspect';editing=false
+ if(mode==='split'){split=.5;$('divider').value=50}
+ draw()
+}
+function save(name,content,type){
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}))
+ a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
+}
+const panelTitle=t=>`<div class="head"><h2>${t}</h2><button class="close" data-action="close" aria-label="Close dialog">${ic('x')}</button></div>`
+function show(k){
+ stop()
+ modal=k
+ let h='',s=state.settings
+ const A=data[0][9],B=data[1][9]
+ if(k==='guide')h=panelTitle('Plan a decade in one field')+`<p>Start with two layouts for a fictional 40 × 30 m block near Hilo. Inspired by the ${link('https://ulu.coop/ok-farms-1-year-anniversary-blog','O.K. Farms demonstration')}, this study uses tree rows and mixed beds. The map and conditions are invented.</p>
+ <ol><li>Drag the field to orbit. Scroll or pinch to zoom. Shift-drag to pan. Use the map icon for an overhead view.</li>
+ <li>Play ten years, then drag the divider in <b>Compare</b>. <b>Crowns</b> shows the footprint of each tree over the beds.</li>
+ <li>Use <b>Edit layout</b> to plant or move crops. For keyboard editing, focus the field, move with the arrow keys and press Enter. Use Ctrl or ⌘ + Z to undo.</li></ol>
+ <h3>What the numbers mean</h3><p>Annual pounds follow the ${guideLink} for suitable sites, optimal care and active harvesting. A tree starts at age one in its planting year. No cultivar, site condition or companion bonus applies. This benchmark can overstate tightly packed layouts.</p>
+ <p>Open area counts the part of each 4 × 4 m co-crop bed outside idealized circular crowns. Crowns start at 18.55% of the chosen width and add 9.05 percentage points per year. The app samples every 25 cm and clips coverage to the plot. Actual light, roots and yields need field checks.</p>
+ <p>A bed reserves space from its start year onward. Its month gives one illustrative harvest window using the ${calLink}. Plan rotations separately. Co-crop purchases are discretionary.</p>
+ <h3>Grower resources</h3>
+ <p>${link('https://coop.ululab.link/browse?topic=agroforestry','ʻUlu Farmer Help')} · ${link('https://coop.ululab.link/r/wp-post-5591','Upland kalo')} · ${link('https://coop.ululab.link/r/wp-post-7709','ʻUala')} · ${link('https://cropsuit.ctahr.hawaii.edu/map','UH crop suitability map')}</p>
+ <small>Independent research prototype. No farm or trial records are included. Your layouts stay in this browser unless you export a file. Farmer Help posts questions publicly.</small>
+ <div class="dialogbar">${button('goal','Try the challenge','goal','lime')}${button('scenario','Assumptions','tune')}</div>`
+ if(k==='report'){
+  const difference=(a,b,unit)=>Math.abs(a-b)<.001?'Both equal':L(a>b?0:1)+' +'+f(Math.abs(a-b),1)+' '+unit
+  const first=r=>r.find(a=>a.overlap)?.year||'None'
+  const line=(t,a,b)=>`<tr><td>${t}</td><td class="a">${a}</td><td class="b">${b}</td></tr>`
+  h=panelTitle('Ten years of harvest and space')+`<p>ʻUlu over ten years · <b>${difference(A.total,B.total,'lb')}</b><br>Bed area outside crowns in year 10 · <b>${difference(A.open,B.open,'m²')}</b></p>
+  <table><thead><tr><th>Layout comparison</th><th class="a">A</th><th class="b">B</th></tr></thead><tbody>
+  ${line('Ten-year ʻulu (lb)',f(A.total,1),f(B.total,1))}${line('Trees in year 10',A.trees,B.trees)}
+  ${line('First year a crown reaches a bed',first(data[0]),first(data[1]))}
+  ${line('Year 10 crown cover',f(A.cover,1)+'%',f(B.cover,1)+'%')}
+  ${line('Overlapping tree pairs in year 10',A.close,B.close)}
+  ${line('Year 10 bed area (m²)',A.area,B.area)}
+  ${line('Year 10 open area (m²)',f(A.open,1),f(B.open,1))}
+  ${line('Year 10 beds touched by crowns',A.overlap,B.overlap)}</tbody></table>
+  <h3>Annual ʻulu and open bed area</h3>
+  <table><thead><tr><th>Year</th><th class="a">A · lb</th><th class="b">B · lb</th><th class="a">A · m²</th><th class="b">B · m²</th></tr></thead><tbody>
+  ${data[0].map((a,i)=>{const b=data[1][i];return `<tr class="${year===i+1?'current':''}"><td>${i+1}</td><td>${f(a.lb,1)}</td><td>${f(b.lb,1)}</td><td>${f(a.open,1)}</td><td>${f(b.open,1)}</td></tr>`}).join('')}</tbody></table>
+  <p class="mini">Both layouts use the ${guideLink}, a ${s.width} m year-10 crown and ${s.delay} years of added bearing delay. ${s.loss?s.loss+'% scenario loss in year '+s.event+'.':'No imposed harvest loss.'} Open area is a geometric measure. These are illustrative planning scenarios.</p>
+  <div class="dialogbar">${button('csv','Export both as CSV','down','lime')}${button('scenario','Assumptions','tune')}</div>`
+ }
+ if(k==='scenario'){
+  h=panelTitle('Shared assumptions')+`<p>Apply the same conditions to both layouts. Try narrower managed crowns, a later first harvest or a one-year setback.</p>
+  ${select('Crown diameter at age 10','width',[6,7,8,9,10,11,12].map(v=>v+' m'),s.width,6)}
+  ${select('Extra years before bearing','delay',['None','1 year','2 years'],s.delay)}
+  ${select('Year of setback','event',yearOptions,s.event,1)}
+  <label class="row">ʻUlu lost that year<select data-prop="loss">${[0,10,20,25,30,40,50,60,75,100].concat(s.loss).filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<option value="${v}"${selected(v,s.loss)}>${v}%</option>`).join('')}</select></label>
+  <hr>${row('10-year ʻulu · A / B',f(A.total,1)+' / '+f(B.total,1)+' lb')}${row('Year 10 open · A / B',f(A.open,1)+' / '+f(B.open,1)+' m²')}
+  <h3>ʻUlu benchmark</h3><p>The ${guideLink} assumes optimal management, suitable habitat and active harvest. Ages 1–4 have zero yield in this table. Ages 5–10 use 5, 40, 75, 125, 175 and 200 lb per tree. A delay shifts this sequence.</p>
+  <p>Setbacks are your own what-if percentages. Wind, drainage and dry areas on the site map prompt field checks. They do not automatically change yields. Crown width changes geometry alone.</p>
+  <div class="dialogbar">${button('close','Back to field','check','lime')}${button('defaults','Reset assumptions','reset')}${button('guide','Sources','book')}</div>`
+ }
+ if(k==='goal'){
+  const d=data[plan][9],q=[d.trees>=10,d.area>=192,d.open>=175,d.close===0],met=q.every(Boolean)
+  h=panelTitle(met?'The alleys are open':'Keep the alleys open')+`<p>By year ten, fit at least ten ʻulu and twelve beds into this block while keeping 175 m² of beds outside the crowns. Avoid crown overlap between trees. These targets are a design exercise.</p>
+  ${switcher()}<hr>${[d.trees+' of 10 trees',d.beds+' of 12 co-crop beds',f(d.open,1)+' of 175 m² open',d.close+' overlapping tree pairs'].map((t,i)=>`<div class="row" style="padding:6px 0"><b>${t}</b><span class="${q[i]?'a':'gold'}">${q[i]?'Met':'Adjust'}</span></div>`).join('')}
+  <p>${met?'Try a wider crown to see whether this plan still works.':'Try planting the outer edges first. Then use Crowns to see which beds to move.'}</p>
+  <div class="dialogbar">${button('challenge','Edit year 10','shovel','lime')}${button('report','See both layouts','report')}</div>`
+ }
+ if(k==='files')h=panelTitle('Save your field')+`<p>Both layouts, site marks and assumptions save in this browser when storage is available. Take a plan file to another device, or export all twenty layout-years for analysis.</p>
+ <div class="dialogbar">${button('json','Save plan','down','lime')}${button('upload','Open plan','open')}${button('csv','Export results CSV','down')}</div>
+ <hr><p class="mini">Opening a plan replaces both layouts. You can undo the change in the editor.</p>
+ <div class="dialogbar">${button('resetall','Restore starting layouts','reset')}${button('undo','Undo last edit','undo')}</div>`
+ if(k==='copy'||k==='empty'||k==='resetall'){
+  h=panelTitle(k==='copy'?'Replace layout '+L(1-plan)+'?':k==='empty'?'Clear layout '+L(plan)+'?':'Restore the demo?')+`<p>${k==='copy'?'Copy all plantings from '+L(plan)+' into '+L(1-plan)+' and start editing the copy.':k==='empty'?'Remove all plantings in this layout. The other layout stays as it is.':'Replace both layouts, assumptions and site marks with the original example.'} You can undo this change.</p><div class="dialogbar">${button('confirm','Continue','check','lime')}${button('close','Cancel')}</div>`
+ }
+ const focus=document.activeElement?.dataset.prop
+ $('dialogbody').innerHTML=h
+ if(!$('modal').open)$('modal').showModal()
+ else if(focus)$('modal').querySelector('[data-prop="'+focus+'"]')?.focus()
+}
+function close(){modal='';$('modal').close()}
+function doAction(k){
+ if(['guide','report','files','goal','scenario','copy','empty','resetall'].includes(k)){show(k);return}
+ if(k==='close'){close();return}
+ if(k==='play'){play();return}
+ if(k==='start'){stop();year=1;draw();return}
+ if(k==='defaults'){change(()=>state.settings=defaults());show('scenario');return}
+ if(k==='confirm'){
+  let action=modal;close();active=move=-1;tool='inspect'
+  change(()=>{if(action==='resetall'){state=initial();plan=0;year=8;mode='grove';editing=false}
+   else if(action==='copy'){state.plans[1-plan]=structuredClone(state.plans[plan]);plan=1-plan}
+   else state.plans[plan].fill(null)})
+  return
+ }
+ if(k==='json')save('ulu-grove.json',JSON.stringify(state,null,2),'application/json')
+ if(k==='csv')save('ulu-grove.csv',table(state),'text/csv')
+ if(k==='upload')$('open').click()
+ if(k==='undo'){close();if(!history.length)signal('No edits to undo.');else undo()}
+ if(k==='move'){move=active;drawer()}
+ if(k==='remove'){change(()=>state.plans[plan][active]=null)}
+ if(k==='cancelmove'){move=-1;drawer()}
+ if(k==='restoresite'){change(()=>state.site=siteDemo())}
+ if(['edit','done','challenge'].includes(k)){
+  stop()
+  if(k==='challenge'){close();year=10;mode='crowns';editing=true;scene.control('above')}
+  else {editing=!editing;if(mode==='split')mode='grove'}
+  active=move=-1;tool='inspect';draw()
+ }
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ let d=b.dataset
+ if(d.action)doAction(d.action)
+ if(d.cam)scene.control(d.cam)
+ if(d.mode)setMode(d.mode)
+ if(d.layout!=null){
+  stop();plan=Number(d.layout);active=move=-1;tool='inspect';draw()
+  if(modal==='goal')show('goal')
+ }
+ if(d.tool){
+  if(d.tool==='undo'){undo();return}
+  move=-1;tool=d.tool;active=-1;draw()
+ }
+})
+document.addEventListener('change',e=>{
+ const k=e.target.dataset.prop
+ if(!k)return
+ let v=Number(e.target.value)
+ if(k==='newyear'){baseYear=v;year=Math.max(year,v);draw();return}
+ if(k==='newv'){baseV=v;return}
+ if(Object.hasOwn(state.settings,k)){change(()=>state.settings[k]=v);show('scenario')}
+ else change(()=>state.plans[plan][active][k]=v)
+})
+$('open').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return
+ e.target.value=''
+ try{
+  if(file.size>100000)throw Error()
+  const loaded=parse(JSON.parse(await file.text()))
+  close();active=move=-1;tool='inspect';change(()=>state=loaded);signal('Both layouts loaded.')
+ }catch{close();signal('Cannot open that file. Choose an exported ʻUlu Grove JSON plan.')}
+}
+$('modal').addEventListener('close',()=>modal='')
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))close()})
+function seek(v){stop();year=v;draw()}
+$('scrub').oninput=e=>seek(+e.target.value)
+function divide(v){
+ split=Math.min(.95,Math.max(.05,v));$('divider').value=split*100;$('rail').style.left=split*100+'%';scene.divide(split)
+}
+$('divider').oninput=e=>divide(e.target.value/100)
+$('rail').onpointerdown=e=>{$('rail').setPointerCapture(e.pointerId);divide(e.clientX/innerWidth)}
+$('rail').onpointermove=e=>{if($('rail').hasPointerCapture(e.pointerId))divide(e.clientX/innerWidth)}
+document.addEventListener('keydown',e=>{
+ if($('modal').open||['SELECT','INPUT'].includes(e.target.tagName))return
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
+ if(e.key==='Escape'){if(editing)doAction('done');else setMode('grove')}
+ if(e.target===$('field')&&mode!=='split'){
+  let delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[e.key]
+  if(delta){e.preventDefault();aim=Math.max(0,Math.min(47,aim+delta));active=aim;draw();signal(cells[aim].label+' · '+(names[state.plans[plan][aim]?.kind]||'Open ground'))}
+  if(e.key==='Enter'){e.preventDefault();pick(aim)}
+ }
+ if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();play()}
+})
+window.addEventListener('resize',()=>{if(data)chart()})
+try{
+ recalc();scene=makeScene($('field'),pick,tip);scene.setLabels(drawLabels);draw();$('loading').hidden=true
+}catch(err){
+ $('loading').innerHTML='<b>3D view unavailable</b><span>Open this page in a browser with WebGL 2 enabled.</span>';console.error(err)
+}
+

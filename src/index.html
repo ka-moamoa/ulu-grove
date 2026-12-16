@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>ʻUlu Grove · 10-year field planner</title>
+<link rel="icon" href="data:,">
+<style>/*styles*/</style>
+</head>
+<body>
+<main>
+<canvas id="field" tabindex="0" role="application" aria-label="3D orchard. Drag to orbit, scroll to zoom. Arrow keys select a plot square. Enter inspects or plants."></canvas>
+<div class="vignette"></div>
+<div id="tip" hidden></div>
+<div id="splitter" hidden><input id="divider" type="range" min="5" max="95" value="50" aria-label="Compare layout divider"><span id="rail"><b data-icon="slide"></b></span></div>
+<div id="pointers"></div>
+<header>
+ <div class="brand pane">
+ <svg class="logo" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M19.5 36C7 35 5 29 4 24l9 2C5 23 3 16 3 12l11 6C10 12 10 7 11 4l7 9L21 1l3 12 7-9c.5 6-1 10-4 14l10-6c0 6-2 10-10 14l9-2c-2 8-7 11-13 12z" fill="currentColor"/><path d="M20 11v25m-9-16 9 7 9-7m-9 12-9-3m9 3 9-3" stroke="#17332b" stroke-width="1.7" stroke-linecap="round"/></svg>
+ <strong>ʻUlu Grove</strong><span class="bar"></span><button data-action="guide" title="About this demo plot"><i data-icon="pin"></i>Hilo · Demo</button>
+ </div>
+ <nav class="pane" aria-label="Map view">
+ <button data-mode="grove"><i data-icon="trees"></i>Grove</button>
+ <button data-mode="crowns"><i data-icon="circles"></i>Crowns</button>
+ <button data-mode="site"><i data-icon="layers"></i>Site</button>
+ <button data-mode="split"><i data-icon="split"></i>Compare</button>
+ </nav>
+ <div class="commands">
+ <button class="pane square" data-action="files" title="Save or open layouts" aria-label="Save or open layouts"><i data-icon="save"></i></button>
+ <button class="pane square" data-action="guide" title="Field guide and evidence" aria-label="Field guide and evidence"><i data-icon="book"></i></button>
+ <button class="lime" id="edit" data-action="edit"><i data-icon="shovel"></i><span>Edit layout</span></button>
+ </div>
+</header>
+<section class="pane" id="summary" aria-label="Current layout"></section>
+<section class="pane" id="comparison" hidden></section>
+<section class="pane" id="drawer" hidden></section>
+<section id="legend" class="pane" hidden></section>
+<div id="tools" class="pane">
+ <button data-cam="above" title="Top view" aria-label="Top view"><i data-icon="map"></i></button>
+ <button data-cam="low" title="Orchard view" aria-label="Orchard view"><i data-icon="view"></i></button>
+ <button data-cam="turn" title="Rotate 45°" aria-label="Rotate 45 degrees"><i data-icon="turn"></i></button>
+ <button data-cam="plus" title="Zoom in" aria-label="Zoom in"><i data-icon="plus"></i></button>
+ <button data-cam="minus" title="Zoom out" aria-label="Zoom out"><i data-icon="minus"></i></button>
+ <button data-cam="home" title="Reset view" aria-label="Reset view"><i data-icon="home"></i></button>
+</div>
+<div id="actions">
+ <button class="pane" data-action="goal"><i data-icon="goal"></i><span>Field challenge</span></button>
+ <button class="pane" data-action="scenario"><i data-icon="tune"></i><span>Assumptions</span></button>
+ <button class="pane" data-action="report"><i data-icon="report"></i><span>10-year report</span></button>
+</div>
+<div id="signal" hidden role="status"></div>
+<div id="notice">Illustrative scenario · 40 × 30 m</div>
+<footer class="pane">
+ <div id="clock">
+ <button data-action="start" aria-label="Return to year one" title="Return to year one"><i data-icon="reset"></i></button>
+ <button class="lime" id="play" data-action="play" aria-label="Play years"></button>
+ <div><strong id="year"></strong><small id="yearsub">of 10 years</small></div>
+ </div>
+ <div id="timeline">
+ <div id="graph"></div>
+ <input type="range" id="scrub" min="1" max="10" value="8" aria-label="Planning year">
+ </div>
+ <div id="keys"></div>
+</footer>
+<dialog id="modal"><div id="dialogbody"></div></dialog>
+<input type="file" hidden id="open" accept="application/json,.json">
+<div id="loading"><b>ʻUlu Grove</b><span>Preparing the field…</span></div>
+</main>
+<script>/*app*/</script>
+</body></html>

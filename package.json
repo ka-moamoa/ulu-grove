@@ -1,0 +1,21 @@
+{
+  "name": "ulu-grove",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test model.test.mjs",
+    "test:browser": "node verify.mjs"
+  },
+  "dependencies": {
+    "three": "0.186.1",
+    "lucide": "1.92.0",
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource/ibm-plex-mono": "5.3.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1",
+    "playwright": "1.63.0"
+  }
+}
