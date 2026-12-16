@@ -32,7 +32,7 @@
  </nav>
  <div class="commands">
  <button class="pane square" data-action="files" title="Save or open layouts" aria-label="Save or open layouts"><i data-icon="save"></i></button>
- <button class="pane square" data-action="guide" title="Field guide and evidence" aria-label="Field guide and evidence"><i data-icon="book"></i></button>
+ <button class="pane" data-action="guide" title="Field guide and calculations" aria-label="Field guide and calculations" aria-haspopup="dialog" aria-controls="guideBox"><i data-icon="book"></i>Guide</button>
  <button class="lime" id="edit" data-action="edit"><i data-icon="shovel"></i><span>Edit layout</span></button>
  </div>
 </header>
@@ -61,17 +61,19 @@
  <div id="clock">
  <button data-action="start" aria-label="Return to year one" title="Return to year one"><i data-icon="reset"></i></button>
  <button class="lime" id="play" data-action="play" aria-label="Play years"></button>
+ <label class="rate"><select id="speed" aria-label="Time-lapse speed"></select><i data-icon="next"></i></label>
  <div><strong id="year"></strong><small id="yearsub">of 10 years</small></div>
  </div>
  <div id="timeline">
  <div id="graph"></div>
- <input type="range" id="scrub" min="1" max="10" value="8" aria-label="Planning year">
+ <input type="range" id="scrub" min="1" max="10" value="8" step="0.001" aria-label="Planning year" title="Drag for a time-lapse or use the arrow keys to step by year">
  </div>
  <div id="keys"></div>
 </footer>
 <dialog id="atlas" aria-label="Hawaiʻi Island site map"></dialog>
 <dialog id="sources" aria-label="Map sources"></dialog>
 <dialog id="modal"><div id="dialogbody"></div></dialog>
+<dialog id="guideBox" aria-labelledby="guideTitle"></dialog>
 <input type="file" hidden id="open" accept="application/json,.json">
 <div id="loading"><b>ʻUlu Grove</b><span>Preparing the field…</span></div>
 </main>

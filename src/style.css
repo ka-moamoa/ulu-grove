@@ -44,6 +44,7 @@ header>*,#actions>*,footer>*{pointer-events:auto}
 nav{position:absolute;left:50%;transform:translateX(-50%);padding:5px;gap:2px}
 nav button{height:42px;padding:0 14px;border-radius:11px;color:#e7f1eb;font-size:14px}
 .commands button{height:49px;border-radius:14px}
+.commands [data-action=guide]{padding:0 13px;gap:7px}
 .square{width:49px}
 button.pane:hover{background:#2b473d}
 #edit{padding:0 19px;box-shadow:var(--shadow)}
@@ -106,7 +107,13 @@ footer{bottom:var(--margin);left:var(--margin);right:var(--margin);height:90px;d
 #clock button{border-radius:50%;width:31px;height:31px}
 #clock #play{width:46px;height:46px;flex-shrink:0}
 #play svg{fill:currentColor;width:20px;height:20px}
-#clock>div{width:84px;margin-left:4px}
+#clock>div{width:81px;margin-left:2px}
+#clock .rate{position:relative;display:flex;align-items:center}
+#speed{appearance:none;max-width:none;width:74px;padding:8px 20px 8px 6px;text-align:center;text-align-last:center;font:500 13px Plex,monospace;background:#203e34;border-color:#648776;border-radius:10px}
+#speed:hover{background:#315447}
+#clock .rate i{position:absolute;right:6px;pointer-events:none;transform:rotate(90deg);color:var(--soft)}
+#clock .rate svg{width:14px;height:14px}
+#yearsub{white-space:nowrap}
 #year{font-size:22px;white-space:nowrap}
 #timeline{flex:1;height:68px;position:relative;min-width:0}
 #graph,.chart{width:100%;height:100%;display:block}
@@ -125,6 +132,37 @@ dialog h2{font-size:26px}
 dialog .pair>*{flex:1}
 dialog ol{padding-left:22px;color:var(--soft)}
 dialog li{padding:4px 0}
+#guideBox{width:min(704px,94vw);overscroll-behavior:contain;scroll-padding-top:78px}
+.guideHead,.guideStart,.guideLinks,#guideBox summary{display:flex;align-items:center;gap:12px}
+.guideHead{position:sticky;top:0;background:#112822;z-index:1;padding:15px 22px 14px 26px;border-bottom:1px solid var(--line)}
+.guideHead h2{margin-right:auto}
+.guideHead select{max-width:44%;min-height:36px}
+.guideBody{padding:12px 26px 26px}
+.guideBody strong{color:#f5faf5}
+.guideStart,.guideLinks{flex-wrap:wrap;margin:0 0 18px;gap:8px 14px}
+.guideStart button:nth-child(2){color:var(--b);font-size:13px;padding:9px 4px}
+.guideStart button[aria-expanded=true] svg,#guideBox details[open] summary>svg:last-child{transform:rotate(90deg)}
+#guideBox details{border-top:1px solid var(--line)}
+#guideBox details:last-of-type{border-bottom:1px solid var(--line)}
+#guideBox summary{cursor:pointer;padding:15px 0;list-style:none;color:var(--lime)}
+#guideBox summary::-webkit-details-marker{display:none}
+#guideBox summary:hover strong,#guideBox details[open] summary strong{color:var(--lime)}
+#guideBox summary strong{font-size:17px}
+#guideBox summary small{margin-top:2px}
+#guideBox summary svg{flex:none}
+#guideBox summary svg:last-child{margin-left:auto;color:var(--soft)}
+.article{padding:0 0 5px 30px}
+.article h4{font-size:15px;letter-spacing:-.015em;margin:16px 0 4px}
+.article ul{padding-left:19px;color:#d0e1d8;line-height:1.6}
+.article li::marker{color:var(--b)}
+.article table{margin:0 0 13px}
+.article td:last-child{color:var(--a)}
+.article tr.current td{color:var(--a);background:#c8f58219}
+.article td,.article th{padding-top:6px;padding-bottom:6px}
+.article td:first-child{padding-left:6px}
+.article th{background:#213c32;padding-left:6px}
+.article tbody tr:nth-child(even){background:#ffffff04}
+.guideLinks a{font-size:13px}
 .dialogbar{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
 table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.35}
 th,td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--line)}
@@ -188,9 +226,13 @@ nav svg{max-width:15px}
 #legend{bottom:calc(var(--bottom) + 52px);font-size:11px;max-width:55%;padding:8px}
 body.lens #notice{display:none}
 footer{height:74px;gap:9px;border-radius:14px!important}
-#clock>button:first-child,#keys,#yearsub{display:none}
-#clock{flex-direction:column;gap:0;min-width:55px}
-#clock>div{margin:0;width:auto;height:19px}
+#clock>button:first-child,#keys{display:none}
+#clock{display:grid;grid-template-columns:34px 61px;align-items:center;gap:3px 5px;padding-right:8px}
+#clock>div{margin:0;width:auto;height:19px;grid-column:1/-1;display:flex;align-items:baseline;justify-content:center;gap:4px}
+#yearsub{font-size:10px}
+#speed{font-size:11px;width:61px;height:34px;padding:5px 13px 5px 1px;border-radius:9px}
+#clock .rate i{right:3px}
+#clock .rate svg{width:12px;height:12px}
 #clock #play{width:34px;height:34px}
 #play svg{width:15px;height:15px}
 #year{font-size:13px}
@@ -228,14 +270,14 @@ footer{height:75px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(min-width:931px) and (max-width:1200px){body.editing #summary{display:none}}
 @media(max-width:760px){
- footer{display:grid;grid-template-columns:54px 1fr;grid-template-rows:39px 19px;column-gap:8px;row-gap:0;padding:8px 10px}
+ footer{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:39px 19px;column-gap:8px;row-gap:0;padding:8px 10px}
  #clock{grid-row:1/3}
  #timeline{height:41px}
  #keys{display:flex;gap:9px;justify-content:space-around;font-size:10px}
  #keys div{gap:4px}
  #keys b{font-size:10px}
  #keys i{width:9px}
- #graph .chart text{font-size:15px}
+ #graph .chart text{font-size:16px;transform-box:fill-box;transform-origin:center;transform:scaleX(.7)}
  #tools{bottom:calc(var(--bottom) + 74px)}
 }
 #scrub{appearance:none;background:transparent}
@@ -295,9 +337,53 @@ input[type=checkbox]{width:19px;height:19px;margin:5px;flex-shrink:0}
  .brand{padding-right:16px}
  nav button{padding:0 11px}
 }
-@media(max-width:1160px){
+@media(max-width:1200px){
  nav button{padding:0 9px;font-size:13px;gap:5px}
  nav{left:46%}
+}
+@media(min-width:761px) and (max-width:1290px){
+ .commands [data-action=guide] i{display:none}
+ .commands [data-action=guide]{padding:0 10px}
+}
+@media(max-width:520px){
+ .guideHead{padding:12px 10px 12px 15px;gap:6px}
+ .guideHead select{font-size:12px;padding:6px;max-width:42%}
+ .guideBody{padding:9px 15px 19px}
+ .guideBody .btn,.guideStart button:nth-child(2){font-size:12px}
+ .guideStart{gap:5px 9px}
+ .guideStart .btn{padding:0 9px}
+ .guideStart button:nth-child(2){padding:8px 0;gap:3px}
+ #guideBox summary{gap:9px;padding:13px 0}
+ #guideBox summary strong{font-size:15px}
+ #guideBox summary small{font-size:11.5px}
+ .article{padding-left:0}
+ .article ul{font-size:13px}
+ .article table{font-size:12px}
+ .guideLinks{gap:7px}
+ .commands [data-action=guide]{padding:0 10px;font-size:12px}
+ .commands [data-action=guide] i{display:none}
+}
+@media(max-width:420px){
+ #edit svg{display:none}
+ #edit{gap:0}
+ #keys{gap:4px}
+ #keys div{gap:3px}
+}
+@media(max-width:375px){
+ .guideStart .btn svg{display:none}
+ #yearsub{font-size:9px}
+ #keys i{display:none}
+ #keys div:first-child{color:var(--a)}
+ #keys div:last-child{color:var(--b)}
+ #keys,#keys b{font-size:9px}
+ footer{column-gap:5px;padding:8px}
+}
+@media(max-width:345px){
+ #guideBox h2{font-size:18px}
+ #keys div{gap:2px}
+ .commands [data-action=guide]{padding:0 6px}
+ .brand{padding:0 5px}
+ .logo{display:none}
 }
 @media(max-width:1099px){
  .inlab #summary{display:none}
@@ -305,7 +391,7 @@ input[type=checkbox]{width:19px;height:19px;margin:5px;flex-shrink:0}
  #lab{width:313px;padding:12px}
 }
 @media(min-width:761px) and (max-width:920px){
- nav{left:45%}
+ nav{left:43.5%}
  nav button{font-size:12px;padding:0 7px}
  #edit i{display:none}
  .commands button{height:42px;font-size:12px}
@@ -484,7 +570,7 @@ button.mapopen{display:none}
  .atlasright{grid-template-rows:minmax(0,1fr) 47px}
  #pinApply{min-height:34px}
 }
-@media(max-width:365px){.brand [data-action=mapsite]{display:none}}
+@media(max-width:375px){.brand [data-action=mapsite]{display:none}}
 
 .rowpreview{display:grid;grid-template-columns:40% 1fr;gap:19px;align-items:center}
 .rowpreview .chart{height:auto}

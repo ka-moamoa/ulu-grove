@@ -112,6 +112,70 @@ export function makeScene(canvas,select,hover){
   }
   contours.visible=mode==='site'&&pinned&&contours.geometry.attributes.position.count>0
  }
+ // Snapshot and animation share the same transforms. Interpolation always starts
+ // from the last annual projection so changing direction cannot accumulate drift.
+ const current=[null,null]
+ const ease=t=>t*t*(3-2*t)
+ let lastShadow=0
+ function plant(m,i,kind){
+  if(m.kind!==kind){
+   if(m.body)m.g.remove(m.body)
+   const key=kind+(i%7)
+   if(!cache.has(key))cache.set(key,crop(kind,103+i%7))
+   m.body=cache.get(key).clone()
+   m.kind=kind
+   m.fruit=m.body.getObjectByName('fruit')
+   if(kind==='ulu')m.body.rotation.y=i*2.124
+   m.g.add(m.body)
+  }
+  const tree=kind==='ulu'
+  m.mulch.visible=tree
+  m.ring.visible=m.line.visible=tree&&mode==='crowns'
+  m.bed.visible=!tree&&mode==='crowns'
+  m.body.visible=!(mode==='crowns'&&tree)
+ }
+ function growth(m,i,from,to,t){
+  const d=from||to
+  const presence=from&&to?1:from?ease(1-t):ease(t)
+  m.g.visible=!!d&&presence>0
+  if(!m.g.visible)return
+  plant(m,i,d.kind)
+  if(d.kind!=='ulu'){
+   m.body.scale.setScalar(presence)
+   m.bed.scale.setScalar(presence)
+   return
+  }
+  // Crown radius is linear between annual samples. Only new plantings
+  // ease in, from a zero-height stem anchored at ground level.
+  const radius=from&&to?from.radius+(to.radius-from.radius)*t:d.radius*presence
+  const f=radius/4
+  m.body.scale.set(f,.10*presence+.90*f,f)
+  m.body.matrixAutoUpdate=!pinned
+  if(pinned){m.body.updateMatrix();m.body.matrix.premultiply(level)}
+  const start=from?.lb>0?1:0,end=to?.lb>0?1:0
+  const fruitScale=start+(end-start)*ease(t)
+  m.fruit.visible=fruitScale>0
+  m.fruit.morphTargetInfluences[0]=1-fruitScale
+  m.ring.scale.setScalar(radius);m.line.scale.setScalar(radius)
+  m.mulch.scale.setScalar(.62*presence+f*.84)
+ }
+ function tween(nextA,nextB,fraction){
+  if(!current[0])return
+  const t=Number.isFinite(fraction)?clamp(fraction,0,1):0
+  for(let j=0;j<2;j++){
+   const from=current[j].details,to=(j?nextB:nextA)?.details??from
+   // Annual details are sparse, including an entirely empty first year.
+   for(let i=0;i<models[j].length;i++){
+    if(from[i]&&to[i]&&from[i].kind!=='ulu')continue
+    growth(models[j][i],i,from[i],to[i],t)
+   }
+  }
+  if(mode==='storms')layers.tween(models)
+  // Reuse the shadow map between small growth changes on mobile GPUs.
+  const now=performance.now()
+  if(t===0||t===1||now-lastShadow>=70){dirty=true;lastShadow=now}
+  request()
+ }
  function update(a,b,s,field,impacts,obs,terrain=null){
   slope(terrain)
   sim=mode==='pasture'||mode==='storms'||(mode==='site'&&pinned&&!editing)
@@ -120,39 +184,11 @@ export function makeScene(canvas,select,hover){
   sun.color.setHex(mode==='storms'?0xc2d9f3:0xffebc3)
   scene.fog.color.setHex(mode==='storms'?0x9ebcc2:0xc4e1db)
   scene.background.setHex(mode==='storms'?0x91b6c8:0xbde2ed)
-  ;[a,b].forEach((data,j)=>{
-   models[j].forEach((m,i)=>{
-    let d=data.details[i]
-    m.g.visible=!!d
-    if(!d)return
-    if(m.kind!==d.kind){
-     if(m.body)m.g.remove(m.body)
-     let key=d.kind+(i%7)
-     if(!cache.has(key))cache.set(key,crop(d.kind,103+i%7))
-     m.body=cache.get(key).clone()
-     m.kind=d.kind
-     if(d.kind==='ulu')m.body.rotation.y=i*2.124
-     m.g.add(m.body)
-    }
-    const tree=d.kind==='ulu'
-    if(tree){
-     let f=d.radius/4
-     m.body.scale.set(f,.10+.90*f,f)
-     // The trunk is anchored to its square. The canopy retains its original
-     // shape while crop beds, ground rings and mulch follow the slope.
-     m.body.matrixAutoUpdate=!pinned
-     if(pinned){m.body.updateMatrix();m.body.matrix.premultiply(level)}
-     const fruit=m.body.getObjectByName('fruit')
-     if(fruit)fruit.visible=d.lb>0
-     m.ring.scale.setScalar(d.radius);m.line.scale.setScalar(d.radius)
-     m.mulch.scale.setScalar(.62+f*.84)
-    }
-    m.mulch.visible=tree
-    m.ring.visible=m.line.visible=tree&&mode==='crowns'
-    m.bed.visible=!tree&&mode==='crowns'
-    m.body.visible=!(mode==='crowns'&&tree)
-   })
-  })
+  current[0]=a;current[1]=b
+  current.forEach((data,j)=>models[j].forEach((m,i)=>{
+   const d=data.details[i]
+   growth(m,i,d,d,0)
+  }))
   s.forEach((v,i)=>{zones[i].visible=v>0;zones[i].material.color.setHex(colours[v])})
   dirty=true;request()
  }
@@ -270,7 +306,7 @@ export function makeScene(canvas,select,hover){
   request()
  }
  window.addEventListener('resize',resize);resize()
- return {update,project,control,setLabels:cb=>sendLabels=cb,
+ return {update,tween,project,control,setLabels:cb=>sendLabels=cb,
   view(opts){
    if(plan!==opts.plan||mode!==opts.mode)dirty=true
    activeTool=opts.tool

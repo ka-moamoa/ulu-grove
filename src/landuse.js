@@ -85,9 +85,28 @@ export function landuse(scene,roots){
     }
    }
   }
-  return {layer,update(a,l,h,mode,impact){
+  // In a growing orchard only the tree-top markers move. Leave windbreaks,
+  // ground overlays and all of the fence and herd geometry in place.
+  let groundBand,rowHeight
+  function ring(c,height,radius,sheltered){
+   const r=Math.min(1.22,radius)
+   rims.add(c.x,height+.27,c.z,r,1,r,sheltered?0x71ffed:0xffb261,0,level)
+  }
+  function tween(trees){
+   if(!groundBand)return
+   rims.clear()
+   for(const c of cells){
+    const m=trees[c.id]
+    if(!m.g.visible||m.kind!=='ulu')continue
+    const height=6.5*m.body.scale.y
+    ring(c,height,m.ring.scale.x,groundBand[c.id]>0&&height<rowHeight)
+   }
+   rims.finish()
+  }
+  return {layer,tween,update(a,l,h,mode,impact){
    const isWind=mode==='storms',isGrazing=mode==='pasture'
    const g=a.grazing
+   groundBand=isWind?impact.band:null;rowHeight=l.height
    layer.visible=isGrazing||isWind||(mode==='split'||level&&['site','grove'].includes(mode))&&l.edges.some(Boolean)
    if(!layer.visible)return
    const groups=[plants,posts,lines,pads,rims]
@@ -100,10 +119,7 @@ export function landuse(scene,roots){
      const col=f>0?new T.Color(0x5bcfd7).lerp(new T.Color(0x16edac),f):new T.Color(0xf3a159)
      pads.add(c.x,.105,c.z,1,1,1,col)
     })
-    for(const t of tree){
-     const c=cells[t.id],r=a.details[t.id].radius
-     rims.add(c.x,t.height+.27,c.z,Math.min(1.22,r),1,Math.min(1.22,r),t.fraction>0?0x71ffed:0xffb261,0,level)
-    }
+    for(const t of tree)ring(cells[t.id],t.height,a.details[t.id].radius,t.fraction>0)
    }
    if(isGrazing){
     const available=[]
@@ -147,6 +163,9 @@ export function landuse(scene,roots){
    level=inverse
    models.forEach((m,i)=>m.update(i?b:a,field.layouts[i],field.herd,mode,impacts?.[i]))
    frame=obs;arrows.visible=mode==='storms'&&obs?.kt>0
+  },
+  tween(trees){
+   models[0].tween(trees[0]);models[1].tween(trees[1])
   },
   tick(t){
    if(!arrows.visible)return

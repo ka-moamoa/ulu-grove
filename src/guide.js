@@ -1,0 +1,101 @@
+import {reference} from './model.js'
+import {intake} from './fieldwork.js'
+
+const link=(href,title)=>`<a href="${href}" target="_blank" rel="noopener noreferrer">${title}</a>`
+const fmt=(n,places=1)=>n.toLocaleString('en-US',{maximumFractionDigits:places})
+const pounds=n=>fmt(n)+' lb'
+const repo='https://github.com/ka-moamoa/ulu-grove'
+
+function harvest(state,rows,year,label){
+ const a=rows[year-1],s=state.settings,w=state.field.weather
+ // Match model.annual, grouping all non-bearing ages in the first row.
+ const count=Array(reference.length).fill(0)
+ for(const t of a.details)if(t?.kind==='ulu')count[Math.max(4,t.age-s.delay)]++
+ const ages=reference.slice(4).map((_,i)=>i+4)
+ const before=ages.reduce((sum,i)=>sum+count[i]*reference[i],0)
+ const terms=ages.filter(i=>count[i]).map(i=>fmt(count[i])+' × '+fmt(reference[i]))
+ const setback=s.event===year&&s.loss>0
+ const applied=w.apply===year
+ const total=reference.reduce((sum,n)=>sum+n,0)
+ const calculation=terms.length?`${terms.join(' + ')} = ${pounds(before)}`:'No ʻulu trees in the ground in year '+year+'.'
+ return {
+  id:'harvest',title:'How much ʻulu could I harvest?',
+  summary:`Layout ${label} · Year ${year} · ${pounds(a.lb)}`,
+  html:`<p>Count the trees at each age and multiply by the pounds per tree in the ${link('https://ulu.coop/cultivars','Hawaiʻi ʻUlu Cooperative table')}. The benchmark assumes a suitable site, optimal care and active harvesting.</p>
+  <h4>${calculation}</h4>
+  ${setback&&before?`<p>Your ${fmt(s.loss)}% setback leaves ${pounds(a.base)}.</p>`:''}
+  ${applied&&a.base?`<p>The storm test removes ${pounds(a.storm.lost)} from ${pounds(a.base)}.</p>`:''}
+  <p><strong>${pounds(a.lb)} this year · ${pounds(rows[9].total)} over ten years</strong></p>
+  <p>Planting year counts as age one. ${s.delay?'Your bearing delay shifts each tree back '+s.delay+' '+(s.delay===1?'year':'years')+' in the table.':'Your plan has no extra bearing delay.'}</p>
+  <table><thead><tr><th>Table age</th><th>lb per tree</th><th>Trees here</th></tr></thead><tbody>${ages.map(i=>`<tr${count[i]?' class="current"':''}><td>${i===4?'4 or less':i}</td><td>${reference[i]}</td><td>${count[i]}</td></tr>`).join('')}</tbody></table>
+  <p>A tree planted in year one contributes ${pounds(total)} over the decade before delays or losses. Each tree counts independently, even where crowns overlap. Check the space and water each tree would need.</p>
+  <p>All sites and varieties share this table. Variety labels record your choices. The pin cannot yet suggest a variety or predict its yield.</p>`
+ }
+}
+
+export function guideSections({state,data,year,plan,profile,trial}){
+ const rows=data[plan],a=rows[year-1],label='AB'[plan]
+ const {herd:h,weather:w,layouts}=state.field
+ const g=a.grazing,layout=layouts[plan]
+ const species=h.species==='sheep'?'sheep':'cattle'
+ const rowHeight=layout.height
+ return [
+  harvest(state,rows,year,label),
+  {
+   id:'layout',title:'How much room stays open?',
+   summary:`${fmt(a.open)} of ${fmt(a.area)} m² of beds outside crowns`,
+   html:`<p>The 40 × 30 m block has 48 squares, each 5 m across. Kalo and ʻuala beds reserve the middle 4 × 4 m from planting onward. The ${link('https://ulu.coop/co-crop-management-calendar','Co-op calendar')} gives one harvest window. Plan rotations separately.</p>
+   <p>The model starts each crown at 18.55% of the chosen mature width and adds 9.05 percentage points a year to reach ${fmt(state.settings.width)} m across at age ten. We sample every 25 cm, counting overlaps once.</p>
+   <p><strong>Open beds</strong> measures the area outside all circular crowns. Check sunlight, root competition and co-crop yields on site. Copy A to B and move only beds to compare spacing while holding tree ages fixed.</p>`
+  },
+  {
+   id:'site',title:'What does a pin change?',
+   summary:profile?'Both layouts share your pin':'One pin reads four island layers',
+   html:`<p><strong>Use this site</strong> puts both plans on the same slope. Each layer describes a different area around your pin. A 5 m editing square can be much smaller than a map cell.</p>
+   <ul>
+   <li>${link('https://data.usgs.gov/datacatalog/data/USGS%3A35f9c4d4-b113-4c8d-8691-47c428c29a5b','USGS elevation')} uses roughly 30 m cells. Nine neighboring heights estimate slope. The 3D view shows a plane capped at 22% grade.</li>
+   <li>The ${link('https://rainfall.geography.hawaii.edu/','UH Rainfall Atlas of Hawaiʻi')} shows 1978–2007 averages at about 250 m. Check water availability in the driest month. ${link('https://rainfall.geography.hawaii.edu/how-to-cite','Noncommercial use with attribution')}.</li>
+   <li>${link('https://www.nrcs.usda.gov/resources/data-and-reports/soil-survey-geographic-database-ssurgo','USDA soil surveys')} group soils into mapped units. Confirm drainage and rooting depth. Water storage describes capacity through 1 m of soil. Current moisture requires a field reading.</li>
+   <li>${link('https://www.pacioos.hawaii.edu/metadata/wrf_hi.html','UH / PacIOOS winds')} use archived 2023–25 forecasts from a roughly 6 km grid. Arrows show prevailing flow. Suggested barriers face the most frequent origin of the strongest tenth of winds.</li>
+   </ul>
+   <p><strong>Preview rows for B</strong> chooses the nearest of four directions along the slope contour. Straight trials fit 12 trees, diagonal trials eight. Where slope direction is unavailable, the example runs east–west. Accepting replaces B’s plantings and windbreak edges while keeping its fence and row height.</p>
+   <p>The ${link('https://ulu.coop/site-selection','Co-op site guide')} favors elevations below 1,500 ft and 60–157 inches of annual rain. Outside those ranges, or where surveys flag shallow rock or poor drainage, check the ground before planting. Missing layers leave gaps. These checks leave the harvest table unchanged.</p>`
+  },
+  {
+   id:'pasture',title:'Could the pasture support a visit?',
+   summary:`${fmt(g.area)} m² available · ${fmt(g.demand,2)} kg dry matter needed`,
+   html:`<p>For ${fmt(h.size)} ${h.milk?'lactating':'nonlactating'} ${species}, use the daily share of live weight from ${link('https://www.ctahr.hawaii.edu/oc/freepubs/pdf/PRM-4.pdf#page=2','UH’s intake table')}.</p>
+   <p><strong>${fmt(h.size)} × ${fmt(h.kg)} kg × ${fmt(h.days)} ${h.days===1?'day':'days'} × ${fmt(intake(h)*100)}% = ${fmt(g.demand,2)} kg dry matter</strong></p>
+   <p>${!g.area?'This layout has no available pasture for the visit.':g.supply==null?'Enter usable dry matter per hectare after leaving residual forage. Supply stays unknown until you enter a value.':'Your estimate of '+fmt(h.forage)+' kg/ha gives '+fmt(g.supply,2)+' kg for the visit.'} Supply uses all accessible ground, including land under crowns. The timeline’s open pasture excludes that shaded area.</p>
+   <p>Each bed excludes its full 25 m² square. A guarded tree reserves 4 m², an unguarded trunk 1 m². In this example an unguarded tree aged one through four closes its whole connected paddock. Review ${link('https://ulu.coop/files/Ulu_Agroforestry_Guide.pdf#page=13','tree protection')}, water and rest periods before grazing. A single visit cannot establish annual stocking capacity.</p>`
+  },
+  {
+   id:'storms',title:'Will a windbreak help?',
+   summary:w.apply?'Loss applied to both layouts in year '+w.apply:'Storm losses are previews',
+   html:`<p>Choose ${link('https://mesonet.agron.iastate.edu/request/download.phtml','airport reports')}, hourly WRF forecasts at a saved pin, or custom wind. ${link('https://huggingface.co/weathernext-community/weathernext2-mini','WeatherNext 2 Mini')} offers four regional Hone simulations on a roughly 100 km grid. These replays cannot predict farm gusts.</p>
+   <h4>Read the shelter map</h4>
+   <p>Wind direction tells you where the wind comes from. A square can be in the lee if the wind crosses a selected row first. For a ${rowHeight} m row the example gives strongest shelter ${2*rowHeight}–${5*rowHeight} m downwind, fading to zero by ${10*rowHeight} m. Short rows and angled winds weaken it. See ${link('https://www.fs.usda.gov/nac/assets/documents/agroforestrynotes/an25w01.pdf#page=4','USDA guidance')}.</p>
+   <p>Colors count any shelter at one moment. Rings mark treetops. In the model, wider crowns also grow taller. A treetop can rise above a windbreak while the grass below stays sheltered.</p>
+   <p>At the row, shelter starts at half strength. The model also multiplies by wind alignment, row length divided by 11 row heights (up to 1), and the fraction of the row above the target. The ${link(repo+'#test-a-windbreak-on-hawaiʻi-island','worked wind example')} shows how changing row height affects reach.</p>
+   <h4>Test a loss</h4>
+   <p>Each tree uses its highest adjusted wind over the whole replay. Your test allows up to ${w.reduction}% wind reduction and assumes ${w.loss}% loss at 30 knots. Loss scales with speed squared, capped at 100%. Gusts and rain stay outside this calculation.</p>
+   <p>Apply the test to one year after any manual setback. Changing weather or barriers recalculates that loss. This unvalidated exercise omits tree death and recovery.</p>`
+  },
+  {
+   id:'build',title:'How it works on your device',
+   summary:'Data sources, saved plans and sharing',
+   html:`<h4>From a pin to a 3D field</h4>
+   <p>The ${link('https://ulu.coop/ok-farms-1-year-anniversary-blog','O.K. Farms example')} inspired the rows and mixed beds. The opening field, site notes and scenery are fictional. Three.js draws trees, crops and livestock from shapes generated in code. A pin tilts the field to approximate the local slope.</p>
+   <p>Python scripts prepare the public ${link(repo+'/tree/main/atlas','island layers')} before publication. GitHub Pages serves the app and the same map files to every grower. JavaScript reads your pin and calculates both layouts on your device. No farm records go into the model.</p>
+   <h4>Annual results and weather</h4>
+   <p>Each edit recalculates 20 results, one per year for A and B. The animation scales tree crowns between neighboring years. Select a whole year to match the scene to the annual report.</p>
+   <p>Only the optional WeatherNext replay uses an AI weather model. Its four historical simulations were prepared in advance. Your pin uses archived regional forecasts for storm tests. Row choices, grazing checks and crop estimates use explicit rules.</p>
+   <h4>What stays private</h4>
+   <p>Pin coordinates stay on your device unless you share them. The offline version includes all four map layers. External links still need an internet connection.</p>
+   <p>${trial?'This windbreak trial saves separately from your main plans. ':''}The browser keeps a local copy when storage is available. Save a backup before clearing browser data.</p>
+   <ul><li><strong>JSON</strong> restores both layouts and assumptions. It includes the exact coordinates of any saved pin.</li>
+   <li><strong>CSV</strong> gives 20 rows, one per layout and year. It omits pin coordinates. Site values and screenshots can still reveal a location.</li></ul>
+   <p>Inspect the ${link(repo,'source code and methods')}, ${link(repo+'/tree/main/data','station data')} or ${link(repo+'/tree/main/weather','Hone simulation notes')}. This is an independent research prototype.</p>`
+  }
+ ]
+}

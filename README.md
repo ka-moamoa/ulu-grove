@@ -4,6 +4,14 @@
 
 Compare two planting layouts over ten years. See how much space remains for kalo, ʻuala and livestock as ʻulu crowns expand. Start with a fictional 40 × 30 m block near Hilo or place the block on Hawaiʻi Island. This independent research preview uses public map layers and illustrative crop scenarios.
 
+## Watch the grove grow
+
+[Start in year one](https://ka-moamoa.github.io/ulu-grove/#timelapse) and press **Play**. Switch to **Compare** to watch both layouts together. At 1× each year takes three seconds. Choose 0.25×, 0.5×, 1×, 2× or 4× before or during playback. Pause and resume anywhere, drag through the years or press the arrow keys on the timeline to step to a whole year. At year ten, Play restarts the time-lapse.
+
+The 3D trees and crown outlines grow continuously between the two nearest annual results. New plants and fruit emerge gradually. Months show elapsed time in the animation. Fruit counts and the timing of growth are illustrative. Harvest, space, grazing and storm figures stay on the year shown until the next annual result. The separate **Storms** replay advances weather observations within one year.
+
+The [field guide](https://ka-moamoa.github.io/ulu-grove/#guide) shows the arithmetic for your active layout and year. Use **Find a topic** to inspect the pin, grazing, wind, data sources and implementation. Variety names are notes. Place-based variety guidance is [on hold](TODO.md).
+
 ## Drop a pin on Hawaiʻi Island
 
 1. [Open the island map](https://ka-moamoa.github.io/ulu-grove/#map). Tap land, choose a town or enter decimal coordinates such as `19.69, -155.13`. Try Hilo and Kailua-Kona in **Go to town**. Compare rainfall in the driest month and the directions of the strongest winds.
@@ -87,4 +95,6 @@ For browser checks, use `npx playwright install chromium` then `npm run test:bro
 - `src/landuse.js` and `src/stock.js` draw fences, livestock, windbreaks and wind exposure.
 - `src/scene.js`, `src/land.js`, `src/farm.js` and `src/crops.js` generate the landscape and crops in Three.js.
 - `src/main.js` handles editing, reporting, comparison and local files.
+- `src/time.js` controls elapsed time and keyboard stepping. `src/scene.js` interpolates the two layouts and `src/crops.js` attaches growing fruit to branches.
+- `src/guide.js` builds the explanations and live calculations in the field guide.
 - `licenses/` contains notices for Three.js, Lucide, Manrope and IBM Plex Mono. These are embedded in the HTML.

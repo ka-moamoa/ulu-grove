@@ -50,7 +50,12 @@ const shells = [0, 1].map(level => {
 });
 
 function batch(rand) {
-  const positions = [], colors = [];
+  const positions = [], colors = [], attachments = [];
+  // Each fruit and its stalk emerge from the branch supporting that fruit.
+  // All fruit still share a single mesh and a single morph parameter.
+  function attach(branch) {
+    attachments.push({start:positions.length, branch});
+  }
   function tri(p, q, r, c, d = c, e = c) {
     positions.push(p.x,p.y,p.z,q.x,q.y,q.z,r.x,r.y,r.z);
     colors.push(c.r,c.g,c.b,d.r,d.g,d.b,e.r,e.g,e.b);
@@ -119,6 +124,21 @@ function batch(rand) {
       }
     }
     geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    if (attachments.length) {
+      const buds = new Float32Array(positions.length);
+      for (let i=0; i<attachments.length; i++) {
+        const {start,branch} = attachments[i];
+        const end = attachments[i+1]?.start ?? positions.length;
+        const r = Math.hypot(branch.x, branch.z);
+        const f = r>3.5 ? (3.5 + 0.5*Math.tanh(2*(r-3.5))) / r : 1;
+        for (let j=start; j<end; j+=3) {
+          buds[j]=branch.x*f;
+          buds[j+1]=branch.y;
+          buds[j+2]=branch.z*f;
+        }
+      }
+      geo.morphAttributes.position = [new T.BufferAttribute(buds,3)];
+    }
     geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
@@ -127,7 +147,7 @@ function batch(rand) {
     obj.castShadow = obj.receiveShadow = true;
     return obj;
   }
-  return {tri, form, stem, mesh};
+  return {tri, form, stem, mesh, attach};
 }
 
 function breadfruit(body, fruits, rand, pick) {
@@ -202,11 +222,13 @@ function breadfruit(body, fruits, rand, pick) {
     const bud = along(end,lateral,0.16,-0.32);
     leaf(end,lateral-0.83,0.74,-0.06,pick(crown));
     body.stem([p,end],[0.037,0.025],bark[2]);
+    fruits.attach(end);
     fruits.stem([end,bud],[0.025,0.018],bark[2]);
     fruits.form(bud,0.16,0.195,0.16,pick(fruit),true,0.04);
     for (let j=0; j<(i%2 ? 1 : 2); j++) {
       const tip = along(twig, a + (j ? 0.68 : -0.22), 0.48 + 0.21*rand(),0.29+rand()*0.21);
       const hang = along(tip,a,0.09,-0.29-0.19*rand());
+      fruits.attach(twig);
       fruits.stem([twig,tip,hang],[0.036,0.025,0.021],bark[2]);
       fruits.form(hang,0.157,0.187,0.157,pick(fruit),true,0.05);
     }
@@ -318,7 +340,10 @@ export function crop(kind,seed=1) {
     const canopy = body.mesh('breadfruit');
     canopy.geometry.computeBoundingBox();
     const vertical = 6.5 / canopy.geometry.boundingBox.max.y;
-    group.add(canopy,fruits.mesh('fruit'));
+    const bunch = fruits.mesh('fruit');
+    group.add(canopy,bunch);
+    // BufferGeometry.scale acts on the base positions only.
+    bunch.geometry.morphAttributes.position[0].applyMatrix4(new T.Matrix4().makeScale(1,vertical,1));
     for (const obj of group.children) obj.geometry.scale(1,vertical,1);
   } else if (kind==='uala' || kind==='kalo') {
     garden(body,rand,pick,kind==='kalo');
