@@ -1,0 +1,195 @@
+import {cells,parse,initial,run,table} from './model.js'
+import wind from '../data/wind.json' with {type:'json'}
+import mini from '../weather/hone.json' with {type:'json'}
+export const sites=[
+ {id:'PHTO',name:'Hilo',lat:19.7203,lon:-155.0485,m:11},
+ {id:'PHKO',name:'Kona',lat:19.7388,lon:-156.0456,m:13},
+ {id:'PHSF',name:'Bradshaw',lat:19.76,lon:-155.5538,m:1887}
+]
+export const eventNames=['Iselle · 2014','Hone · 2024',...(mini.points.length?['Hone · WeatherNext 2 Mini']:[]),'Custom wind']
+export const compass=['North','East','South','West']
+export const lengths=[40,30,40,30]
+export const labels=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
+export const card=d=>labels[Math.round(d/22.5)%16]
+export const paddock=side=>cells.map(c=>side==='south'?c.r>=4:side==='north'?c.r<2:false)
+export const design=i=>({edges:i===0?[0,1,0,0]:[0,0,0,0],height:3,guard:true,mask:paddock('south')})
+export const animals=()=>({species:'sheep',size:5,kg:50,days:2,milk:false,forage:null})
+export const storm=()=>({event:0,station:0,grid:0,member:0,bearing:90,speed:30,reduction:30,loss:25,apply:0})
+export const experiment=()=>({layouts:[design(0),design(1)],herd:animals(),weather:storm()})
+export const start=()=>({...initial(),field:experiment()})
+// Isolate row orientation by giving both plans the same age structure and beds.
+export function edgeTrial(){
+ const d=start()
+ d.plans[1]=structuredClone(d.plans[0])
+ d.field.layouts[0].height=d.field.layouts[1].height=8
+ d.field.layouts[1].edges=[0,0,1,0]
+ return d
+}
+// Version 1 orchard files have no field extension. Validate every new input before storage.
+export function restore(raw){
+ const d=parse(raw)
+ if(raw.field===undefined)return {...d,field:experiment()}
+ const {layouts,herd,weather}=raw.field
+ function check(ok){if(!ok)throw Error('Invalid field settings.')}
+ function num(v,min,max){check(Number.isInteger(v)&&v>=min&&v<=max);return v}
+ function bool(v){check(typeof v==='boolean');return v}
+ check(Array.isArray(layouts)&&layouts.length===2)
+ const plans=layouts.map(l=>{
+  check(Array.isArray(l.edges)&&l.edges.length===4&&Array.isArray(l.mask)&&l.mask.length===48)
+  return {edges:l.edges.map(v=>num(v,0,1)),height:num(l.height,1,10),guard:bool(l.guard),mask:l.mask.map(bool)}
+ })
+ const {species,size,kg,days,milk,forage}=herd
+ check(['sheep','cattle'].includes(species))
+ const {event,station,member,bearing,speed,reduction,loss,apply}=weather
+ return {...d,field:{layouts:plans,herd:{species,size:num(size,1,100),kg:num(kg,1,1500),days:num(days,1,30),milk:bool(milk),forage:forage===null?null:num(forage,0,20000)},weather:{grid:num(weather.grid??0,0,4),event:num(event,0,eventNames.length-1),station:num(station,0,2),member:num(member,0,3),bearing:num(bearing,0,360),speed:num(speed,0,120),reduction:num(reduction,0,75),loss:num(loss,0,100),apply:num(apply,0,10)}}}
+}
+// UH CTAHR, PRM-4, table 1. Dry matter fraction of live weight per day.
+export const intake=h=>h.species==='sheep'?(h.milk?.04:.017):(h.milk?.026:.020)
+export function visit(a,layout,herd){
+ const {mask,guard}=layout
+ const trees=a.details.filter(d=>d?.kind==='ulu')
+ const flags=cells.map(({id})=>{
+  const p=a.details[id]
+  if(!mask[id])return 'outside'
+  if(!p)return 'grass'
+  if(p.kind!=='ulu')return 'bed'
+  if(guard)return 'guard'
+  return p.age<=4?'defer':'trunk'
+ })
+ const used=flags.map(k=>!['outside','bed'].includes(k))
+ const allowed=used.slice()
+ const fences=[],visited=new Set()
+ let groups=0,closed=0
+ const neighbors=({r,c,id})=>[r===0?-1:id-8,c===7?-1:id+1,r===5?-1:id+8,c===0?-1:id-1]
+ for(const cell of cells){
+  if(!used[cell.id])continue
+  neighbors(cell).forEach((j,side)=>{if(!used[j])fences.push([cell.id,side])})
+  if(visited.has(cell.id))continue
+  groups++
+  const q=[cell.id];visited.add(cell.id)
+  for(const i of q)for(const j of neighbors(cells[i]))if(used[j]&&!visited.has(j)){q.push(j);visited.add(j)}
+  if(q.some(i=>flags[i]==='defer')){for(let i of q)allowed[i]=false;closed++}
+ }
+ let area=0,under=0
+ const perCell=Array(48).fill(0)
+ // Reserve a 2 × 2 m guard square or 1 × 1 m trunk square around every included ʻulu.
+ for(const {x,z,id} of cells){
+  if(!allowed[id])continue
+  for(let ix=0;ix<20;ix++)for(let iz=0;iz<20;iz++){
+   const dx=(ix-9.5)/4,dz=(iz-9.5)/4
+   if(a.details[id]&&Math.max(Math.abs(dx),Math.abs(dz))<(guard?1:.5))continue
+   area+=1/16;perCell[id]+=1/16
+   if(trees.some(t=>(x+dx-t.x)**2+(z+dz-t.z)**2<t.radius**2))under+=1/16
+  }
+ }
+ const demand=herd.size*herd.kg*herd.days*intake(herd)
+ const count=k=>flags.filter(f=>f===k).length
+ return {flags,fences,groups,closed,area,under,allowed,perCell,demand,guards:count('guard'),deferred:count('defer'),trunks:count('trunk'),beds:count('bed'),length:fences.length*5,
+  supply:herd.forage===null?null:area*herd.forage/10000,needed:area?demand*10000/area:null}
+}
+export function pointFor(w){
+ if(w.grid)return mini.points[w.grid-1]
+ const s=sites[w.station]
+ return mini.points.find(p=>p.lat===Math.round(s.lat)&&p.lon===Math.round(s.lon))
+}
+export function sampleSeries(w){
+ if(w.event<2){
+  const ev=w.event?'hone':'iselle'
+  const midnight=Date.parse(w.event?'2024-08-25T00:00Z':'2014-08-08T00:00Z')
+  return wind[ev][sites[w.station].id].map(([min,from,kt,gust])=>({utc:midnight+min*60000,from,kt,gust}))
+ }
+ if(w.event===eventNames.length-1)return [{utc:null,from:w.bearing,kt:w.speed,gust:null}]
+ return pointFor(w).members[w.member].map(([lead,u,v,mm])=>({
+  utc:Date.parse(mini.init)+lead*3600000,from:(Math.atan2(-u,-v)*180/Math.PI+360)%360,kt:Math.hypot(u,v)*3600/1852,mm,gust:null}))
+}
+export const peakIndex=frames=>frames.reduce((i,d,j)=>d.kt>frames[i].kt||d.kt===frames[i].kt&&d.gust>frames[i].gust?j:i,0)
+export function hst(ms){
+ if(ms===null)return 'Single direction'
+ const t=new Date(ms-10*3600000).toISOString()
+ return 'Aug '+Number(t.slice(8,10))+' · '+t.slice(11,16)+' HST'
+}
+// Meteorological direction is FROM true north, clockwise. World x is east, z is south.
+// Intersect the upwind ray with the finite field boundary. No shelter around a corner.
+export function intercept({x,z},from){
+ const r=from*Math.PI/180,u=Math.sin(r),v=-Math.cos(r)
+ const tx=Math.abs(u)<1e-8?Infinity:((u>0?20:-20)-x)/u
+ const tz=Math.abs(v)<1e-8?Infinity:((v>0?15:-15)-z)/v
+ return tx<tz?{side:u>0?1:3,distance:tx,normal:Math.abs(u)}:{side:v>0?2:0,distance:tz,normal:Math.abs(v)}
+}
+// A teaching profile anchored at USDA's 2–5 H band and 10 H practical reach.
+// Interpolation, incidence, short-row and height penalties are explicit design assumptions.
+export function shelter(cell,from,layout,target=0){
+ const {side,distance,normal}=intercept(cell,from),H=layout.height
+ if(!layout.edges[side]||target>=H)return 0
+ const h=distance/H,reach=h<2?.5+h/4:h<=5?1:Math.max(0,(10-h)/5)
+ return reach*normal*Math.min(1,lengths[side]/(11*H))*Math.min(1,1-target/H)
+}
+export function frameImpact(a,l,w,frame,pasture){
+ const band=cells.map(c=>frame.kt?shelter(c,frame.from,l):0)
+ const tree=[];let grazing=0,bed=0
+ for(const c of cells){
+  if(band[c.id]>0){
+   grazing+=pasture.perCell[c.id]
+   if(a.details[c.id]&&a.details[c.id].kind!=='ulu')bed+=16
+  }
+ }
+ for(const t of a.details)if(t?.kind==='ulu'){
+  const height=6.5*(.1+.9*t.radius/4)
+  const fraction=frame.kt?shelter(t,frame.from,l,height):0
+  tree.push({id:t.id,fraction,kt:frame.kt*(1-fraction*w.reduction/100),height})
+ }
+ return {band,tree,grazing,bed,hit:tree.filter(t=>t.fraction>0).length}
+}
+export function eventImpact(a,l,w,frames=sampleSeries(w),g=visit(a,l,animals())){
+ const peaks=Array(48).fill(0)
+ let open=0
+ for(const frame of frames){
+  open=Math.max(open,frame.kt)
+  for(const t of frameImpact(a,l,w,frame,g).tree)peaks[t.id]=Math.max(peaks[t.id],t.kt)
+ }
+ // Sensitivity exercise. One maximum per tree, never a sum of losses across irregular reports.
+ const frac=kt=>Math.min(1,(w.loss/100)*(kt/30)**2)
+ const costs=peaks.map((kt,i)=>(a.details[i]?.lb||0)*frac(kt))
+ const lost=costs.reduce((a,b)=>a+b,0)
+ return {open,peaks,costs,lost,bare:a.lb*frac(open),remaining:a.lb-lost}
+}
+export function project(d){
+ const {weather:w,layouts,herd}=d.field
+ const frames=sampleSeries(w)
+ return d.plans.map((p,i)=>{
+  let total=0
+  return run(p,d.settings,d.site).map(a=>{
+   a.grazing=visit(a,layouts[i],herd)
+   a.base=a.lb
+   a.storm=eventImpact(a,layouts[i],w,frames,a.grazing)
+   if(w.apply===a.year){
+    a.lb=a.storm.remaining
+    for(const t of a.details)if(t?.kind==='ulu')t.lb-=a.storm.costs[t.id]
+   }
+   a.total=total+=a.lb
+   return a
+  })
+ })
+}
+export function results(d){
+ const series=project(d),{herd:h,weather:w,layouts}=d.field
+ const raw=table(d).split('\r\n').map(v=>v.split(','))
+ raw[0].push('paddock_m2','under_crowns_m2','fence_m','guards','deferred_trees','excluded_beds','species','head','liveweight_kg','lactating','visit_days','kg_dm_needed','kg_dm_per_ha_available','kg_dm_available','event','location','member','windbreak_sides','windbreak_length_m','height_m','assumed_max_reduction_pct','assumed_loss_at_30kt_pct','applied_year','before_storm_lb','unsheltered_scenario_loss_lb','with_barrier_scenario_loss_lb','after_storm_if_applied_lb','wind_peak_kt','peak_from_deg','peak_paddock_lee_m2','peak_beds_lee_m2','peak_tree_tops_in_lee')
+ const samples=sampleSeries(w),peak=samples[peakIndex(samples)]
+ series.forEach((yr,i)=>yr.forEach((a,j)=>{
+  const r=raw[1+i*10+j],g=a.grazing,t=a.storm,l=layouts[i],at=frameImpact(a,l,w,peak,g)
+  r[3]=a.lb.toFixed(2);r[4]=a.total.toFixed(2)
+  r.push(g.area,g.under,g.length,g.guards,g.deferred,g.beds,h.species,h.size,h.kg,h.milk,h.days,g.demand.toFixed(2),h.forage??'',g.supply?.toFixed(2)??'',eventNames[w.event],w.event<2?sites[w.station].id:w.event===eventNames.length-1?'custom':pointFor(w).lat+'N '+(-pointFor(w).lon)+'W',w.event===2&&mini.points.length?w.member+1:'',l.edges.map((v,k)=>v?compass[k]:'').filter(Boolean).join('+')||'None',l.edges.reduce((s,n,i)=>s+n*lengths[i],0),l.height,w.reduction,w.loss,w.apply||'',a.base.toFixed(2),t.bare.toFixed(2),t.lost.toFixed(2),t.remaining.toFixed(2),peak.kt.toFixed(2),peak.from.toFixed(2),at.grazing,at.bed,at.hit)
+ }))
+ return raw.map(r=>r.join(',')).join('\r\n')
+}
+
+// A geometric comparison only. Count 5 m squares reached by each single edge
+// at the peak sampled wind, without weighting by harvest or claiming protection.
+export function singleEdges(frame,height){
+ if(!frame.kt)return [0,0,0,0]
+ return compass.map((_,side)=>{
+  const row={height,edges:compass.map((_,i)=>i===side)}
+  return 25*cells.filter(c=>shelter(c,frame.from,row)>0).length
+ })
+}

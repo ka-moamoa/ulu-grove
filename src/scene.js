@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {landuse} from './landuse.js'
 import {land} from './land.js'
 import {crop} from './crops.js'
 import {cells} from './model.js'
@@ -60,10 +61,19 @@ export function makeScene(canvas,select,hover){
    g.add(ring,line,mulch,bed)
    return {g,ring,line,mulch,bed}
  }))
+ const layers=landuse(scene,roots)
+ const still=matchMedia('(prefers-reduced-motion: reduce)')
+ let lastTick=0,sim=false
  let width,height,az=.34,el=.69,zoom=1,tx=0,tz=0,mode='grove',plan=0,split=.5,active=-1,editing=false,dirty=true
  const ray=new T.Raycaster(),floor=new T.Plane(V(0,1,0),0)
  let activeTool,animation=0,sendLabels=()=>{}
- function update(a,b,s){
+ function update(a,b,s,field,impacts,obs){
+  sim=mode==='pasture'||mode==='storms'
+  layers.update(a,b,field,mode,impacts,obs)
+  sun.intensity=mode==='storms'?1.68:2.5
+  sun.color.setHex(mode==='storms'?0xc2d9f3:0xffebc3)
+  scene.fog.color.setHex(mode==='storms'?0x9ebcc2:0xc4e1db)
+  scene.background.setHex(mode==='storms'?0x91b6c8:0xbde2ed)
   ;[a,b].forEach((data,j)=>{
    models[j].forEach((m,i)=>{
     let d=data.details[i]
@@ -98,12 +108,13 @@ export function makeScene(canvas,select,hover){
  }
  function cam(){
   const ar=width/height,phone=width<=760
-  const left=width>1200?285:0,right=phone?0:365
-  const fitWidth=editing?Math.max(265,width-left-right):width
-  const fitHeight=phone&&editing?Math.max(150,height*.69-210):height
-  const dist=(editing?Math.max(86*height/fitWidth,phone?54*height/fitHeight:69):Math.max(el>1.45?66:59,82/ar))/zoom
-  const shiftX=editing?(left-right)/(2*width):width>850?.047:0
-  const shiftY=phone&&editing?-.143:height<590?0:phone?-.018:-.028
+  const framed=editing||sim
+  const left=width>1200||sim&&width>=1100?270:0,right=phone?0:350
+  const fitWidth=framed?Math.max(265,width-left-right):width
+  const fitHeight=phone&&framed?Math.max(150,height*.69-210):height
+  const dist=(framed?Math.max(86*height/fitWidth,phone?54*height/fitHeight:69):Math.max(el>1.45?66:59,82/ar))/zoom
+  const shiftX=framed?(left-right)/(2*width):width>850?.047:0
+  const shiftY=phone&&framed?(sim?-.164:-.143):height<590?0:phone?-.018:-.028
   scene.fog.near=Math.max(20,dist-12);scene.fog.far=dist+139
   if(sightline(az,el))dirty=true
   camera.aspect=ar
@@ -114,6 +125,8 @@ export function makeScene(canvas,select,hover){
  }
  function draw(){
   animation=0;cam()
+  const now=performance.now()
+  layers.tick(still.matches?0:now)
   const both=mode==='split'
   for(let i=0;i<(both?2:1);i++){
    roots.forEach((root,j)=>root.visible=j===(both?i:plan))
@@ -125,6 +138,9 @@ export function makeScene(canvas,select,hover){
   }
   renderer.setScissorTest(false)
   dirty=both;sendLabels()
+  if(mode==='storms'&&!still.matches&&document.visibilityState==='visible'){
+   clearTimeout(lastTick);lastTick=setTimeout(request,40)
+  }
  }
  function request(){if(!animation)animation=requestAnimationFrame(draw)}
  function resize(){
@@ -132,7 +148,7 @@ export function makeScene(canvas,select,hover){
   renderer.setSize(width,height,false);request()
  }
  function project(i,y=0){
-  const p=cells[i],q=V(p.x,y,p.z).project(camera)
+  const p=typeof i==='number'?cells[i]:i,q=V(p.x,y,p.z).project(camera)
   return [(q.x+1)*width*.5,(1-q.y)*height*.5]
  }
  function pick(e){
@@ -142,7 +158,7 @@ export function makeScene(canvas,select,hover){
   if(!hit)return -1
   let c=Math.floor((hit.x+20)/5),r=Math.floor((hit.z+15)/5)
   if((!editing||activeTool==='inspect')&&mode==='grove'){
-   const obj=ray.intersectObjects(roots[plan].children.filter(g=>g.visible).map(g=>g.children.at(-1)),true).find(t=>t.object.visible)
+   const obj=ray.intersectObjects(roots[plan].children.slice(0,48).filter(g=>g.visible).map(g=>g.children.at(-1)),true).find(t=>t.object.visible)
    if(obj){let a=obj.object;while(a.parent!==roots[plan])a=a.parent;return roots[plan].children.indexOf(a)}
   }
   return c>=0&&c<8&&r>=0&&r<6?c+8*r:-1
@@ -207,7 +223,7 @@ export function makeScene(canvas,select,hover){
    activeTool=opts.tool
    ;({mode,plan,split,active,editing}=opts)
    marks.visible=mode==='site'
-   grid.visible=editing||mode==='site'||mode==='crowns'
+   grid.visible=editing||mode==='pasture'||mode==='site'||mode==='crowns'
    mark(spot,mode==='split'?-1:active);pointer.visible=false
    request()
   },

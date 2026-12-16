@@ -1,12 +1,12 @@
 {
   "name": "ulu-grove",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test model.test.mjs",
-    "test:browser": "node verify.mjs"
+    "test": "node --test model.test.mjs fieldwork.test.mjs",
+    "test:browser": "node verify.mjs && node verify-field.mjs"
   },
   "dependencies": {
     "three": "0.186.1",

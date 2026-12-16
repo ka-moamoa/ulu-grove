@@ -241,3 +241,118 @@ footer{height:75px}
 #scrub{appearance:none;background:transparent}
 #scrub::-webkit-slider-thumb{appearance:none;width:10%;height:44px}
 #scrub::-moz-range-thumb{width:10%;height:44px}
+
+/* Field experiments share the timeline and reserve the center for the 3D view. */
+.inlab #tools,.inlab #actions,.inlab #notice{display:none}
+#lab,.inlab #summary{position:absolute;z-index:3;max-height:calc(100% - var(--top) - var(--bottom) - 6px);overflow:auto;scrollbar-color:#709883 transparent;scrollbar-width:thin;overscroll-behavior:contain}
+#lab{top:var(--top);right:var(--margin);width:326px;padding:13px 16px}
+#lab h2,.inlab #summary h2{font-size:21px}
+#fieldkeys{position:absolute;z-index:3;display:flex;gap:3px;bottom:calc(var(--bottom) + 9px);left:var(--margin);border-radius:13px;background:var(--pane);padding:4px;box-shadow:var(--shadow)}
+#fieldkeys button,.fieldhead button{width:37px;height:35px;border-radius:9px}
+#fieldkeys button:last-child{color:var(--lime)}
+.fieldhead,.fieldbtns,.bottomlinks,.heads,.windscroll,.bandkey,.twocol{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.fieldhead{margin-bottom:7px}
+.fieldhead button{color:var(--soft)}
+.fieldgroup{padding:10px 0;border-bottom:1px solid var(--line)}
+.fieldgroup .row{margin:0 0 6px}
+.fieldgroup .mini{margin:5px 0 8px}
+.fieldgroup .stat{padding:3px 0}
+.fieldgroup small{font-size:12px;line-height:1.4}
+.fieldbtns{margin:5px 0 8px}
+.fieldbtns .btn{flex:1;min-height:34px;font-size:12.5px;padding:0 5px}
+.fieldbtns .on{border-color:#b8eb7990}
+.bottomlinks{margin-top:8px}
+.bottomlinks button{border:0;background:transparent;padding:0 2px;min-height:27px;color:var(--soft)}
+.bottomlinks button:last-child{color:var(--lime)}
+.fieldgroup select{max-width:75%;padding:5px 6px}
+input[type=number]{border:1px solid #608070;background:#223e34;color:white;font-family:Plex,monospace;font-size:13px;cursor:text;padding:5px 7px;width:102px;border-radius:7px}
+input::placeholder{color:var(--soft)}
+input[type=checkbox]{width:19px;height:19px;margin:5px;flex-shrink:0}
+.twocol>label{flex:1;gap:2px}
+.twocol>label+label{margin-left:8px}
+.twocol input[type=number]{width:65px}
+.fieldresult{font-size:12.5px;font-weight:800;color:var(--lime);margin:5px 0 3px}
+.heads{margin-top:10px}
+.heads strong{font-size:18px}
+.heads b{color:var(--b);font:500 18px Plex,monospace}
+.isle{margin:8px auto 0;width:100%;height:160px}
+.isle + small{text-align:center}
+.isle g:hover circle{fill-opacity:1}
+.bandkey{justify-content:flex-start;gap:15px;font-size:12.5px;padding:10px 0 5px}
+.bandkey span:before{content:'';display:inline-block;border:3px solid #71ffed;border-radius:50%;width:7px;height:7px;vertical-align:-2px;margin-right:5px}
+.bandkey span+span:before{border-color:#ffb261}
+.windscroll{margin:4px 0 6px;gap:9px}
+.windscroll button{background:#ffffff10;border-radius:8px;font-size:12px;height:34px;padding:0 8px;color:var(--lime)}
+.windplot{display:flex;align-items:end;gap:1px;position:relative;flex:1;height:32px}
+.windplot i{flex:1;border-radius:2px 2px 0 0}
+.windplot:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+#windseek{position:absolute;width:100%;height:100%;inset:0;opacity:0;margin:0;cursor:ew-resize;touch-action:none}
+.edgepin{position:absolute;translate:-50% -50%;width:34px;height:34px;border-radius:50%;background:var(--dark);color:#f8fff6;font-weight:800;box-shadow:0 2px 12px #0f281e66;border:2px solid #dbefdf}
+.edgepin.set,.edgepin:not(:disabled):hover{background:var(--lime);color:var(--dark);border-color:var(--dark)}
+.inlab #signal{z-index:6}
+@media(max-width:1310px){
+ .brand .bar,.brand button{display:none}
+ .brand{padding-right:16px}
+ nav button{padding:0 11px}
+}
+@media(max-width:1160px){
+ nav button{padding:0 9px;font-size:13px;gap:5px}
+ nav{left:46%}
+}
+@media(max-width:1099px){
+ .inlab #summary{display:none}
+ nav button i{display:none}
+ #lab{width:313px;padding:12px}
+}
+@media(min-width:761px) and (max-width:920px){
+ nav{left:45%}
+ nav button{font-size:12px;padding:0 7px}
+ #edit i{display:none}
+ .commands button{height:42px;font-size:12px}
+ .square{width:41px}
+ .brand strong{font-size:16px}
+ .brand{gap:3px}
+}
+@media(max-height:680px) and (min-width:1100px){
+ .inlab #summary{max-height:calc(100% - var(--top) - var(--bottom) - 64px)}
+ .isle{height:120px}
+}
+@media(max-width:760px){
+ nav{left:0}
+ nav button{font-size:clamp(10.5px,3vw,13px);letter-spacing:-.02em;padding:0 2px}
+ #lab{left:var(--margin);width:auto;top:auto;bottom:var(--bottom);max-height:34dvh;padding:9px 14px 14px}
+ #lab h2{font-size:18px}
+ .fieldhead{margin:0}
+ .fieldhead button{height:30px}
+ #lab .seg{position:absolute;right:60px;top:8px;width:min(42vw,220px);padding:1px}
+ #lab .seg button{height:30px;font-size:11.5px}
+ .fieldgroup{padding:8px 0}
+ #fieldkeys{bottom:calc(var(--bottom) + 34dvh + 6px)}
+ #fieldkeys button{height:30px;width:32px}
+ .edgepin{width:30px;height:30px;font-size:12px}
+ .inlab #signal{bottom:calc(var(--bottom) + 34dvh + 48px)}
+}
+@media(max-width:365px){
+ .brand{padding:0 8px}
+ #lab .seg{position:static;width:100%;margin-top:5px}
+ nav button{font-size:10px;letter-spacing:-.04em}
+}
+.edgehint{margin-top:7px;line-height:1.4;color:var(--b);font-size:12px}
+.edgehint b{color:#f3f9f6}
+button.mapopen{display:none}
+.inlab #summary .mini{margin-bottom:0}
+.twocol{gap:16px}
+#modal .isle{height:230px}
+#fieldkeys button{gap:5px}
+#fieldkeys button span{font-size:12px}
+#fieldkeys [data-action=report]{width:auto;padding:0 11px 0 6px}
+#lab .compactOnly{display:none}
+@media(max-width:1099px){
+ button.mapopen{display:inline-flex}
+ #lab .compactOnly{display:flex}
+ #lab .bandkey{padding:4px 0}
+}
+@media(max-width:760px){
+ #fieldkeys button span{display:none}
+ #fieldkeys [data-action=report]{width:32px;padding:0}
+}

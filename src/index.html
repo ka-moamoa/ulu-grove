@@ -19,11 +19,13 @@
 <header>
  <div class="brand pane">
  <svg class="logo" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M19.5 36C7 35 5 29 4 24l9 2C5 23 3 16 3 12l11 6C10 12 10 7 11 4l7 9L21 1l3 12 7-9c.5 6-1 10-4 14l10-6c0 6-2 10-10 14l9-2c-2 8-7 11-13 12z" fill="currentColor"/><path d="M20 11v25m-9-16 9 7 9-7m-9 12-9-3m9 3 9-3" stroke="#17332b" stroke-width="1.7" stroke-linecap="round"/></svg>
- <strong>ʻUlu Grove</strong><span class="bar"></span><button data-action="guide" title="About this demo plot"><i data-icon="pin"></i>Hilo · Demo</button>
+ <strong>ʻUlu Grove</strong><span class="bar"></span><button data-action="guide" title="About this demo plot"><i data-icon="pin"></i>Hawaiʻi Island</button>
  </div>
  <nav class="pane" aria-label="Map view">
  <button data-mode="grove"><i data-icon="trees"></i>Grove</button>
  <button data-mode="crowns"><i data-icon="circles"></i>Crowns</button>
+ <button data-mode="pasture"><i data-icon="fence"></i>Pasture</button>
+ <button data-mode="storms"><i data-icon="wind"></i>Storms</button>
  <button data-mode="site"><i data-icon="layers"></i>Site</button>
  <button data-mode="split"><i data-icon="split"></i>Compare</button>
  </nav>
@@ -35,6 +37,8 @@
 </header>
 <section class="pane" id="summary" aria-label="Current layout"></section>
 <section class="pane" id="comparison" hidden></section>
+<section class="pane" id="lab" hidden></section>
+<div id="fieldkeys" hidden></div>
 <section class="pane" id="drawer" hidden></section>
 <section id="legend" class="pane" hidden></section>
 <div id="tools" class="pane">

@@ -2,3 +2,7 @@ node_modules
 checks/
 .DS_Store
 *.log
+
+weather/.data/
+weather/.venv/
+__pycache__/
