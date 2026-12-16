@@ -2,13 +2,15 @@ import {openMap,loadSiteData,getSite,sitePanels,preview,sources,locationReport} 
 import {proposal,near,distance} from './siteData.js'
 import {fieldPanels,impactDialog,compareText,research,locationMap,region} from './fieldUI.js'
 import {sites,start,edgeTrial,restore,project,results,sampleSeries,peakIndex,paddock,compass,card,frameImpact} from './fieldwork.js'
-import {Fence,createElement,MapPin,Trees,Layers,Columns2,Save,BookOpen,Shovel,ChevronsLeftRight,Map,Mountain,RotateCw,Plus,Minus,Scan,Trophy,SlidersHorizontal,ChartNoAxesCombined,RotateCcw,Play,Pause,ArrowRight,ArrowLeftRight,X,Check,Sprout,Leaf,MousePointer2,Undo2,Eraser,Copy,Wind,Sun,Droplets,Download,Upload,Move,ChevronRight,TreeDeciduous,Blend} from 'lucide'
+import {Fence,createElement,MapPin,Trees,Layers,Columns2,Save,BookOpen,Shovel,ChevronsLeftRight,Map,Mountain,RotateCw,Plus,Minus,Scan,Trophy,SlidersHorizontal,ChartNoAxesCombined,RotateCcw,Play,Pause,ArrowRight,ArrowLeft,ArrowLeftRight,X,Check,Sprout,Leaf,MousePointer2,Undo2,Eraser,Copy,Wind,Sun,Droplets,Download,Upload,Move,ChevronRight,TreeDeciduous,Blend} from 'lucide'
 import {names,varieties,months,zoneNames,entry,cells,windowFor,defaults,siteDemo} from './model.js'
 import {makeScene} from './scene.js'
 import {guideSections} from './guide.js'
 import {advance,rates,snapshot,stepYear,yearMs} from './time.js'
+import {openTrial} from './stormTrial.js'
 const icons={fence:Fence,pin:MapPin,trees:Trees,layers:Layers,split:Columns2,save:Save,book:BookOpen,shovel:Shovel,slide:ChevronsLeftRight,map:Map,view:Mountain,turn:RotateCw,plus:Plus,minus:Minus,home:Scan,goal:Trophy,tune:SlidersHorizontal,report:ChartNoAxesCombined,reset:RotateCcw,play:Play,pause:Pause,arrow:ArrowRight,switch:ArrowLeftRight,x:X,check:Check,kalo:Sprout,uala:Leaf,inspect:MousePointer2,undo:Undo2,erase:Eraser,copy:Copy,wind:Wind,sun:Sun,wet:Droplets,down:Download,open:Upload,move:Move,next:ChevronRight,ulu:TreeDeciduous,circles:Blend}
 const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)]
+icons.back=ArrowLeft
 const ic=k=>createElement(icons[k],{'aria-hidden':'true'}).outerHTML
 const f=(v,d=0)=>v.toLocaleString('en-US',{maximumFractionDigits:d})
 const L=i=>'AB'[i],selected=(a,b)=>a===b?' selected':''
@@ -25,6 +27,7 @@ const initialField=trial?edgeTrial:start
 let state=initialField(),history=[],scene,data,mode='grove',year=8,plan=0,active=-1,tool='inspect',editing=false,split=.5,notice,modal='',move=-1,baseYear=1,baseV=0,aim=0
 let playing=false,phase=0,rate=1,timer,lastTick,yearStep=0
 let profile=null,fetching=false
+let recovery=null,returnHash=''
 const siteMode=()=>mode==='site'&&!!profile&&!editing
 const labMode=()=>mode==='pasture'||mode==='storms'||siteMode()
 function syncProfile(){
@@ -123,6 +126,7 @@ function chart(){
  playButton()
 }
 function draw(){
+ if(recovery){recovery.redraw(profile?.t);return}
  const A=data[plan][year-1],both=mode==='split'
  const isLab=labMode(),w=state.field.weather
  document.body.classList.toggle('inlab',isLab)
@@ -166,6 +170,7 @@ function draw(){
 }
 let lastLabels=''
 function drawLabels(){
+ if(recovery)return
  const node=$('pointers')
  if(mode==='storms'){
   lastLabels=''
@@ -200,6 +205,7 @@ function drawLabels(){
  lastLabels=html
 }
 function tip(i,e){
+ if(recovery)return
  if(i<0){$('tip').hidden=true;return}
  const p=state.plans[plan][i],d=data[plan][year-1].details[i],t=$('tip')
  t.hidden=false;t.style.left=Math.min(innerWidth-219,e.clientX+13)+'px';t.style.top=Math.max(72,e.clientY-72)+'px'
@@ -248,6 +254,7 @@ function drawer(){
  $('drawer').innerHTML=html;$('drawer').scrollTop=scroll
 }
 function pick(i){
+ if(recovery)return
  stop()
  $('signal').hidden=true
  if(mode==='split')return
@@ -302,6 +309,7 @@ function position(t){
  }
 }
 function stop(){
+ if(recovery){recovery.pause();return}
  if(running)pauseFrames()
  if(!playing)return
  cancelAnimationFrame(timer);playing=false;playButton()
@@ -315,6 +323,7 @@ function tick(now){
  else timer=requestAnimationFrame(tick)
 }
 function play(){
+ if(recovery){recovery.play();return}
  if(playing){stop();return}
  if(running)pauseFrames()
  if(year===10)position(1)
@@ -346,6 +355,25 @@ function save(name,content,type){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}))
  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
 }
+function startRecovery(autoplay){
+ if(recovery)return
+ stop()
+ if($('modal').open)close()
+ if($('guideBox').open)$('guideBox').close()
+ $('tip').hidden=true
+ $('signal').hidden=true
+ $('pointers').replaceChildren();lastLabels=lastPins=''
+ returnHash=['#guide','#recovery'].includes(location.hash)?'':location.hash
+ recovery=openTrial({scene,state,plan,terrain:profile?.t,ic,save,onExit:()=>endRecovery(true),inherit:mode==='storms',autoplay})
+ try{window.history.replaceState(null,'',location.pathname+location.search+'#recovery')}catch{}
+}
+function endRecovery(back){
+ if(!recovery)return
+ recovery.close();recovery=null
+ if(back)try{window.history.replaceState(null,'',location.pathname+location.search+returnHash)}catch{}
+ draw()
+ if(back)$('play').focus({preventScroll:true})
+}
 const panelTitle=t=>`<div class="head"><h2>${t}</h2><button class="close" data-action="close" aria-label="Close dialog">${ic('x')}</button></div>`
 const topics={
  harvest:['ulu','ʻUlu harvest'],layout:['circles','Crown cover'],site:['pin','Map layers'],
@@ -359,7 +387,7 @@ function showGuide(){
   harvest:button('scenario','Adjust assumptions','tune')+button('report','Compare annual results','report'),
   layout:button('goal','Try the challenge','goal'),
   site:button('guidepin','Drop a pin','pin'),
-  storms:button('research','Research notes','book')+(trial?'':link('?trial=edges#storms','Try the windbreak comparison')),
+  storms:button('recovery','Watch storm recovery','wind')+button('research','Research notes','book')+(trial?'':link('?trial=edges#storms','Try the windbreak comparison')),
   pasture:button('research','Research notes','book')
  }
  box.innerHTML=`<div class="guideHead">
@@ -472,6 +500,7 @@ function show(k){
 }
 function close(){modal='';$('modal').close()}
 function doAction(k){
+ if(k==='recovery'){startRecovery(true);return}
  if(k==='guide'){showGuide();return}
  if(k==='controls'){showControls($('controls').hidden);return}
  if(k==='guideclose'){$('guideBox').close();return}
@@ -589,16 +618,17 @@ $('open').onchange=async e=>{
 }
 $('modal').addEventListener('close',()=>modal='')
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))close()})
-function seek(v){stop();position(v)}
+function seek(v){if(recovery)return recovery.seek(v);stop();position(v)}
 $('scrub').oninput=e=>seek(+e.target.value)
 $('scrub').onchange=e=>{
  const t=+e.target.value
+ if(recovery){if(Math.abs(t-Math.round(t))<.1)recovery.seek(Math.round(t));return}
  if(Math.abs(t-Math.round(t))<.1)seek(Math.round(t))
  playButton()
 }
 $('scrub').onkeydown=e=>{
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)play();return}
- const t=stepYear(year+phase,e.key)
+ const t=stepYear(recovery?recovery.position():year+phase,e.key)
  if(t!==null){e.preventDefault();seek(t)}
 }
 function divide(v){
@@ -608,6 +638,12 @@ $('divider').oninput=e=>divide(e.target.value/100)
 $('rail').onpointerdown=e=>{$('rail').setPointerCapture(e.pointerId);divide(e.clientX/innerWidth)}
 $('rail').onpointermove=e=>{if($('rail').hasPointerCapture(e.pointerId))divide(e.clientX/innerWidth)}
 document.addEventListener('keydown',e=>{
+ if(recovery){
+  if($('rcPanel').open)return
+  if(e.key==='Escape'){e.preventDefault();endRecovery(true)}
+  if(e.code==='Space'&&!e.target.closest('button,input,select')){e.preventDefault();if(!e.repeat)play()}
+  return
+ }
  if($('atlas').open||$('sources').open||$('modal').open||$('guideBox').open||['SELECT','INPUT'].includes(e.target.tagName))return
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
  if(e.key==='Escape'){if(running){stop();return}if(editing)doAction('done');else setMode('grove')}
@@ -618,13 +654,15 @@ document.addEventListener('keydown',e=>{
  }
  if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();play()}
 })
-window.addEventListener('resize',()=>{if(data)chart()})
+window.addEventListener('resize',()=>{if(recovery)recovery.redraw(profile?.t);else if(data)chart()})
 $('atlas').addEventListener('close',()=>{
  if(location.hash==='#map')try{window.history.replaceState(null,'',location.pathname+location.search)}catch{}
 })
 try{
  recalc();scene=makeScene($('field'),pick,tip);scene.setLabels(drawLabels)
  const route=()=>{const hash=location.hash.slice(1)
+ if(hash==='recovery'){startRecovery(false);return}
+ if(recovery)endRecovery(false)
  if(hash==='map'){draw();chooseLocation()}
  else if(hash==='timelapse'){stop();year=1;phase=0;draw()}
  else if(hash==='guide'){draw();showGuide()}

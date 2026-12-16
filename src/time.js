@@ -2,6 +2,18 @@
 // the last reached snapshot. The animation never writes to either model.
 export const yearMs=3000
 export const rates=[0.25,0.5,1,2,4]
+// Insert a six-second close-up at the chosen annual snapshot. Wall time
+// moves forward here while tree ages and the year marker stay fixed.
+export const stormMs=6000
+export const durationMs=9*yearMs+stormMs
+export function trialFrame(ms,stormYear){
+ const t=Math.max(0,Math.min(ms,durationMs)),hit=(stormYear-1)*yearMs
+ if(t>=hit&&t<hit+stormMs)return {year:stormYear,phase:0,progress:(t-hit)/stormMs}
+ return {...snapshot(1+(t-(t>=hit?stormMs:0))/yearMs),progress:null}
+}
+export function trialTime(position,stormYear){
+ return (position-1)*yearMs+(position>=stormYear?stormMs:0)
+}
 export function advance(position,elapsedMs,rate){
  return Math.min(10,position+Math.max(0,elapsedMs)*rate/yearMs)
 }

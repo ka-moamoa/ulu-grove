@@ -106,8 +106,9 @@ export function landuse(scene,roots){
   return {layer,tween,update(a,l,h,mode,impact){
    const isWind=mode==='storms',isGrazing=mode==='pasture'
    const g=a.grazing
+   layer.matrixAutoUpdate=true
    groundBand=isWind?impact.band:null;rowHeight=l.height
-   layer.visible=isGrazing||isWind||(mode==='split'||level&&['site','grove'].includes(mode))&&l.edges.some(Boolean)
+   layer.visible=isGrazing||isWind||(mode==='split'||mode==='recovery'||level&&['site','grove'].includes(mode))&&l.edges.some(Boolean)
    if(!layer.visible)return
    const groups=[plants,posts,lines,pads,rims]
    groups.forEach(b=>b.clear());herd.clear()
@@ -166,6 +167,13 @@ export function landuse(scene,roots){
   },
   tween(trees){
    models[0].tween(trees[0]);models[1].tween(trees[1])
+  },
+  bend(dx,dz){
+   for(const {layer} of models){
+    layer.matrixAutoUpdate=false
+    layer.matrix.set(1,dx,0,0, 0,1,0,0, 0,dz,1,0, 0,0,0,1)
+    layer.matrixWorldNeedsUpdate=true
+   }
   },
   tick(t){
    if(!arrows.visible)return

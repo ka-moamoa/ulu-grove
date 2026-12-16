@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {landuse} from './landuse.js'
+import {squall} from './squall.js'
 import {land} from './land.js'
 import {crop} from './crops.js'
 import {cells} from './model.js'
@@ -38,7 +39,8 @@ export function makeScene(canvas,select,hover){
  sun.shadow.mapSize.setScalar(2048)
  Object.assign(sun.shadow.camera,{near:.1,far:112,left:-40,right:40,top:40,bottom:-40})
  sun.shadow.normalBias=.042;sun.shadow.bias=-.00032;sun.shadow.radius=2
- scene.add(sun,new T.HemisphereLight(0xfffef5,0xbbccbc,1.72))
+ const sky=new T.HemisphereLight(0xfffef5,0xbbccbc,1.72)
+ scene.add(sun,sky)
  // Elevation changes with horizontal position. All ground-referenced objects
  // keep verticals plumb and preserve horizontal map distances in X/Z.
  const surface=new T.Group(),level=new T.Matrix4()
@@ -92,6 +94,7 @@ export function makeScene(canvas,select,hover){
    return {g,ring,line,mulch,bed}
  }))
  const layers=landuse(surface,roots)
+ let weather,panels,previousCamera
  const still=matchMedia('(prefers-reduced-motion: reduce)')
  let lastTick=0,sim=false
  let width,height,az=.34,el=.69,zoom=1,tx=0,tz=0,mode='grove',plan=0,split=.5,active=-1,editing=false,dirty=true
@@ -125,6 +128,7 @@ export function makeScene(canvas,select,hover){
    m.body=cache.get(key).clone()
    m.kind=kind
    m.fruit=m.body.getObjectByName('fruit')
+   m.canopy=m.body.getObjectByName('breadfruit')
    if(kind==='ulu')m.body.rotation.y=i*2.124
    m.g.add(m.body)
   }
@@ -150,6 +154,7 @@ export function makeScene(canvas,select,hover){
   const radius=from&&to?from.radius+(to.radius-from.radius)*t:d.radius*presence
   const f=radius/4
   m.body.scale.set(f,.10*presence+.90*f,f)
+  m.canopy.morphTargetInfluences[0]=0
   m.body.matrixAutoUpdate=!pinned
   if(pinned){m.body.updateMatrix();m.body.matrix.premultiply(level)}
   const start=from?.lb>0?1:0,end=to?.lb>0?1:0
@@ -192,6 +197,69 @@ export function makeScene(canvas,select,hover){
   s.forEach((v,i)=>{zones[i].visible=v>0;zones[i].material.color.setHex(colours[v])})
   dirty=true;request()
  }
+ function passage(state){
+  if(mode!=='recovery'||!current[0])return
+  weather??=squall(surface,roots,scene,sun,sky,layers)
+  panels=state.rects
+  tween(state.next?.[0],state.next?.[1],state.phase||0)
+  weather.update(state,models,pinned?level:null,still.matches,current[0].year)
+  dirty=true
+ }
+ // Fit both cameras to the same fixed envelope. Solve in perspective so
+ // the near edge stays in view when the grade or orbit changes.
+ function pairedCam(w,h){
+  const aspect=w/h,sa=Math.sin(az),ca=Math.cos(az)
+  const altitude=Math.max(el,.28+Math.atan(rise(sa,ca)))
+  const se=Math.sin(altitude),ce=Math.cos(altitude)
+  const lens=1/Math.tan(camera.fov*rad*.5)
+  const bounds=[]
+  for(const x of [-20.9,20.9])for(const z of [-15.9,15.9])for(const top of [0,8]){
+   const y=top+rise(x,z)-3.5,zCam=x*sa+z*ca
+   bounds.push([(x*ca-z*sa)*lens/aspect,(y*ce-zCam*se)*lens,y*se+zCam*ce])
+  }
+  let lo=26,hi=Math.max(220,220/aspect),ox=0,oy=0
+  for(let k=0;k<13;k++){
+   const d=(lo+hi)*.5
+   let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity
+   for(const [x,y,depth] of bounds){
+    const u=x/(d-depth),v=y/(d-depth)
+    left=Math.min(left,u);right=Math.max(right,u)
+    top=Math.max(top,v);bottom=Math.min(bottom,v)
+   }
+   if(Math.max(right-left,top-bottom)>1.88)lo=d
+   else {hi=d;ox=(right+left)*.25;oy=-(top+bottom)*.25}
+  }
+  const dist=hi/zoom,targetY=3.5+rise(tx,tz)
+  camera.aspect=aspect
+  camera.setViewOffset(w,h,w*ox,h*oy,w,h)
+  camera.position.set(tx+sa*dist*ce,targetY+dist*se,tz+ca*dist*ce)
+  camera.lookAt(tx,targetY,tz)
+  camera.updateProjectionMatrix();camera.updateMatrixWorld()
+  const power=weather?.power||0
+  scene.fog.near=Math.max(4,dist-15-power*15)
+  scene.fog.far=dist+146-power*84
+  sightline(az,altitude,pinned)
+ }
+ function pairedDraw(){
+  renderer.setScissorTest(false)
+  renderer.setViewport(0,0,width,height)
+  renderer.setClearColor(0x102521);renderer.clear()
+  renderer.setScissorTest(true)
+  for(let j=0;j<2;j++){
+   const box=panels?.[j]
+   if(!box||box.width<1||box.height<1)continue
+   const x=Math.round(box.x),y=height-Math.round(box.y+box.height)
+   const w=Math.round(box.x+box.width)-x,h=height-y-Math.round(box.y)
+   roots[0].visible=j===0;roots[1].visible=j===1
+   pairedCam(w,h)
+   renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h)
+   renderer.shadowMap.needsUpdate=true
+   renderer.render(scene,camera)
+  }
+  renderer.setScissorTest(false)
+  renderer.setViewport(0,0,width,height)
+  dirty=true
+ }
  function cam(){
   const ar=width/height,phone=width<=760
   const framed=editing||sim
@@ -213,7 +281,9 @@ export function makeScene(canvas,select,hover){
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
  function draw(){
-  animation=0;cam()
+  animation=0
+  if(mode==='recovery'){pairedDraw();return}
+  cam()
   const now=performance.now()
   layers.tick(still.matches?0:now)
   const both=mode==='split'
@@ -269,7 +339,7 @@ export function makeScene(canvas,select,hover){
  function clear(){mark(pointer,-1);hover(-1)}
  canvas.onpointermove=e=>{
   if(!down){
-   if(e.pointerType==='touch'||mode==='split')return
+   if(e.pointerType==='touch'||mode==='split'||mode==='recovery')return
    const i=pick(e);mark(pointer,i);hover(i,e);return
   }
   pts.set(e.pointerId,[e.clientX,e.clientY])
@@ -289,7 +359,7 @@ export function makeScene(canvas,select,hover){
  }
  canvas.onpointerup=e=>{
   pts.delete(e.pointerId)
-  if(!dragged&&down&&mode!=='split'){const idx=pick(e);if(idx>=0)select(idx)}
+  if(!dragged&&down&&mode!=='split'&&mode!=='recovery'){const idx=pick(e);if(idx>=0)select(idx)}
   if(pts.size===0)down=null
   else {const [x,y]=pts.values().next().value;down=[x,y,az,el,tx,tz,false]}
   clear()
@@ -299,21 +369,29 @@ export function makeScene(canvas,select,hover){
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.0014),.72,3.5);request()},{passive:false})
  function control(cmd){
   if(cmd==='plus'||cmd==='minus')zoom=clamp(zoom*(cmd==='plus'?1.21:1/1.21),.72,3.5)
-  if(cmd==='home'){az=pinned?0:.34;el=.69;zoom=1;tx=tz=0}
+  if(cmd==='home'){az=mode==='recovery'?.14:pinned?0:.34;el=.69;zoom=1;tx=tz=0}
   if(cmd==='above'){el=89.8*rad;az=0;zoom=1;tx=tz=0}
   if(cmd==='turn')az+=Math.PI/4
   if(cmd==='low'){el=.32;az=.19;zoom=1.27;tx=tz=0}
   request()
  }
  window.addEventListener('resize',resize);resize()
- return {update,tween,project,control,setLabels:cb=>sendLabels=cb,
+ return {update,tween,passage,project,control,setLabels:cb=>sendLabels=cb,
   view(opts){
    if(plan!==opts.plan||mode!==opts.mode)dirty=true
+   if(mode!=='recovery'&&opts.mode==='recovery'){
+    previousCamera=[az,el,zoom,tx,tz]
+    az=.14;el=.69;zoom=1;tx=tz=0
+    clearTimeout(lastTick)
+   }else if(mode==='recovery'&&opts.mode!=='recovery'){
+    weather?.clear();panels=null
+    ;[az,el,zoom,tx,tz]=previousCamera
+   }
    activeTool=opts.tool
    ;({mode,plan,split,active,editing}=opts)
    marks.visible=mode==='site'
    grid.visible=editing||mode==='pasture'||mode==='site'||mode==='crowns'
-   mark(spot,mode==='split'?-1:active);pointer.visible=false
+   mark(spot,mode==='split'||mode==='recovery'?-1:active);pointer.visible=false
    request()
   },
   divide(v){split=v;request()}

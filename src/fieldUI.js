@@ -102,7 +102,7 @@ export function fieldPanels(state,data,mode,plan,year,index,ticking,ic,switcher)
  `<small>${w.loss}% at 30 kt is a hypothetical loss.</small>`+
  row(act('impact','Test settings')+act('apply',w.apply===year?'Remove loss':'Apply to Y'+year,w.apply===year))+
  (w.apply?`<small class="gold">Active on both layouts in year ${w.apply}</small>`:'')
- )+bottom
+ )+'<button class="btn full rcLink" data-action="recovery">Storm time-lapse · Compare recovery</button>'+bottom
  return {left,right,obs,effects}
 }
 export function impactDialog(state,data,year,title){

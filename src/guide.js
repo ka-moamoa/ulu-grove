@@ -79,7 +79,10 @@ export function guideSections({state,data,year,plan,profile,trial}){
    <p>At the row, shelter starts at half strength. The model also multiplies by wind alignment, row length divided by 11 row heights (up to 1), and the fraction of the row above the target. The ${link(repo+'#test-a-windbreak-on-hawaiʻi-island','worked wind example')} shows how changing row height affects reach.</p>
    <h4>Test a loss</h4>
    <p>Each tree uses its highest adjusted wind over the whole replay. Your test allows up to ${w.reduction}% wind reduction and assumes ${w.loss}% loss at 30 knots. Loss scales with speed squared, capped at 100%. Gusts and rain stay outside this calculation.</p>
-   <p>Apply the test to one year after any manual setback. Changing weather or barriers recalculates that loss. This unvalidated exercise omits tree death and recovery.</p>`
+   <p><strong>Apply</strong> reduces one year of harvest after any manual setback. Changing weather or barriers recalculates that loss.</p>
+   <h4>Storm time-lapse</h4>
+   <p>Choose <strong>Watch storm recovery</strong> to run the same planting with and without windbreaks. In this separate preview, each tree’s penalty declines in equal steps over the recovery period. A three-year recovery from a storm in year five reaches the age-based baseline in year eight. The book icon in the trial explains the evidence and assumptions.</p>
+   <p>Both tests assume trees survive. Storm and recovery rates are illustrative. The trial leaves your saved layouts and annual report unchanged.</p>`
   },
   {
    id:'build',title:'How it works on your device',

@@ -156,6 +156,7 @@ export function shelter(cell,from,layout,target=0){
  const h=distance/H,reach=h<2?.5+h/4:h<=5?1:Math.max(0,(10-h)/5)
  return reach*normal*Math.min(1,lengths[side]/(11*H))*Math.min(1,1-target/H)
 }
+export const treeHeight=t=>6.5*(.1+.9*t.radius/4)
 export function frameImpact(a,l,w,frame,pasture){
  const band=cells.map(c=>frame.kt?shelter(c,frame.from,l):0)
  const tree=[];let grazing=0,bed=0
@@ -166,12 +167,13 @@ export function frameImpact(a,l,w,frame,pasture){
   }
  }
  for(const t of a.details)if(t?.kind==='ulu'){
-  const height=6.5*(.1+.9*t.radius/4)
+  const height=treeHeight(t)
   const fraction=frame.kt?shelter(t,frame.from,l,height):0
   tree.push({id:t.id,fraction,kt:frame.kt*(1-fraction*w.reduction/100),height})
  }
  return {band,tree,grazing,bed,hit:tree.filter(t=>t.fraction>0).length}
 }
+export const lossFraction=(kt,w)=>Math.min(1,(w.loss/100)*(kt/30)**2)
 export function eventImpact(a,l,w,frames=sampleSeries(w),g=visit(a,l,animals())){
  const peaks=Array(48).fill(0)
  let open=0
@@ -180,7 +182,7 @@ export function eventImpact(a,l,w,frames=sampleSeries(w),g=visit(a,l,animals()))
   for(const t of frameImpact(a,l,w,frame,g).tree)peaks[t.id]=Math.max(peaks[t.id],t.kt)
  }
  // Sensitivity exercise. One maximum per tree, never a sum of losses across irregular reports.
- const frac=kt=>Math.min(1,(w.loss/100)*(kt/30)**2)
+ const frac=kt=>lossFraction(kt,w)
  const costs=peaks.map((kt,i)=>(a.details[i]?.lb||0)*frac(kt))
  const lost=costs.reduce((a,b)=>a+b,0)
  return {open,peaks,costs,lost,bare:a.lb*frac(open),remaining:a.lb-lost}

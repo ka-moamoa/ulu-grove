@@ -12,6 +12,26 @@ The 3D trees and crown outlines grow continuously between the two nearest annual
 
 The [field guide](https://ka-moamoa.github.io/ulu-grove/#guide) shows the arithmetic for your active layout and year. Use **Find a topic** to inspect the pin, grazing, wind, data sources and implementation. Variety names are notes. Place-based variety guidance is [on hold](TODO.md).
 
+## Watch a storm and compare recovery
+
+[Open the paired storm trial](https://ka-moamoa.github.io/ulu-grove/#recovery) and press **Play**. Or select **Storm time-lapse** below the grove. Two cameras follow the same planting and terrain. One field has the selected windbreaks and the other has none. Drag or zoom to inspect both together. Use **Watch storm** to skip to the wind, or rewind to year one to play all ten years.
+
+The starter example brings a hypothetical 45 kt east wind through layout A in year five. An 8 m row stands on the east edge. Playback starts one year before the storm. Each year takes three seconds at 1×, plus a six-second storm while tree age stays fixed. Pause anywhere. Seeking to the storm year shows the result after the wind has passed. **Results** compares annual ʻulu production to a no-storm baseline and exports the three series in one CSV.
+
+| Year | No storm (lb) | With row (lb) | Without row (lb) |
+|---|---:|---:|---:|
+| 5 | 60 | 29.5 | 26.3 |
+| 6 | 480 | 317.4 | 300 |
+| 7 | 900 | 747.5 | 731.3 |
+| 8 | 1,500 | 1,500 | 1,500 |
+| All ten years | 7,440 | 7,094.4 | 7,057.5 |
+
+**Settings** lets you choose layout A or B, the year of impact, one to five years to full production, windbreak edges and height, wind data, loss at 30 kt and maximum possible shelter. Opening the trial from **Storms** uses your selected wind source and rows. A pinned WRF event or an applied wind test also carries over. If there are no rows, the trial supplies the example east row. Settings inside the trial last until you return to the planner. A manual setback is included on both sides. The trial substitutes its event for any existing one-year wind loss and leaves the saved plans unchanged.
+
+**Exposure and recovery.** The display shows average wind speed across tree tops. Each tree's own highest shelter-adjusted speed determines its initial loss under the windbreak calculation below. Airport and model samples run in order with equal screen time, with a gradual entrance and exit for display. For a storm in year S with recovery duration R, the penalty in year Y from S onwards is `initial loss × max(0, 1 − (Y − S) / R)`. Apply that percentage to each year's age-based harvest after any manual setback. Even a tree too young to bear can carry a penalty forward. Trees planted later escape the storm. The bars show the share of each year's no-storm harvest retained. Empty years have no baseline crop. Cumulative pounds lost in earlier years stay lost.
+
+**Limits.** A [Fiji orchard report after Cyclone Winston](https://pafpnet.spc.int/attachments/article/855/Pacific%20Island%20Breadfruit%20Market%20and%20Marketing%20Final%20Report%20%28March%202018%29_final.pdf#page=27) described fruiting again in roughly three months. A [Samoa risk assessment](https://documents.worldbank.org/curated/en/916131468300844687/pdf/701690ESW0P1160C00agriculture0samoa.pdf#page=31) estimated at least six months of lost production. Neither establishes when a Hawaiʻi orchard regains its full crop. The linear recovery and the three-year example are adjustable assumptions. The animation uses the penalty to illustrate foliage and fruit loss. Rain, branch motion and fallen debris are visual cues. The model assumes surviving trees and intact barriers, and omits flooding, replacement, co-crop damage and changes to forage.
+
 ## Drop a pin on Hawaiʻi Island
 
 1. [Open the island map](https://ka-moamoa.github.io/ulu-grove/#map). Tap land, choose a town or enter decimal coordinates such as `19.69, -155.13`. Try Hilo and Kailua-Kona in **Go to town**. Compare rainfall in the driest month and the directions of the strongest winds.
@@ -96,5 +116,6 @@ For browser checks, use `npx playwright install chromium` then `npm run test:bro
 - `src/scene.js`, `src/land.js`, `src/farm.js` and `src/crops.js` generate the landscape and crops in Three.js.
 - `src/main.js` handles editing, reporting, comparison and local files.
 - `src/time.js` controls elapsed time and keyboard stepping. `src/scene.js` interpolates the two layouts and `src/crops.js` attaches growing fruit to branches.
+- `src/recovery.js` calculates the paired runs, cumulative peak damage and CSV. `src/stormTrial.js` controls playback and the report, `src/stormMethods.js` explains assumptions, and `src/squall.js` animates the passing storm and canopy changes.
 - `src/guide.js` builds the explanations and live calculations in the field guide.
 - `licenses/` contains notices for Three.js, Lucide, Manrope and IBM Plex Mono. These are embedded in the HTML.

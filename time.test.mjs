@@ -1,6 +1,26 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {yearMs,rates,advance,snapshot,stepYear} from './src/time.js'
+import {yearMs,rates,advance,snapshot,stepYear,stormMs,durationMs,trialFrame,trialTime} from './src/time.js'
+
+test('the storm takes its own time while the age of both plantings stays fixed',()=>{
+ for(const stormYear of [1,5,10]){
+  const hit=(stormYear-1)*yearMs
+  for(const progress of [0,.1,.5,.95]){
+   assert.deepEqual(trialFrame(hit+stormMs*progress,stormYear),{year:stormYear,phase:0,progress})
+  }
+  assert.deepEqual(trialFrame(hit+stormMs,stormYear),{year:stormYear,phase:0,progress:null})
+  assert.deepEqual(trialFrame(durationMs,stormYear),{year:10,phase:0,progress:null})
+ }
+})
+test('seeking directly to a year shows its post-event result, including terminal storms',()=>{
+ for(let hit=1;hit<=10;hit++){
+  for(let t=1;t<=10;t+=.25){
+   const {year,phase,progress}=trialFrame(trialTime(t,hit),hit)
+   assert.equal(progress,null)
+   assert.equal(year+phase,t)
+  }
+ }
+})
 
 test('each speed takes the expected time with no dependency on frame rate',()=>{
  assert.equal(yearMs,3000)
