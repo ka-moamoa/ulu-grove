@@ -2,6 +2,63 @@
 
 Start with one planting and compare it with and without a row. Keep the trees, ages, incoming wind and storm year the same. Ask how much fruit the row might save this season, then how many trees would have to survive for the row to matter over a decade. Those questions call for different field evidence.
 
+## What changes when loss is probabilistic?
+
+[Play the paired probability example](https://ka-moamoa.github.io/ulu-grove/?example=risk#compare). The same 12 trees face a hypothetical 110 kt east wind in year five. Only B has an 8 m east row. In run 1, G6 is lost in A and severely injured in B. Its modeled local wind falls from 110 to 105.7 kt. Its loss probability falls from 7.93% to 7.08%. The same simulated susceptibility draw (7.23 out of 100) sits between these two values. A small change makes a large difference for this one tree in this one run.
+
+| Result for this storm | Open A | East row B |
+|---|---:|---:|
+| Run 1 · trees lost | 1 | 0 |
+| Run 1 · ten-year harvest | 6,311 lb | 6,889 lb |
+| Mean trees lost | 0.86 | 0.74 |
+| Chance of at least one loss | 59.1% | 53.6% |
+| 10th–90th percentile of number lost | 0–2 | 0–2 |
+| Mean ten-year harvest | 6,374 lb | 6,462 lb |
+
+The first run favors the row by about 578 lb. Averaging over possible tree responses reduces that advantage to **about 89 lb**. These are conditional scenarios for the selected storm. No annual storm frequency or farm forecast is implied. Try **Next run** without changing anything else, then compare the averages in the report.
+
+### Observations that shape the model
+
+- [Ibanez et al. (2024), Table 1, Fig. 4 and Discussion](https://pvnh.net/wp-content/uploads/2024/07/Ibanez-al.-2024-Cyclones-and-damage-to-tropical-forests.pdf#page=4) analyzed 22,176 trees in 74 plots across 11 cyclones. For a forest with median traits their model put snapping or uprooting below 15% at 33–43 m/s (64–84 kt), rising to roughly 25–65% at 70 m/s (136 kt), depending on exposure. **70 kt is only about 36 m/s.** They reconstructed one-minute maximum sustained winds. Regional station reports, gridded winds and the planner’s estimated crown speeds are different measurements.
+- The synthesis includes the same four Taʻū plots studied by [Webb et al. (2014), Fig. 1 and Table 3](https://bpb-us-w2.wpmucdn.com/blog.nus.edu.sg/dist/a/6358/files/2016/07/Factors_Affecting_Tropical_Tree_Damage_and_Surviva-1x9m5kr.pdf#page=4). Reconstructed winds there were roughly 141 kt. At least 70% of the breadfruit suffered severe damage and over 60% snapped. Three-year survival was 91.7% for snapped stems and 31% for uprooted individuals. These percentages use different counting units and include resprouting. Pooling them would obscure that distinction. The two papers share observations and provide no independent orchard validation.
+- [Rau et al. (2022), Eq. 3](https://www.frontiersin.org/journals/forests-and-global-change/articles/10.3389/ffgc.2022.753100/full) used a logistic probability based on tree-top wind relative to tree resistance in a Taiwanese forest model. This supports sampling an outcome at each tree. The pilot uses its own curve and parameters.
+- [Hawaiʻi Sea Grant, Table 2-2](https://repository.library.noaa.gov/view/noaa/36090/noaa_36090_DS1.pdf#page=21) flags wet ground as a concern for large breadfruit trees. A soil map cannot tell us whether roots are waterlogged on storm day. [USAID’s account of Cyclone Ofa in Samoa](https://pdf.usaid.gov/pdf_docs/PNABL085.pdf#page=43) reported 40–50% uprooting across many areas and at least 80% in the worst affected places. Uprooting alone cannot establish permanent loss. Try high-impact scenarios separately.
+
+### How the scenario works
+
+For local peak wind `v` in knots, let `F(v) = exp(v / 24) − 1`. Severe injury probability is `S = F(v) / (F(v) + F(M))`. This smooth curve starts at zero and reaches 50% at `M`. We chose the default `M = 120 kt` and scale 24 for a susceptible-tree scenario, using the published observations as checks on the scale of damage. The curve gives 10.6% severe injury at 70 kt and 70.7% at 141 kt. At 84 kt it gives 17.9%, above the mixed-forest benchmark. The single high-wind ʻulu observation cannot identify the slope, the midpoint or risk in weaker winds. No coefficients were fitted to Hawaiian orchards.
+
+| Local peak | No damage | Crop hit | Severe, retained | Lost |
+|---|---:|---:|---:|---:|
+| 35 kt | 48.9% | 48.9% | 1.8% | 0.4% |
+| 69 kt | 18.4% | 71.4% | 8.2% | 2.0% |
+| 70 kt | 17.9% | 71.5% | 8.5% | 2.1% |
+| 71 kt | 17.4% | 71.6% | 8.8% | 2.2% |
+| 110 kt | 5.5% | 54.8% | 31.7% | 7.9% |
+| 141 kt | 1.7% | 27.6% | 56.5% | 14.1% |
+
+Probabilities are rounded. The default loss share `r = 0.20` among severe cases is a planning choice. A lost tree leaves production and can be replanted. Severe survivors miss their impact-year crop. The loss and severe-survivor probabilities are `S × r` and `S × (1 − r)` respectively. This bounds default loss probability at 20% even at extreme wind. Increase **Lost if severe** to test more widespread loss. The damage mechanism, future fruiting and removal decision need separate measurements.
+
+Among the remaining trees, the chance of a crop hit is `v² / (v² + 35²)`. A hit removes the fraction `1 − (1 − L)^((v/30)²)` of impact-year harvest. The example uses `L = 0.15`, the editable fraction lost given a crop hit at 30 kt. Zero disables these lesser hits. Both survivor penalties decline linearly over the selected recovery period. The 35 kt scale, impact severity and recovery are scenario inputs or modeling assumptions. Affected trees can outgrow a penalty as their potential rises.
+
+The same run and grid square always share a draw across layouts, years and wind samples. As local peak wind rises, probability accumulates from the low end of that draw range in order of severity. Repeated observations never add extra chances to fall. Tree shelter uses pre-event crowns through the full event. The windbreak itself can fail at an optional incoming wind speed. Multiple storms, cascading failures, wet roots and fine-scale gusts remain outside the model.
+
+The report weights harvest under all four outcomes for each tree and adds those expectations. To obtain the loss-count distribution it combines the individual loss probabilities assuming independent responses at distinct squares given the wind. Shared root conditions and gusts may produce more clustered losses. The 10th and 90th percentiles describe variation under the selected assumptions. They omit uncertainty in the equations themselves. Fixing a tree as lost uses its chosen gap or replacement schedule. Keeping one turns a potential loss into a severe survivor.
+
+### Test the assumptions before choosing a layout
+
+Same 110 kt example, varying only the two structural assumptions in **Loss and shelter assumptions**.
+
+| Severe midpoint | Lost if severe | Mean trees lost A / B | Mean harvest A / B (lb) |
+|---|---:|---:|---:|
+| 145 kt | 20% | 0.39 / 0.33 | 6,663 / 6,724 |
+| 120 kt | 10% | 0.43 / 0.37 | 6,614 / 6,670 |
+| 120 kt | 20% | 0.86 / 0.74 | 6,374 / 6,462 |
+| 120 kt | 50% | 2.15 / 1.86 | 5,653 / 5,840 |
+| 80 kt | 80% | 7.22 / 6.80 | 2,763 / 3,010 |
+
+The last row deliberately stresses the design. With a short field and a single row, shelter alone cannot guarantee survival.
+
 ## Why the Nāʻālehu example shows a small difference
 
 The [Nāʻālehu example](https://ka-moamoa.github.io/ulu-grove/?example=naalehu#compare) places a fictional 40 × 30 m field near town. Layout B has eight bearing trees when Iselle passes in year five. Another tree goes in the following year. Layout A has a different tree count, so comparing A with B mixes planting density and shelter. Here we compare **B with itself**.
@@ -39,7 +96,7 @@ During Tropical Storm Fay, a [Florida field study, figures 10–13](https://proj
 
 The severe stress test separates crop loss on surviving trees from trees lost and replaced. Compare intact and failed rows. Tree losses and the number saved by intact rows are **assumptions supplied by the grower**. The wind calculation cannot predict either count or when a row fails.
 
-## How sensitive is automatic tree loss?
+## How sensitive is the older fixed threshold?
 
 [Play a hypothetical 75 kt wind from the east](https://ka-moamoa.github.io/ulu-grove/?example=wind#compare). This is a custom stress test near the Nāʻālehu shortcut. For this example the year-five crop loss assumption is 15% at 30 kt, survivor recovery takes three years and replacement starts the following year. The open layout has 12 trees. Layout B has eight trees behind an 8 m east row at impact and one later planting. A and B differ in both spacing and windbreaks. Totals include all ten years.
 

@@ -151,7 +151,7 @@ async function check(mobile){
   await shot('pin')
   // This existing check isolates the row-only curve, without neighboring
   // crown shelter. verify-automatic exercises the new exposure mode.
-  assert.equal(await field('automatic').inputValue(),'1')
+  assert.equal(await field('automatic').inputValue(),'2')
   await field('automatic').selectOption('0')
   await field('event').selectOption('3')
   await form.locator('#rcAssumptions summary').click()

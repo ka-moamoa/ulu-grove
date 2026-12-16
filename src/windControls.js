@@ -15,7 +15,7 @@ export function windFields(w,extra=''){
  <details id="rcAssumptions"><summary>Loss and shelter assumptions</summary>
  <div class="rcFields">${num('Loss at 30 kt (%)','loss',w.loss,100)+num('Maximum wind reduction (%)','reduction',w.reduction,75)}</div>
  ${extra}
- <p class="mini">Survivors’ crop loss scales with wind speed squared. Each year removes an equal share of the original penalty. These rates are illustrative.</p>
+ <p class="mini">Loss at 30 kt sets the penalty for a crop hit. Each year removes an equal share of the original penalty. These rates are illustrative.</p>
  </details>
 `
 }

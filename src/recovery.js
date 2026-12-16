@@ -1,7 +1,8 @@
 // Storm replay for the grower's two plans and the separate paired trial.
 // Both read the saved state and return independent wind traces.
 import {cells,run} from './model.js'
-import {applyRecovery,compass,eventImpact,eventName,frameImpact,lengths,lossFraction,peakIndex,pointFor,project,restore,sampleSeries,sites,stormPenalty,visit} from './fieldwork.js'
+import {fallSpeed} from './stormRisk.js'
+import {applyRecovery,compass,cropShock,eventImpact,eventName,frameImpact,lengths,lossFraction,peakIndex,pointFor,project,restore,sampleSeries,sites,stormPenalty,visit} from './fieldwork.js'
 
 const zeros=()=>Array(cells.length).fill(0)
 const rampFor=n=>n===1?.22:.08
@@ -44,7 +45,7 @@ function scheduledTrace(a,layout,w,frames,peak){
   const wind=sample(obs,w,failure>=0&&i>=failure)
   const damage=wind.map((kt,id)=>{
    highest[id]=Math.max(highest[id],kt)
-   return lossFraction(highest[id],w)
+   return cropShock(highest[id],w,id)
   })
   return {wind,damage}
  })
@@ -57,9 +58,10 @@ function scheduledTrace(a,layout,w,frames,peak){
   fallFrom[id]=frames[i].from??0
   let at=start(i)
   if(automatic&&i===0){
-   at=rising(w.auto.limit/trace[0].wind[id])
+   const limit=fallSpeed(w,id)
+   at=rising(limit/trace[0].wind[id])
    if(intact){
-    const before=intact[id]>=w.auto.limit?rising(w.auto.limit/intact[id]):Infinity
+    const before=intact[id]>=limit?rising(limit/intact[id]):Infinity
     at=Math.min(before,Math.max(at,failAt))
    }
   }
@@ -139,11 +141,11 @@ export function passage(sim,p){
   }
   const speed=seq?.intact&&!failed[side]?seq.intact:sample.wind
   const current=speed.map(v=>v*envelope)
-  const loss=t<ramp?current.map(v=>lossFraction(v,sim.weather)):sample.damage.slice()
+  const loss=t<ramp?current.map((v,id)=>cropShock(v,sim.weather,id)):sample.damage.slice()
   if(seq)for(const {id,at,automatic} of seq.falls){
    if(t<at)continue
    felled[side][id]=collapse(at)
-   // Survival changes at the threshold; the visual rotation follows it.
+   // At the first loss crossing, the visual rotation follows the damage.
    loss[id]=automatic?1:Math.max(loss[id],felled[side][id])
   }
   wind.push(current)

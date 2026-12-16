@@ -64,6 +64,7 @@ export function treeDialog({sim,year,id,side,save,preview,trial=false}){
  <div class="head"><h2 id="careTitle">${caption} · ʻUlu ${cells[id].label}</h2><button type="button" id="cancelCare" aria-label="Close">×</button></div>
  <h3 class="gold">Year ${year} · ${status}</h3>
  <p>${lost?(plant?(year<plant?'Replant in year ':'Replanted in year ')+plant+'. First potential crop in year '+(plant+4+sim.settings.delay)+'.':'The tree stays out of production until replanted.'):
+ rows[sim.year-1].damage[id]===0?'This tree escaped damage in year '+sim.year+'.':
  'The tree survives the storm in year '+sim.year+'. Its assumed yield penalty ends in year '+(sim.year+regrow)+'.'} These numbers show annual outcomes after the wind passes.</p>
  ${regular?windExplanation(sim,side,id):''}
  ${save?`<label>Tree outcome<select id="careChoice">${choices(options)}</select></label>

@@ -1,4 +1,6 @@
 import {cells,parse,initial,run,evaluate,table,entry} from './model.js'
+import {sampleTree,riskDefaults} from './stormRisk.js'
+import {riskSummary} from './riskSummary.js'
 import wind from '../data/wind.json' with {type:'json'}
 import mini from '../weather/hone.json' with {type:'json'}
 import {windEvent} from '../atlas/wind/wind.js'
@@ -97,8 +99,11 @@ export function restore(raw){
  if(weather.recovery!==undefined)weatherPlan.recovery=num(weather.recovery,1,5)
  if(Object.hasOwn(weather,'auto')){
   const a=weather.auto
-  check(record(a)&&Object.keys(a).length===4&&Object.keys(autoDefaults).every(k=>Object.hasOwn(a,k)))
-  weatherPlan.auto={limit:num(a.limit,1,160),replant:num(a.replant,0,5),canopy:num(a.canopy,0,40),fail:num(a.fail,0,160)}
+  check(record(a))
+  const chance=Object.hasOwn(a,'seed'),schema=chance?riskDefaults:autoDefaults
+  check(Object.keys(a).length===Object.keys(schema).length&&Object.keys(schema).every(k=>Object.hasOwn(a,k)))
+  const rule=chance?{seed:num(a.seed,1,999999),midpoint:num(a.midpoint,20,200),replace:num(a.replace,0,100)}:{limit:num(a.limit,1,160)}
+  weatherPlan.auto={...rule,replant:num(a.replant,0,5),canopy:num(a.canopy,0,40),fail:num(a.fail,0,160)}
  }
  if(pin!==undefined){
   check(pin===null||validPin(pin))
@@ -238,6 +243,7 @@ export function frameImpact(a,l,w,frame,pasture,failed=false){
  return {band,tree,grazing,bed,hit:tree.filter(t=>t.fraction>0).length}
 }
 export const lossFraction=(kt,w)=>Math.min(1,(w.loss/100)*(kt/30)**2)
+export const cropShock=(kt,w,id)=>w.auto?.seed?sampleTree(kt,w,id).shock:lossFraction(kt,w)
 const treeBaseline=t=>t?.baseLb??t?.lb??0
 export function eventImpact(a,l,w,frames=sampleSeries(w),g=visit(a,l,animals())){
  const peaks=Array(48).fill(0),noRow=Array(48).fill(0)
@@ -253,14 +259,14 @@ export function eventImpact(a,l,w,frames=sampleSeries(w),g=visit(a,l,animals()))
     peaks[id]=kt
     worst[id]={index,from:frame.from,open:frame.kt,kt,height,edge,distance,rowPct,canopyPct,blocker,failed}
    }
-   if(w.auto&&crossing[id]===-1&&kt>=w.auto.limit)crossing[id]=index
+   if(w.auto&&crossing[id]===-1&&(w.auto.seed?sampleTree(kt,w,id).kind==='lost':kt>=w.auto.limit))crossing[id]=index
    // The strongest no-row wind can occur at a different time or bearing.
    noRow[id]=Math.max(noRow[id],frame.kt*(1-canopyPct/100))
   }
  }
  // A fresh-event preview, before any grower overrides. A full crop loss
- // alone does not imply structural failure. Only the optional limit does.
- const cost=(kt,id)=>treeBaseline(a.details[id])*(w.auto&&kt>=w.auto.limit?1:lossFraction(kt,w))
+ // alone does not imply structural failure. Reuse the same draw without rows.
+ const cost=(kt,id)=>treeBaseline(a.details[id])*(kt>=w.auto?.limit?1:cropShock(kt,w,id))
  const costs=peaks.map(cost)
  const lost=costs.reduce((a,b)=>a+b,0)
  const base=a.potential??a.base??a.lb
@@ -294,7 +300,8 @@ function resolveOutcomes(a,layout,w){
   const lost=manual?action.replant!==undefined:autoLost
   const replant=lost?(manual?action.replant:w.auto.replant):null
   const years=action?.years??w.recovery??1
-  return {lost,autoLost,manual,replant,years,crossing}
+  const sample=w.auto?.seed?sampleTree(a.storm.peaks[id],w,id):null
+  return {lost,autoLost,manual,replant,years,crossing,...sample}
  })
 }
 const carry=(elapsed,years)=>elapsed===0?1:elapsed>0&&elapsed<years?(years-elapsed)/years:0
@@ -303,7 +310,7 @@ const carry=(elapsed,years)=>elapsed===0?1:elapsed>0&&elapsed<years?(years-elaps
 // in the storm, including nonbearing trees. A new planting inherits no damage.
 // Update only fresh run() snapshots, keeping their manual setbacks intact.
 export function applyRecovery(rows,w,event,year=w.apply,years=w.recovery??1,care=[]){
- const hit=event?event.peaks.map(kt=>lossFraction(kt,w)):Array(cells.length).fill(0)
+ const hit=event?event.peaks.map((kt,id)=>cropShock(kt,w,id)):Array(cells.length).fill(0)
  let total=0,lostTotal=0
  for(const a of rows){
   const elapsed=a.year-year
@@ -378,6 +385,8 @@ export function results(d,profile=null){
  if(withCare)raw[0].push('care_recovery_overrides','care_lost_trees','care_gaps','care_replacements','care_actions')
  if(w.auto)raw[0].push('auto_limit_kt','auto_replant_delay_years','auto_canopy_pct','auto_row_fail_kt','row_failure_index',
   'auto_lost_trees','auto_lost_cells','effective_lost_trees','effective_lost_cells','effective_gaps','effective_replacements','effective_replacement_cells')
+ const risks=w.auto?.seed&&w.apply?series.map(rows=>riskSummary(rows,w,d.settings)):null
+ if(w.auto?.seed)raw[0].push('storm_run','severe_midpoint_kt','replacement_given_severe_pct','expected_trees_lost','expected_damaged_survivors','chance_any_loss_pct','lost_count_p10','lost_count_p90','expected_ten_year_lb')
  // Precise pin coordinates belong only to the user's local plan.
  const location=w.event<2?sites[w.station].id:w.event===3?'custom':
   w.event>=4?'Pinned site - archived WRF model ~6 km - no gusts':pointFor(w).lat+'N '+(-pointFor(w).lon)+'W'
@@ -404,8 +413,12 @@ export function results(d,profile=null){
    const gaps=lost.filter(c=>!a.details[c.id])
    const replanted=a.year>w.apply?lost.filter(c=>a.details[c.id]):[]
    const names=list=>list.map(c=>c.label).join(' ')
-   r.push(w.auto.limit,w.auto.replant,w.auto.canopy,w.auto.fail,impact?.storm.failureIndex??-1,
+   r.push(w.auto.limit??'',w.auto.replant,w.auto.canopy,w.auto.fail,impact?.storm.failureIndex??-1,
     auto.length,names(auto),lost.length,names(lost),gaps.length,replanted.length,names(replanted))
+   if(w.auto.seed){
+    const s=risks?.[i]
+    r.push(w.auto.seed,w.auto.midpoint,w.auto.replace,s?.lost.toFixed(4),s?.damaged.toFixed(4),s?(100*s.any).toFixed(3):'',s?.low,s?.high,s?.total.toFixed(2))
+   }
   }
  }))
  if(profile&&w.pin){
