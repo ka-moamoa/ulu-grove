@@ -5,6 +5,25 @@ import {crop} from './crops.js'
 import {cells} from './model.js'
 const V=(...a)=>new T.Vector3(...a),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),rad=Math.PI/180
 const colours=[0xeff9ca,0xffac50,0x64d6ff,0xffdd6e]
+// Clip integer elevations on the local tangent plane to the field boundary.
+// These are relative heights through the center, without an absolute datum.
+function isolines(east,south){
+ const points=[],g2=east*east+south*south
+ if(g2<1e-12)return points
+ const high=Math.floor(20*Math.abs(east)+15*Math.abs(south))
+ for(let h=-high;h<=high;h++){
+  const x=east*h/g2,z=south*h/g2
+  let start=-Infinity,end=Infinity
+  for(const [p,dir,half] of [[x,-south,20],[z,east,15]]){
+   if(Math.abs(dir)<1e-12)continue
+   const a=(-half-p)/dir,b=(half-p)/dir
+   start=Math.max(start,Math.min(a,b));end=Math.min(end,Math.max(a,b))
+  }
+  if(end>start)points.push(V(x-start*south,.14,z+start*east),V(x-end*south,.14,z+end*east))
+ }
+ return points
+}
+
 export function makeScene(canvas,select,hover){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:true})
  renderer.setPixelRatio(Math.min(1.65,devicePixelRatio||1))
@@ -20,9 +39,20 @@ export function makeScene(canvas,select,hover){
  Object.assign(sun.shadow.camera,{near:.1,far:112,left:-40,right:40,top:40,bottom:-40})
  sun.shadow.normalBias=.042;sun.shadow.bias=-.00032;sun.shadow.radius=2
  scene.add(sun,new T.HemisphereLight(0xfffef5,0xbbccbc,1.72))
- const sightline=land(scene)
+ // Elevation changes with horizontal position. All ground-referenced objects
+ // keep verticals plumb and preserve horizontal map distances in X/Z.
+ const surface=new T.Group(),level=new T.Matrix4()
+ surface.matrixAutoUpdate=false
+ scene.add(surface)
+ const sightline=land(surface)
+ const contours=new T.LineSegments(new T.BufferGeometry(),new T.LineDashedMaterial({
+  color:0xe8fffe,transparent:true,opacity:.89,dashSize:.82,gapSize:.36,depthWrite:false
+ }))
+ contours.renderOrder=5;contours.visible=false;surface.add(contours)
+ let pinned=false,east=0,south=0
+ const rise=(x,z)=>east*x+south*z
  const roots=[new T.Group(),new T.Group()],cache=new Map()
- roots.forEach(r=>scene.add(r))
+ roots.forEach(r=>surface.add(r))
  const plane=(w,d,color,opacity,h,base=new T.PlaneGeometry(w,d))=>{
   const mat=new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide})
   const node=new T.Mesh(base,mat)
@@ -31,11 +61,11 @@ export function makeScene(canvas,select,hover){
   return node
  }
  const grid=new T.Group(),marks=new T.Group()
- scene.add(grid,marks)
+ surface.add(grid,marks)
  const spot=plane(4.96,4.96,0xd5fc87,.47,.12),pointer=plane(4.91,4.91,0xffffff,.23,.11)
  spot.material.depthTest=pointer.material.depthTest=false
  spot.renderOrder=7;pointer.renderOrder=6
- spot.visible=pointer.visible=false;scene.add(spot,pointer)
+ spot.visible=pointer.visible=false;surface.add(spot,pointer)
  for(let i=0;i<=8;i++){
   let l=plane(i%8?.045:.10,30,0xfff6c7,i%8?.53:.92,.045)
   l.position.x=-20+i*5;grid.add(l)
@@ -61,15 +91,31 @@ export function makeScene(canvas,select,hover){
    g.add(ring,line,mulch,bed)
    return {g,ring,line,mulch,bed}
  }))
- const layers=landuse(scene,roots)
+ const layers=landuse(surface,roots)
  const still=matchMedia('(prefers-reduced-motion: reduce)')
  let lastTick=0,sim=false
  let width,height,az=.34,el=.69,zoom=1,tx=0,tz=0,mode='grove',plan=0,split=.5,active=-1,editing=false,dirty=true
  const ray=new T.Raycaster(),floor=new T.Plane(V(0,1,0),0)
  let activeTool,animation=0,sendLabels=()=>{}
- function update(a,b,s,field,impacts,obs){
-  sim=mode==='pasture'||mode==='storms'
-  layers.update(a,b,field,mode,impacts,obs)
+ function slope(terrain){
+  const show=terrain!=null,dx=terrain?.east??0,dz=terrain?.south??0
+  if(show!==pinned||dx!==east||dz!==south){
+   if(show!==pinned&&el===.69&&az===(pinned?0:.34))az=show?0:.34
+   pinned=show;east=dx;south=dz
+   surface.matrix.set(1,0,0,0, east,1,south,0, 0,0,1,0, 0,0,0,1)
+   surface.matrixWorldNeedsUpdate=true
+   level.copy(surface.matrix).invert()
+   floor.normal.set(-east,1,-south).normalize()
+   contours.geometry.dispose()
+   contours.geometry=new T.BufferGeometry().setFromPoints(isolines(east,south))
+   contours.computeLineDistances()
+  }
+  contours.visible=mode==='site'&&pinned&&contours.geometry.attributes.position.count>0
+ }
+ function update(a,b,s,field,impacts,obs,terrain=null){
+  slope(terrain)
+  sim=mode==='pasture'||mode==='storms'||(mode==='site'&&pinned&&!editing)
+  layers.update(a,b,field,mode,impacts,obs,pinned?level:null)
   sun.intensity=mode==='storms'?1.68:2.5
   sun.color.setHex(mode==='storms'?0xc2d9f3:0xffebc3)
   scene.fog.color.setHex(mode==='storms'?0x9ebcc2:0xc4e1db)
@@ -92,6 +138,10 @@ export function makeScene(canvas,select,hover){
     if(tree){
      let f=d.radius/4
      m.body.scale.set(f,.10+.90*f,f)
+     // The trunk is anchored to its square. The canopy retains its original
+     // shape while crop beds, ground rings and mulch follow the slope.
+     m.body.matrixAutoUpdate=!pinned
+     if(pinned){m.body.updateMatrix();m.body.matrix.premultiply(level)}
      const fruit=m.body.getObjectByName('fruit')
      if(fruit)fruit.visible=d.lb>0
      m.ring.scale.setScalar(d.radius);m.line.scale.setScalar(d.radius)
@@ -116,11 +166,14 @@ export function makeScene(canvas,select,hover){
   const shiftX=framed?(left-right)/(2*width):width>850?.047:0
   const shiftY=phone&&framed?(sim?-.164:-.143):height<590?0:phone?-.018:-.028
   scene.fog.near=Math.max(20,dist-12);scene.fog.far=dist+139
-  if(sightline(az,el))dirty=true
+  const towardCamera=rise(Math.sin(az),Math.cos(az))
+  const elevation=pinned?Math.max(el,.27+Math.atan(towardCamera)):el
+  if(sightline(az,elevation,pinned))dirty=true
   camera.aspect=ar
   camera.setViewOffset(width,height,-shiftX*width,-shiftY*height,width,height)
-  camera.position.set(tx+Math.sin(az)*dist*Math.cos(el),1.6+dist*Math.sin(el),tz+Math.cos(az)*dist*Math.cos(el))
-  camera.lookAt(tx,1.6,tz)
+  const targetY=1.6+rise(tx,tz)
+  camera.position.set(tx+Math.sin(az)*dist*Math.cos(elevation),targetY+dist*Math.sin(elevation),tz+Math.cos(az)*dist*Math.cos(elevation))
+  camera.lookAt(tx,targetY,tz)
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
  function draw(){
@@ -148,7 +201,7 @@ export function makeScene(canvas,select,hover){
   renderer.setSize(width,height,false);request()
  }
  function project(i,y=0){
-  const p=typeof i==='number'?cells[i]:i,q=V(p.x,y,p.z).project(camera)
+  const p=typeof i==='number'?cells[i]:i,q=V(p.x,y+rise(p.x,p.z),p.z).project(camera)
   return [(q.x+1)*width*.5,(1-q.y)*height*.5]
  }
  function pick(e){
@@ -210,7 +263,7 @@ export function makeScene(canvas,select,hover){
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.0014),.72,3.5);request()},{passive:false})
  function control(cmd){
   if(cmd==='plus'||cmd==='minus')zoom=clamp(zoom*(cmd==='plus'?1.21:1/1.21),.72,3.5)
-  if(cmd==='home'){az=.34;el=.69;zoom=1;tx=tz=0}
+  if(cmd==='home'){az=pinned?0:.34;el=.69;zoom=1;tx=tz=0}
   if(cmd==='above'){el=89.8*rad;az=0;zoom=1;tx=tz=0}
   if(cmd==='turn')az+=Math.PI/4
   if(cmd==='low'){el=.32;az=.19;zoom=1.27;tx=tz=0}

@@ -2,7 +2,16 @@
 
 [Open the 3D field planner](https://ka-moamoa.github.io/ulu-grove/)
 
-How much room will a grower have for kalo, ʻuala and a grazing visit as an ʻulu orchard matures? Which windbreaks could shelter the pasture and reach the tree crowns? Try two layouts on the same fictional 40 × 30 m plot near Hilo. This independent development preview is a discussion aid. It has no real farm records, boundaries, sensor feeds or site-specific yield estimates.
+Compare two planting layouts over ten years. See how much space remains for kalo, ʻuala and livestock as ʻulu crowns expand. Start with a fictional 40 × 30 m block near Hilo or place the block on Hawaiʻi Island. This independent research preview uses public map layers and illustrative crop scenarios.
+
+## Drop a pin on Hawaiʻi Island
+
+1. [Open the island map](https://ka-moamoa.github.io/ulu-grove/#map). Tap land, choose a town or enter decimal coordinates such as `19.69, -155.13`. Try Hilo and Kailua-Kona in **Go to town**. Compare rainfall in the driest month and the directions of the strongest winds.
+2. Switch between **Terrain**, **Rainfall**, **Soil** and **Wind**. **Sources** explains the resolution and uncertainty at the pin. Choose **Use this site** to tilt the 3D block, see planting guidance and enable local wind replays. Both layouts share the site.
+3. Choose **Preview rows for B** to inspect an alternative with ʻulu rows near the contour, ʻuala beds and windbreaks facing the leading strong-wind sector. Confirm **Replace layout B** only if you want to keep the trial. A stays intact. You can also test the suggested windbreak edges on the current layout.
+4. Choose **Replay storms** and compare the hourly wind model at the pin during Iselle or Hone with airport observations. Check whether the proposed row still offers shelter as the wind turns.
+
+The terrain display approximates a slope. Verify contour, soil depth, drainage and exposure on foot. The layers guide field checks and leave the harvest benchmark unchanged. See the [atlas guide](atlas/README.md) for methods, limitations and credits. **UH Rainfall Atlas of Hawaiʻi data are provided for noncommercial use with attribution** under the [Atlas terms](https://rainfall.geography.hawaii.edu/how-to-cite).
 
 ## A two-minute field exercise
 
@@ -60,16 +69,19 @@ Loss stays a preview until you apply it to one year in both layouts. It acts on 
 
 **Time.** The [Co-op calendar](https://ulu.coop/co-crop-management-calendar) supplies the harvest windows for one planting of kalo or ʻuala and the January–July delivery target. Confirm timing and purchase with the Co-op. Beds are space reservations, with no assumed succession or repeated harvest. In particular, check [ʻuala rotation guidance](https://ulu.coop/uala-production-guide) before planning another planting.
 
-**Site.** Each square can have one field-check mark for exposure, wetness or dryness. These and variety labels are planning notes. They do not change production. The opening marks are fictional. The [O.K. Farms example](https://ulu.coop/ok-farms-1-year-anniversary-blog) inspired the alley exercise. The scene does not reproduce that property.
+**Field notes.** Mark individual squares for exposure, wetness or dryness. These marks and variety labels are planning notes, independent of the island layers. The opening marks are fictional. The [O.K. Farms example](https://ulu.coop/ok-farms-1-year-anniversary-blog) inspired the alley exercise. The scene does not reproduce that property.
 
-**Privacy.** All geometry and calculations run in the browser without an API. The app does not send layouts to a server. Opening reference links leaves the page. Avoid sharing sensitive farm details in online forms or exported files.
+**Privacy.** The browser downloads the same island layers for every location. Pin and layout calculations run locally. Your saved JSON plan includes the pin coordinates. For pinned fields the CSV includes elevation, slope, soil unit, water storage, rainfall, uncertainty and wind summaries without exact coordinates. Review files and screenshots before sharing, since soil units and regional weather references can still suggest a location.
 
 ## Build and check
 
-Use Node.js 22 and npm. Run `npm ci`, `npm test`, then `npm run build`. The output is one portable HTML file at `docs/index.html`. Open it in a WebGL 2 browser or serve the docs directory as static files. GitHub Pages publishes the docs folder from main. Rebuild and commit the HTML with any source changes.
+Use Node.js 22 and npm. Run `npm ci`, `npm test`, then `npm run build`. Serve `docs/` as static files in a browser with WebGL 2 and gzip DecompressionStream support. The web build loads `docs/atlas.js` on demand. GitHub Pages publishes `docs/` from main. Rebuild and commit both `docs/index.html` and `docs/atlas.js` after source or data changes.
+
+For a single file to open in the field without a network connection, run `npm run build -- --offline path.html`. This embeds the planner and island layers together. External source links still require internet access.
 
 For browser checks, use `npx playwright install chromium` then `npm run test:browser`. The optional CHROME variable points to an existing Chromium executable. Set DEMO_URL to exercise an already deployed copy. Browser checks run in temporary profiles and write captures to checks/.
 
+- `src/atlasMap.js`, `src/siteData.js` and `src/placeUI.js` draw the island map, interpret the pin and preview rows. [Atlas sources](atlas/README.md) document the data.
 - `src/model.js` has the field layout, production, calendar, geometry and import checks.
 - `src/fieldwork.js` calculates grazing, shelter, weather scenarios and extended CSV output. `src/fieldUI.js` contains the controls and research notes.
 - `src/landuse.js` and `src/stock.js` draw fences, livestock, windbreaks and wind exposure.

@@ -1,5 +1,5 @@
 import {run} from './model.js'
-import {card,compass,singleEdges,eventNames,frameImpact,hst,lengths,peakIndex,pointFor,sampleSeries,sites,eventImpact} from './fieldwork.js'
+import {card,compass,singleEdges,eventName,eventOptions,frameImpact,hst,lengths,peakIndex,pointFor,sampleSeries,sites,eventImpact} from './fieldwork.js'
 import outline from '../data/island.json' with {type:'json'}
 import mini from '../weather/hone.json' with {type:'json'}
 
@@ -15,28 +15,30 @@ const dim=(text)=>`<div class="mini">${text}</div>`
 const cellName=p=>p.lat+'° N · '+(-p.lon)+'° W'
 const fixedPlaces=['Hilo','Kona','Bradshaw']
 export function region(w){
+ if(w.event>=4)return 'Pinned site · Archived ~6 km model · No gusts'
  if(w.event===3)return 'Custom wind'
  if(w.event===2)return cellName(pointFor(w))
  return sites[w.station].name
 }
 export function locationMap(w){
- const wn=w.event===2,site=sites[w.station]
+ const wn=w.event===2,site=sites[w.station],pinned=w.event>=4
  const px=lon=>113+109*(lon+155.48),py=lat=>8+115*(20.29-lat)
  const path=outline.map(([lon,lat])=>px(lon).toFixed(1)+','+py(lat).toFixed(1)).join(' ')
- const points=wn?mini.points:sites
- return `<div class="isle"><svg class="chart" viewBox="0 0 226 175" role="img" aria-label="Hawaiʻi Island, north up. ${wn?'Regional model grid':'Wind stations'}">
+ const points=pinned?[w.pin]:wn?mini.points:sites
+ return `<div class="isle"><svg class="chart" viewBox="0 0 226 175" role="img" aria-label="Hawaiʻi Island, north up. ${pinned?'Pinned site for the WRF model':wn?'Regional model grid':'Wind stations'}">
  <polygon points="${path}" stroke="#85baa0" stroke-width="1.35" fill="#315947" stroke-linejoin="round"/>
  <path d="M207 25V9m-4 7 4-7 4 7" stroke="#b9ded1" fill="none"/><text x="207" y="38" fill="#c7e1da" font-size="10" text-anchor="middle">N</text>
  ${points.map((p,i)=>{
  const x=px(p.lon),y=py(p.lat),on=wn?p===pointFor(w):i===w.station
+ if(pinned)return `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)})"><circle r="11" fill="#d2ff85" fill-opacity=".2"/><circle r="5" fill="#d2ff85" stroke="#122921" stroke-width="2"/><text x="${x>113?-12:12}" y="4" text-anchor="${x>113?'end':'start'}" fill="#d2ff85" font-weight="800" stroke="#122921" stroke-width="2.3" paint-order="stroke" font-size="12">Your pin</text></g>`
  const label=wn?['NE','NW','SE','SW'][i]:fixedPlaces[i],c=on?'#d2ff85':'#edfdf1'
  return `<g data-place="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="13" fill="${c}" fill-opacity="${on?.24:0}"/><circle cx="${x}" cy="${y}" r="${on?5.4:3.8}" stroke="#142e24" stroke-width="2" fill="${c}"/><text x="${x+(wn?0:[12,-12,-4][i])}" y="${y+(wn?-12:[-13,-13,19][i])}" text-anchor="middle" fill="${c}" font-weight="800" stroke="#122921" stroke-width="2.3" paint-order="stroke" font-size="12">${label}</text></g>`
- }).join('')}</svg></div><small>${wn?'1° grid · Some points offshore':site.id+' · '+f(site.m)+' m elevation'}</small>`
+ }).join('')}</svg></div><small>${pinned?'Nearest ~6 km WRF grid cell':wn?'1° grid · Some points offshore':site.id+' · '+f(site.m)+' m elevation'}</small>`
 }
 export function frameLabel(w,obs,frames,index){
  const skip=index>0&&w.event<2?(obs.utc-frames[index-1].utc)/60000:0
- return `<div class="heads"><strong>${card(obs.from)} · ${f(obs.from)}°</strong><b>${f(obs.kt,1)} kt</b></div>
- <div class="stat"><span>${hst(obs.utc)}</span><b>${w.event===2?f(obs.mm,1)+' mm / 6 h':w.event===3?'':obs.gust?'Gust '+obs.gust+' kt':'Gust unknown'}</b></div>
+ return `<div class="heads"><strong>${obs.from==null?'Calm':card(obs.from)+' · '+f(obs.from)+'°'}</strong><b>${f(obs.kt,1)} kt</b></div>
+ <div class="stat"><span>${hst(obs.utc)}</span><b>${w.event>=4?'No gusts':w.event===2?f(obs.mm,1)+' mm / 6 h':w.event===3?'':obs.gust?'Gust '+obs.gust+' kt':'Gust unknown'}</b></div>
  ${skip>60?`<small class="gold">Gap of ${f(skip/60,1)} h since last report</small>`:''}`
 }
 function scrub(frames,index,ticking,ic){
@@ -71,9 +73,9 @@ export function fieldPanels(state,data,mode,plan,year,index,ticking,ic,switcher)
   )+bottom
   return {left,right}
  }
- const frames=sampleSeries(w),obs=frames[index],wn=w.event===2,custom=w.event===3
+ const frames=sampleSeries(w),obs=frames[index],wn=w.event===2,custom=w.event===3,pinned=w.event>=4
  const effects=data.map((r,i)=>frameImpact(r[year-1],layouts[i],w,obs,r[year-1].grazing)),e=effects[plan]
- const focus=custom?numeric('Wind from °','bearing',w.bearing,0,360)+numeric('Speed (kt)','speed',w.speed,0,120):wn?
+ const focus=pinned?'<small>Pinned site · UH / PacIOOS · ~6 km grid</small>':custom?numeric('Wind from °','bearing',w.bearing,0,360)+numeric('Speed (kt)','speed',w.speed,0,120):wn?
  choice('Grid point','grid',['Nearest to '+sites[w.station].name,...mini.points.map(cellName)],w.grid)+choice('Simulation','member',['Run 1','Run 2','Run 3','Run 4'],w.member):
  choice('Station','station',fixedPlaces,w.station)
  const left=`<h2>Hawaiʻi Island</h2>${custom?dim('Use a local wind measurement to test a different exposure.'):locationMap(w)}
@@ -88,8 +90,8 @@ export function fieldPanels(state,data,mode,plan,year,index,ticking,ic,switcher)
  const most=Math.max(...areas),winners=compass.filter((n,i)=>areas[i]===most)
  const hint=most?`<div class="edgehint">Most ground in lee at peak · <b>${winners.join(' or ')} alone, ${f(most)} m²</b></div>`:''
  const right=top+side+group(
-  choice('Event','event',eventNames,w.event)+focus+'<div id="windreading">'+frameLabel(w,obs,frames,index)+'</div>'+scrub(frames,index,ticking,ic)+
-  `<small id="windnote">${wn?'Retrospective 1° simulation · No gusts':custom?'User-entered wind · Hypothetical':'Report '+(index+1)+' of '+frames.length+' · Irregular station observations'}</small>`
+  choice('Event','event',eventOptions(w),w.event)+focus+'<div id="windreading">'+frameLabel(w,obs,frames,index)+'</div>'+scrub(frames,index,ticking,ic)+
+  `<small id="windnote">${pinned?'Hour '+(index+1)+' of '+frames.length+' · Archived WRF model':wn?'Retrospective 1° simulation · No gusts':custom?'User-entered wind · Hypothetical':'Report '+(index+1)+' of '+frames.length+' · Irregular station observations'}</small>`
  )+group(
   row(compass.map((n,i)=>act('edge'+i,n,l.edges[i],`aria-pressed="${!!l.edges[i]}"`)).join(''))+
   numeric('Row height (m)','height',l.height,1,10)+
@@ -118,7 +120,7 @@ export function impactDialog(state,data,year,title){
   }).join('')}</tr>`
  }).join('')}</table>
  <p class="mini">Regional 36-hour rainfall totals and six sampled 10 m winds per run. The spread illustrates sensitivity. Four runs cannot establish probabilities.</p>`:''
- return title('Storm loss sensitivity')+`<p>${eventNames[w.event]} · ${region(w)} · Year ${year}. ${active}</p>`+
+ return title('Storm loss sensitivity')+`<p>${eventName(w)} · ${region(w)} · Year ${year}. ${active}</p>`+
  numeric('Assumed harvest loss at 30 kt (%)','loss',w.loss,0,100)+numeric('Maximum shelter reduction (%)','reduction',w.reduction,0,75)+
  `<p class="mini">These are editable hypotheses. For each tree, the highest modeled wind in the full sequence sets a single loss proportional to wind speed squared, capped at 100%. Reported gusts are displayed separately. A zero reduction tests a failed windbreak.</p>
  <table><tr><th>Year ${year} in lb</th><th>Layout A</th><th>Layout B</th></tr>${labels('Before event',a=>a.base)}${labels('Loss without barriers',a=>a.storm.bare)}${labels('Loss with layout',a=>a.storm.lost)}${labels('Remaining harvest',a=>a.storm.remaining)}</table>${peakTable(state,data,year)}${ensemble}
@@ -151,7 +153,7 @@ export function compareText(state,data,year){
  ${line('Usable supply (kg DM)',a=>a.grazing.supply===null?'Unknown':f(a.grazing.supply,2))}
  ${line('Loss test without row (lb)',a=>f(a.storm.bare,1))}
  ${line('Loss test with layout (lb)',a=>f(a.storm.lost,1))}</table>
- <p class="mini">${h.size} ${h.species} for ${h.days} day(s). ${eventNames[w.event]} · ${region(w)}${w.event===2?' · Run '+(w.member+1):''}. ${w.apply?'Storm loss applied in year '+w.apply+'.':'Storm losses are previews, excluded from harvest totals.'} Loss assumes ${w.loss}% at 30 kt with up to ${w.reduction}% wind reduction. The CSV includes all ten years.</p>${peakTable(state,data,year)}`
+ <p class="mini">${h.size} ${h.species} for ${h.days} day(s). ${eventName(w)} · ${region(w)}${w.event===2?' · Run '+(w.member+1):''}. ${w.apply?'Storm loss applied in year '+w.apply+'.':'Storm losses are previews, excluded from harvest totals.'} Loss assumes ${w.loss}% at 30 kt with up to ${w.reduction}% wind reduction. The CSV includes all ten years.</p>${peakTable(state,data,year)}`
 }
 export function research(title){
  return title('How the field model works')+`<h3>Sheep, cattle and young trees</h3>
@@ -162,6 +164,7 @@ export function research(title){
  <p>Wind comes from the stated bearing, clockwise from true north. On the overhead map north is up. A line reaches a square only if its upwind ray crosses the chosen field edge. The ${link('https://www.fs.usda.gov/nac/assets/documents/agroforestrynotes/an25w01.pdf#page=4','USDA guidance')} identifies strongest shelter at 2–5 row heights and practical reach to 10. The model weakens shelter for oblique winds, short rows and tall crowns. ${link('https://training.oahurcd.org/wp-content/uploads/2024/02/Multi-Purpose_Windbreaks_for_Hawaii__Wilkinson_Elevitch.pdf#page=7','Pacific windbreak guidance')} explains why height matters.</p>
  <p>The colors show possible reach at cell centers. The single-edge comparison counts 25 m² per square reached at peak speed. It compares each row alone at the chosen height. Winds can turn during the storm. The loss test uses the highest modeled wind per tree, a hypothetical reduction and a user-defined loss at 30 knots. Exact weights, crown heights and responses are illustrative. There is no modeling of terrain acceleration, row failure, rain runoff or recovery.</p>
  <h3>Measured and simulated weather</h3>
+ <p>For a pinned site, the ${link('https://www.pacioos.hawaii.edu/metadata/wrf_hi.html','UH Mānoa / PacIOOS WRF model')} from Yi-Leng Chen provides archived forecasts of wind 10 m above the surface. Each Iselle or Hone replay follows 24 hourly forecasts on the same UTC dates as the airport reports. The marker shows your pin. Winds come from the nearest grid center, roughly 6 km spacing, which can be offshore. The model cannot resolve individual trees, field barriers or gusts. Compare with local readings before siting a row.</p>
  <p>${link('https://mesonet.agron.iastate.edu/request/download.phtml','Iowa Environmental Mesonet')} provides 327 directional reports for the UTC days of Aug 8, 2014 and Aug 25, 2024. Wind speed and gusts are separate. Replay steps through reports with no interpolation. Bradshaw has a 12-hour gap in Hone. The airport is a regional reference. Local exposure can differ. NOAA reports cover ${link('https://www.nhc.noaa.gov/data/tcr/EP092014_Iselle.pdf','Iselle')} and ${link('https://www.nhc.noaa.gov/data/tcr/CP012024_Hone.pdf','Hone')}.</p>
  <p>Hone’s four retrospective runs use ${link('https://huggingface.co/weathernext-community/weathernext2-mini','WeatherNext 2 Mini')}, a community conversion of Google DeepMind’s WeatherNext Cyclones Mini, with modified Copernicus Climate Change Service ERA5 information 2024. ${link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')}. Initialized Aug 24, 2024 at 08:00 HST. A 1° cell spans about 100 km and cannot resolve this farm. Use this historical experiment for planning exercises only.</p>
  <p>${link('https://github.com/ka-moamoa/ulu-grove/tree/main/weather','Run details and attribution')} · ${link('https://github.com/ka-moamoa/ulu-grove/tree/main/data','Observations and station gaps')} · ${link('https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/','Natural Earth coastline')}</p>

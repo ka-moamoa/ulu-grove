@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="grove-data" content="atlas.js?v=ATLAS_HASH">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>ʻUlu Grove · 10-year field planner</title>
@@ -19,7 +20,7 @@
 <header>
  <div class="brand pane">
  <svg class="logo" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M19.5 36C7 35 5 29 4 24l9 2C5 23 3 16 3 12l11 6C10 12 10 7 11 4l7 9L21 1l3 12 7-9c.5 6-1 10-4 14l10-6c0 6-2 10-10 14l9-2c-2 8-7 11-13 12z" fill="currentColor"/><path d="M20 11v25m-9-16 9 7 9-7m-9 12-9-3m9 3 9-3" stroke="#17332b" stroke-width="1.7" stroke-linecap="round"/></svg>
- <strong>ʻUlu Grove</strong><span class="bar"></span><button data-action="guide" title="About this demo plot"><i data-icon="pin"></i>Hawaiʻi Island</button>
+ <strong>ʻUlu Grove</strong><span class="bar"></span><button data-action="mapsite" title="Choose a location on Hawaiʻi Island" aria-label="Choose a location on Hawaiʻi Island"><i data-icon="pin"></i><span>Hawaiʻi Island</span></button>
  </div>
  <nav class="pane" aria-label="Map view">
  <button data-mode="grove"><i data-icon="trees"></i>Grove</button>
@@ -55,7 +56,7 @@
  <button class="pane" data-action="report"><i data-icon="report"></i><span>10-year report</span></button>
 </div>
 <div id="signal" hidden role="status"></div>
-<div id="notice">Illustrative scenario · 40 × 30 m</div>
+<button id="notice" data-action="mapsite" title="Open Hawaiʻi Island map"></button>
 <footer class="pane">
  <div id="clock">
  <button data-action="start" aria-label="Return to year one" title="Return to year one"><i data-icon="reset"></i></button>
@@ -68,9 +69,12 @@
  </div>
  <div id="keys"></div>
 </footer>
+<dialog id="atlas" aria-label="Hawaiʻi Island site map"></dialog>
+<dialog id="sources" aria-label="Map sources"></dialog>
 <dialog id="modal"><div id="dialogbody"></div></dialog>
 <input type="file" hidden id="open" accept="application/json,.json">
 <div id="loading"><b>ʻUlu Grove</b><span>Preparing the field…</span></div>
 </main>
+<!--offline-->
 <script>/*app*/</script>
 </body></html>

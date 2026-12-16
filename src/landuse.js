@@ -17,8 +17,9 @@ function batch(parent,geo,mat,n){
  node.receiveShadow=node.castShadow
  if(mat===overlay)node.renderOrder=2
  parent.add(node)
- function add(x,y,z,w,h,d,color,turn=0){
+ function add(x,y,z,w,h,d,color,turn=0,level=null){
   o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,turn,0);o.updateMatrix()
+  if(level)o.matrix.premultiply(level).setPosition(x,y,z)
   node.setMatrixAt(node.count,o.matrix);node.setColorAt(node.count++,new T.Color(color))
  }
  function rod(a,b,r,color){
@@ -33,6 +34,9 @@ function batch(parent,geo,mat,n){
  }}
 }
 export function landuse(scene,roots){
+ // Posts, animal legs, wire segments, ground pads and wind tracers share
+ // the surface transform. Keep the water surface and crown rings level.
+ let level=null
  const cache=new Map(),rnd=random(24)
  const models=roots.map(root=>{
   const layer=new T.Group();root.add(layer)
@@ -60,6 +64,10 @@ export function landuse(scene,roots){
    const key=kind+seed
    if(!cache.has(key))cache.set(key,stock(kind,seed))
    const animal=cache.get(key).clone();animal.position.set(x,.02,z);animal.rotation.y=angle
+   if(kind==='water'&&level){
+    animal.matrixAutoUpdate=false;animal.updateMatrix()
+    animal.matrix.premultiply(level).setPosition(x,.02,z)
+   }
    herd.add(animal)
   }
   function windbreak(side,H){
@@ -80,7 +88,7 @@ export function landuse(scene,roots){
   return {layer,update(a,l,h,mode,impact){
    const isWind=mode==='storms',isGrazing=mode==='pasture'
    const g=a.grazing
-   layer.visible=isGrazing||isWind||mode==='split'&&l.edges.some(Boolean)
+   layer.visible=isGrazing||isWind||(mode==='split'||level&&['site','grove'].includes(mode))&&l.edges.some(Boolean)
    if(!layer.visible)return
    const groups=[plants,posts,lines,pads,rims]
    groups.forEach(b=>b.clear());herd.clear()
@@ -94,7 +102,7 @@ export function landuse(scene,roots){
     })
     for(const t of tree){
      const c=cells[t.id],r=a.details[t.id].radius
-     rims.add(c.x,t.height+.27,c.z,Math.min(1.22,r),1,Math.min(1.22,r),t.fraction>0?0x71ffed:0xffb261)
+     rims.add(c.x,t.height+.27,c.z,Math.min(1.22,r),1,Math.min(1.22,r),t.fraction>0?0x71ffed:0xffb261,0,level)
     }
    }
    if(isGrazing){
@@ -135,7 +143,8 @@ export function landuse(scene,roots){
  arrows.frustumCulled=false;arrows.renderOrder=5;arrows.visible=false;scene.add(arrows)
  let frame
  return {
-  update(a,b,field,mode,impacts,obs){
+  update(a,b,field,mode,impacts,obs,inverse=null){
+   level=inverse
    models.forEach((m,i)=>m.update(i?b:a,field.layouts[i],field.herd,mode,impacts?.[i]))
    frame=obs;arrows.visible=mode==='storms'&&obs?.kt>0
   },

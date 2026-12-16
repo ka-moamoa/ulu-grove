@@ -174,8 +174,22 @@ export function land(scene){
  sea.rotation.x=-Math.PI/2;sea.position.y=-5.2;scene.add(sea)
  const far=new T.Mesh(new T.PlaneGeometry(650,350),new T.MeshLambertMaterial({color:0x5e883f}))
  far.rotation.x=-Math.PI/2;far.position.set(0,-.25,143);scene.add(far)
+ // The demo bay is a decorative landmark. Pinned scenes instead continue
+ // the hillside beyond the field with a muted, inland horizon.
+ const uplandGeometry=new T.PlaneGeometry(760,760,128,128).rotateX(-Math.PI/2)
+ const points=uplandGeometry.attributes.position
+ for(let i=0;i<points.count;i++){
+  const x=points.getX(i),z=points.getZ(i),d=Math.max(Math.abs(x),Math.abs(z))
+  const scale=clamp((d-46)/54)
+  const ridge=8+4*Math.cos(.059*x+.04*z)+3*Math.sin(.07*z)+2*Math.cos(.09*x-.04*z)
+  points.setY(i,-.31+scale*ridge)
+ }
+ uplandGeometry.computeVertexNormals()
+ const hills=new T.Mesh(uplandGeometry,new T.MeshLambertMaterial({color:0x537b45}))
+ hills.visible=false;scene.add(hills)
  // Preserve a clear view over the plot at low elevations.
- return (angle,el)=>{
+ return (angle,el,pinned)=>{
+  hills.visible=pinned;sea.visible=far.visible=!pinned
   const facing=[Math.sin(angle),-Math.sin(angle),Math.cos(angle),-Math.cos(angle)]
   let changed=false
   foliage.forEach((m,i)=>{

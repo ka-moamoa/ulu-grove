@@ -1,12 +1,33 @@
 import {cells,parse,initial,run,table} from './model.js'
 import wind from '../data/wind.json' with {type:'json'}
 import mini from '../weather/hone.json' with {type:'json'}
+import {windEvent} from '../atlas/wind/wind.js'
 export const sites=[
  {id:'PHTO',name:'Hilo',lat:19.7203,lon:-155.0485,m:11},
  {id:'PHKO',name:'Kona',lat:19.7388,lon:-156.0456,m:13},
  {id:'PHSF',name:'Bradshaw',lat:19.76,lon:-155.5538,m:1887}
 ]
-export const eventNames=['Iselle · 2014','Hone · 2024',...(mini.points.length?['Hone · WeatherNext 2 Mini']:[]),'Custom wind']
+// Keep the original four IDs stable for saved plans. Pinned forecasts are optional.
+export const eventNames=['Iselle · 2014','Hone · 2024','Hone · WeatherNext 2 Mini','Custom wind']
+const pinNames=['Iselle · Pin WRF 2014','Hone · Pin WRF 2024']
+export const eventName=w=>eventNames[w.event]??pinNames[w.event-4]
+function validPin(p){
+ return p!==null && typeof p==='object' && !Array.isArray(p) &&
+  Number.isFinite(p.lat)&&p.lat>=18.87&&p.lat<=20.30&&
+  Number.isFinite(p.lon)&&p.lon>=-156.10&&p.lon<=-154.78
+}
+function atPin(pin,event){
+ if(!validPin(pin))return null
+ const frames=windEvent(pin.lat,pin.lon,event-4)
+ return frames?.length===24?frames:null
+}
+export function eventOptions(w){
+ const labels=eventNames.slice()
+ if(w.pin)pinNames.forEach((label,i)=>{
+  if(atPin(w.pin,i+4))labels[i+4]=label
+ })
+ return labels
+}
 export const compass=['North','East','South','West']
 export const lengths=[40,30,40,30]
 export const labels=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
@@ -40,8 +61,14 @@ export function restore(raw){
  })
  const {species,size,kg,days,milk,forage}=herd
  check(['sheep','cattle'].includes(species))
- const {event,station,member,bearing,speed,reduction,loss,apply}=weather
- return {...d,field:{layouts:plans,herd:{species,size:num(size,1,100),kg:num(kg,1,1500),days:num(days,1,30),milk:bool(milk),forage:forage===null?null:num(forage,0,20000)},weather:{grid:num(weather.grid??0,0,4),event:num(event,0,eventNames.length-1),station:num(station,0,2),member:num(member,0,3),bearing:num(bearing,0,360),speed:num(speed,0,120),reduction:num(reduction,0,75),loss:num(loss,0,100),apply:num(apply,0,10)}}}
+ const {event,station,member,bearing,speed,reduction,loss,apply,pin}=weather
+ const weatherPlan={grid:num(weather.grid??0,0,4),event:num(event,0,5),station:num(station,0,2),member:num(member,0,3),bearing:num(bearing,0,360),speed:num(speed,0,120),reduction:num(reduction,0,75),loss:num(loss,0,100),apply:num(apply,0,10)}
+ if(pin!==undefined){
+  check(pin===null||validPin(pin))
+  weatherPlan.pin=pin===null?null:{lat:pin.lat,lon:pin.lon}
+ }
+ if(event>=4)check(atPin(weatherPlan.pin,event))
+ return {...d,field:{layouts:plans,herd:{species,size:num(size,1,100),kg:num(kg,1,1500),days:num(days,1,30),milk:bool(milk),forage:forage===null?null:num(forage,0,20000)},weather:weatherPlan}}
 }
 // UH CTAHR, PRM-4, table 1. Dry matter fraction of live weight per day.
 export const intake=h=>h.species==='sheep'?(h.milk?.04:.017):(h.milk?.026:.020)
@@ -98,7 +125,12 @@ export function sampleSeries(w){
   const midnight=Date.parse(w.event?'2024-08-25T00:00Z':'2014-08-08T00:00Z')
   return wind[ev][sites[w.station].id].map(([min,from,kt,gust])=>({utc:midnight+min*60000,from,kt,gust}))
  }
- if(w.event===eventNames.length-1)return [{utc:null,from:w.bearing,kt:w.speed,gust:null}]
+ if(w.event===3)return [{utc:null,from:w.bearing,kt:w.speed,gust:null}]
+ if(w.event>=4){
+  const frames=atPin(w.pin,w.event)
+  if(!frames)throw Error('Select a mapped pin for this wind replay.')
+  return frames
+ }
  return pointFor(w).members[w.member].map(([lead,u,v,mm])=>({
   utc:Date.parse(mini.init)+lead*3600000,from:(Math.atan2(-u,-v)*180/Math.PI+360)%360,kt:Math.hypot(u,v)*3600/1852,mm,gust:null}))
 }
@@ -171,16 +203,24 @@ export function project(d){
   })
  })
 }
-export function results(d){
+export function results(d,profile=null){
  const series=project(d),{herd:h,weather:w,layouts}=d.field
  const raw=table(d).split('\r\n').map(v=>v.split(','))
  raw[0].push('paddock_m2','under_crowns_m2','fence_m','guards','deferred_trees','excluded_beds','species','head','liveweight_kg','lactating','visit_days','kg_dm_needed','kg_dm_per_ha_available','kg_dm_available','event','location','member','windbreak_sides','windbreak_length_m','height_m','assumed_max_reduction_pct','assumed_loss_at_30kt_pct','applied_year','before_storm_lb','unsheltered_scenario_loss_lb','with_barrier_scenario_loss_lb','after_storm_if_applied_lb','wind_peak_kt','peak_from_deg','peak_paddock_lee_m2','peak_beds_lee_m2','peak_tree_tops_in_lee')
  const samples=sampleSeries(w),peak=samples[peakIndex(samples)]
+ // Precise pin coordinates belong only to the user's local plan.
+ const location=w.event<2?sites[w.station].id:w.event===3?'custom':
+  w.event>=4?'Pinned site - archived WRF model ~6 km - no gusts':pointFor(w).lat+'N '+(-pointFor(w).lon)+'W'
  series.forEach((yr,i)=>yr.forEach((a,j)=>{
   const r=raw[1+i*10+j],g=a.grazing,t=a.storm,l=layouts[i],at=frameImpact(a,l,w,peak,g)
   r[3]=a.lb.toFixed(2);r[4]=a.total.toFixed(2)
-  r.push(g.area,g.under,g.length,g.guards,g.deferred,g.beds,h.species,h.size,h.kg,h.milk,h.days,g.demand.toFixed(2),h.forage??'',g.supply?.toFixed(2)??'',eventNames[w.event],w.event<2?sites[w.station].id:w.event===eventNames.length-1?'custom':pointFor(w).lat+'N '+(-pointFor(w).lon)+'W',w.event===2&&mini.points.length?w.member+1:'',l.edges.map((v,k)=>v?compass[k]:'').filter(Boolean).join('+')||'None',l.edges.reduce((s,n,i)=>s+n*lengths[i],0),l.height,w.reduction,w.loss,w.apply||'',a.base.toFixed(2),t.bare.toFixed(2),t.lost.toFixed(2),t.remaining.toFixed(2),peak.kt.toFixed(2),peak.from.toFixed(2),at.grazing,at.bed,at.hit)
+  r.push(g.area,g.under,g.length,g.guards,g.deferred,g.beds,h.species,h.size,h.kg,h.milk,h.days,g.demand.toFixed(2),h.forage??'',g.supply?.toFixed(2)??'',eventName(w),location,w.event===2?w.member+1:'',l.edges.map((v,k)=>v?compass[k]:'').filter(Boolean).join('+')||'None',l.edges.reduce((s,n,i)=>s+n*lengths[i],0),l.height,w.reduction,w.loss,w.apply||'',a.base.toFixed(2),t.bare.toFixed(2),t.lost.toFixed(2),t.remaining.toFixed(2),peak.kt.toFixed(2),peak.from?.toFixed(2)??'',at.grazing,at.bed,at.hit)
  }))
+ if(profile&&w.pin){
+  const {s,r,t,w:local}=profile
+  raw[0].push('usgs_elevation_m','usgs_grade_pct','usgs_downhill_deg','ssurgo_survey','ssurgo_unit','ssurgo_drainage','ssurgo_available_water_0_100cm_mm','UH_Rainfall_Atlas_of_Hawaii_1978_2007_mm_yr','UH_annual_standard_error_mm','UH_driest_month_1_12','UH_driest_mm','pacioos_wrf_2023_25_mean_ms','wrf_p90_ms','wrf_strong_modal_from_deg','wrf_strong_sector_pct')
+  for(const row of raw.slice(1))row.push(t.z,t.grade?.toFixed(2),t.aspect?.toFixed(1),s?.survey,s?.code,s?.drainage,s?.waterMm,r?.annual,r?.error,r?.dryMonth,r?.driest,local?.speed,local?.p90,local?.strongFrom,local?.strongShare)
+ }
  return raw.map(r=>r.join(',')).join('\r\n')
 }
 

@@ -356,3 +356,153 @@ button.mapopen{display:none}
  #fieldkeys button span{display:none}
  #fieldkeys [data-action=report]{width:32px;padding:0}
 }
+
+/* Island atlas */
+#notice{pointer-events:auto;min-height:33px;gap:7px;font-size:12px;background:#132f27f5;color:var(--lime)}
+#notice svg{width:15px}
+#notice:hover{background:#285138}
+.atlasload{margin:auto;display:grid;justify-items:center;gap:14px;max-width:300px;text-align:center}
+.atlasload b{font-size:21px}
+#atlas{width:min(1280px,96vw);height:min(890px,94dvh);max-height:96dvh;max-width:98vw;background:#102822;overflow:hidden}
+#atlas[open]{display:grid}
+.atlasshell{min-height:0;display:grid;grid-template:64px minmax(0,1fr)/minmax(0,1fr) clamp(346px,31vw,383px)}
+.atlashead,.atlaslayers,.mapcaption,.atlasbottom,.atlasname,#geosearch,.pinlabel,.windfact,.mapscale{display:flex;align-items:center}
+.atlashead{grid-column:1/-1;padding:0 18px;gap:10px;border-bottom:1px solid var(--line)}
+.atlashead .close{margin-left:10px}
+.atlasname{gap:9px;font-size:21px;letter-spacing:-.04em;font-weight:800;margin-right:auto}
+.atlasname svg,.pinlabel svg{color:var(--lime)}
+#geosearch,#areas{height:37px;background:#203e35;border:1px solid #527363;border-radius:9px;font-size:13px}
+#geosearch input{width:216px;padding:0 3px 0 11px;background:transparent;border:0;color:#ecf9ef;cursor:text;font:500 13px Plex,monospace}
+#geosearch button{width:36px;height:35px;border-radius:0 9px 9px 0;color:var(--lime)}
+#atlasleft{min-width:0;min-height:0;display:grid;grid-template-rows:55px minmax(0,1fr) 38px;background:#102e32}
+.atlaslayers{justify-content:center;gap:4px}
+.atlaslayers button{color:#c5ddda;padding:0 17px;font-size:13px;height:35px;border-radius:9px}
+.atlaslayers button[aria-pressed=true]{background:var(--lime);color:var(--dark);font-weight:800}
+#mapstage{position:relative;min-height:0;overflow:hidden;background:radial-gradient(ellipse at center,#246072 5%,#1a4957 55%,#11353f)}
+#islandmap{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;outline-offset:-3px}
+#islandmap:active{cursor:grabbing}
+#islandmap:focus:not(:focus-visible){outline:none}
+.atnorth{position:absolute;top:16px;right:23px;font-size:12px;font-weight:800;line-height:1.1;text-align:center;pointer-events:none;text-shadow:0 1px 5px #001d25}
+.atnorth:first-letter{font-size:23px}
+.maptools{position:absolute;right:14px;top:72px;display:grid;gap:1px;padding:3px;background:#112d2bef;border-radius:12px;box-shadow:var(--shadow)}
+.maptools button{width:34px;height:36px;border-radius:9px}
+.mapcaption{font-size:11px;line-height:1.2;color:#c1d9d5;justify-content:space-between;padding:0 15px;gap:10px}
+.mapcaption span:last-child{text-align:right}
+.mapscale{position:absolute;left:14px;bottom:13px;background:#102820db;color:#eff8f3;padding:7px 10px;font-size:11px;gap:7px;border-radius:8px;pointer-events:none}
+.scalegrad{width:110px;border-radius:3px;height:8px;background:linear-gradient(to right,#90b368,#2d6b51,#919c5d,#8f7162,#f8eccc)}
+.precip{background:linear-gradient(to right,#d6a252,#f1d77f,#a5cd74,#3aab91,#3987b8,#3e4998)}
+.breeze{background:linear-gradient(to right,#495e7a,#408ca3,#66c0b3,#dedc7e,#e58b4d,#bd4e4d)}
+.soilkey:before{content:'';display:inline-block;width:9px;height:9px;margin-right:4px;border-radius:2px;background:#508fc5}
+.soilkey.fast:before{background:#d4a667}.soilkey.good:before{background:#63a771}.soilkey.none:before{background:#898b87}
+#maperror{position:absolute;width:fit-content;max-width:92%;left:50%;transform:translateX(-50%);bottom:58px;background:#293024f5;color:var(--gold);border-radius:9px;box-shadow:var(--shadow);font-size:13px;padding:10px 13px;pointer-events:none}
+.atlasright{display:grid;min-height:0;grid-template-rows:minmax(0,1fr) 66px;border-left:1px solid var(--line);background:#112a23}
+#sitefacts{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#739288 transparent;padding:18px 21px 12px}
+.pinname{display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap;padding-bottom:12px}
+.pinname small{font:500 11px Plex,monospace}
+.pinname h2{font-size:20px}
+.pinrow{padding:11px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.45;color:#d5e6df}
+.pinrow small{font-size:11.5px;color:#acc8ba;margin-top:3px}
+.pinrow strong{font-size:15px;letter-spacing:-.015em;color:#f5fcf5}
+.pinlabel{color:var(--lime);font-size:12px;font-weight:800;gap:6px;margin-bottom:3px}
+.pinlabel svg:not(.chart){width:16px;height:16px}
+.pinrow.testrow strong{color:var(--b)}
+.pinrow small.gold{color:var(--gold)}
+.windfact{gap:12px;justify-content:space-between}
+.rose{width:70px;height:70px;flex-shrink:0}
+.months{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;align-items:end;margin:8px 0 5px;color:#bfd1c7}
+.months div{display:flex;flex-direction:column;gap:2px;align-items:center;font:500 10px Plex,monospace}
+.months div i{border-radius:2px 2px 0 0;width:85%}
+.months span{font-size:9px}
+.atlasbottom{border-top:1px solid var(--line);justify-content:space-between;padding:0 20px;gap:23px}
+#pinApply{flex:1;max-width:225px;min-height:42px}
+#pinSources{color:var(--b);height:36px;padding:0 6px;border-radius:8px}
+.sourcepad{padding:24px}
+.pinnedSite #summary .months span{display:none}
+.pinnedSite #summary .months{gap:1px}
+.pinnedSite #summary .big{font-size:27px}
+.pinnedSite #summary .mini{margin:4px 0 15px;font-family:Plex,monospace;font-size:11px}
+.pinnedSite #lab .fieldgroup strong{font-size:15px}
+.pinnedSite #lab .fieldgroup .gold{color:var(--gold)}
+.pinnedSite #lab [data-action=pinplan]{color:var(--lime)}
+@media(max-width:1310px){
+ .brand [data-action=mapsite]{display:flex;padding:0 3px;color:var(--lime)}
+ .brand [data-action=mapsite] span{display:none}
+ .brand{padding-right:10px}
+}
+@media(max-width:970px){
+ .atlaslayers button{padding:0 10px;gap:5px}
+ .mapcaption span:last-child,.atlaslayers svg{display:none}
+ .mapcaption span:first-child{margin:auto}
+ .atlasshell{grid-template-columns:minmax(0,1fr) 318px}
+ #sitefacts{padding:15px}
+ .atlashead{gap:6px;padding:0 12px}
+}
+@media(max-width:860px) and (min-width:761px){
+ .brand [data-action=mapsite]{display:none}
+}
+@media(max-width:760px){
+ #atlas{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+ .atlasshell{grid-template-columns:1fr;grid-template-rows:86px 41dvh minmax(0,1fr)}
+ .atlashead{display:grid;grid-template-columns:120px minmax(0,1fr) 33px;grid-template-rows:38px 39px;gap:1px 8px;padding:2px 12px 5px}
+ .atlasname{grid-column:1/3;font-size:18px}
+ #atlasClose{grid-area:1/3;margin:0}
+ #geosearch{grid-column:2/4;justify-content:space-between}
+ #geosearch input{min-width:0;width:100%;font-size:12px}
+ #areas{width:100%;max-width:100%;font-size:12px}
+ #geosearch,#areas{height:34px}
+ #atlasleft{grid-template-rows:40px minmax(0,1fr) 23px}
+ .atlaslayers{gap:1px;padding:0 6px}
+ .atlaslayers button{flex:1;font-size:12px;padding:0;height:31px}
+ .atnorth{top:8px;right:14px;font-size:10px}
+ .atnorth:first-letter{font-size:16px}
+ .maptools{right:7px;top:46px}
+ .maptools button{width:29px;height:31px}
+ .mapscale{left:7px;bottom:6px;padding:4px 6px;font-size:10px;gap:4px}
+ .scalegrad{width:67px}
+ .mapcaption{font-size:10px}
+ .soilkey:before{width:6px;height:6px;margin-right:2px}
+ .atlasright{grid-template-rows:minmax(0,1fr) 58px;border-left:0}
+ #sitefacts{padding:10px 16px}
+ .pinrow{padding:9px 0}
+ .pinname{padding-bottom:9px}
+ .pinname h2{font-size:18px}
+ .pinrow strong{font-size:14px}
+ .pinrow small{font-size:11px}
+ .sourcepad{padding:15px}
+ .atlasbottom{padding:0 15px}
+ #pinApply{min-height:39px}
+ #notice{font-size:11px}
+ .pinnedSite #lab .fieldhead h2{font-size:16px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #atlas{height:100dvh;max-height:100dvh;width:100vw;max-width:100vw;border-radius:0}
+ .atlasshell{grid-template:48px minmax(0,1fr)/minmax(0,1fr) 300px}
+ .atlashead{display:flex;padding:0 10px}
+ .atlasname{font-size:15px}
+ #areas{max-width:112px}
+ #geosearch{width:192px}
+ .atlasright{grid-template-rows:minmax(0,1fr) 47px}
+ #pinApply{min-height:34px}
+}
+@media(max-width:365px){.brand [data-action=mapsite]{display:none}}
+
+.rowpreview{display:grid;grid-template-columns:40% 1fr;gap:19px;align-items:center}
+.rowpreview .chart{height:auto}
+.rowpreview small{text-align:center;font-size:11px}
+.rowpreview table td{width:50%}
+#atlas #sitefacts .pinlabel svg{width:16px;height:16px}
+.atlashead .atlasname svg{width:22px;height:22px}
+#atlas #islandmap:focus-visible{outline:2px solid var(--gold)}
+@media(max-width:560px){
+ .rowpreview{grid-template-columns:1fr;gap:9px}
+ .rowpreview .chart{max-height:140px}
+}
+
+@media(max-width:760px){
+ #tools{bottom:calc(var(--bottom) + 97px)}
+}
+@media(min-width:761px){#tools{bottom:calc(var(--bottom) + 48px)}}
+@media(min-width:1100px) and (max-height:740px){
+ .pinnedSite #summary{max-height:calc(100% - var(--top) - var(--bottom) - 65px)}
+}
+#legend [data-action=mapsite]{color:var(--lime);margin-top:8px;font-size:12px;border-top:1px solid var(--line);padding-top:6px;width:100%}

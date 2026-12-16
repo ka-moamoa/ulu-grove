@@ -1,5 +1,7 @@
+import {openMap,loadSiteData,getSite,sitePanels,preview,sources,locationReport} from './placeUI.js'
+import {proposal,near,distance} from './siteData.js'
 import {fieldPanels,impactDialog,compareText,research,locationMap,region} from './fieldUI.js'
-import {start,edgeTrial,restore,project,results,sampleSeries,peakIndex,paddock,compass,card,frameImpact} from './fieldwork.js'
+import {sites,start,edgeTrial,restore,project,results,sampleSeries,peakIndex,paddock,compass,card,frameImpact} from './fieldwork.js'
 import {Fence,createElement,MapPin,Trees,Layers,Columns2,Save,BookOpen,Shovel,ChevronsLeftRight,Map,Mountain,RotateCw,Plus,Minus,Scan,Trophy,SlidersHorizontal,ChartNoAxesCombined,RotateCcw,Play,Pause,ArrowRight,ArrowLeftRight,X,Check,Sprout,Leaf,MousePointer2,Undo2,Eraser,Copy,Wind,Sun,Droplets,Download,Upload,Move,ChevronRight,TreeDeciduous,Blend} from 'lucide'
 import {names,varieties,months,zoneNames,entry,cells,windowFor,defaults,siteDemo} from './model.js'
 import {makeScene} from './scene.js'
@@ -19,15 +21,55 @@ const dot=(n,label)=>`<div><i class="dot" style="background:${n}"></i>${label}</
 const trial=new URLSearchParams(location.search).get('trial')==='edges'
 const initialField=trial?edgeTrial:start
 let state=initialField(),history=[],scene,data,mode='grove',year=8,plan=0,active=-1,tool='inspect',editing=false,split=.5,playing=false,timer,notice,modal='',move=-1,baseYear=1,baseV=0,aim=0
-const labMode=()=>mode==='pasture'||mode==='storms'
+let profile=null,fetching=false
+const siteMode=()=>mode==='site'&&!!profile&&!editing
+const labMode=()=>mode==='pasture'||mode==='storms'||siteMode()
+function syncProfile(){
+ const w=state.field.weather
+ profile=getSite(w.pin)
+ if(!w.pin||profile||fetching)return
+ fetching=true
+ loadSiteData().then(()=>{
+  const p=state.field.weather.pin
+  profile=getSite(p)
+  if(p&&!profile){
+   if(state.field.weather.event>=4)state.field.weather.event=0
+   delete state.field.weather.pin;recalc()
+   signal('Saved point outside mapped land. Choose a new pin.')
+  }
+  draw()
+ }).catch(()=>signal('Site layers unavailable. Reopen the map to retry.')).finally(()=>fetching=false)
+}
+function applySite(p){
+ const w=state.field.weather
+ const demo=siteDemo(),wasDemo=!w.pin&&state.site.every((v,i)=>v===demo[i])
+ change(()=>{
+  w.pin=p.pin
+  if(wasDemo)state.site=Array(48).fill(0)
+  if(!w.apply){
+   w.station=sites.map((s,i)=>[distance(s,p.pin),i]).sort((a,b)=>a[0]-b[0])[0][1]
+   w.grid=0
+   w.event=w.event===1||w.event===5?5:4
+  }
+ })
+ setMode('site')
+ if(w.apply)signal('The existing storm loss stays active. Check its weather source.')
+}
+function chooseLocation(){
+ stop()
+ const d=$('atlas')
+ if(!d.open)openMap(state.field.weather.pin,ic,applySite)
+}
+
 let frames,frame=0,running=false,loop,lastSource='',lastPins='',prevMode=''
 const key=trial?'ulu-grove:edges:v1':'ulu-grove:plans:v1'
 try{const local=localStorage.getItem(key);if(local)state=restore(JSON.parse(local))}catch{}
 all('[data-icon]').forEach(node=>node.innerHTML=ic(node.dataset.icon))
 function signal(t){$('signal').textContent=t;$('signal').hidden=false;clearTimeout(notice);notice=setTimeout(()=>$('signal').hidden=true,3000)}
 function recalc(){
+ syncProfile()
  data=project(state)
- const w=state.field.weather,id=[w.station,w.event,w.member,w.grid,w.speed,w.bearing].join('/')
+ const w=state.field.weather,id=[w.station,w.event,w.member,w.grid,w.speed,w.bearing,w.pin?.lat,w.pin?.lon].join('/')
  frames=sampleSeries(w)
  if(id!==lastSource){frame=peakIndex(frames);lastSource=id}
 }
@@ -81,7 +123,8 @@ function draw(){
  document.body.classList.toggle('inlab',isLab)
  document.body.classList.toggle('inwind',mode==='storms')
  $('lab').hidden=!isLab;$('fieldkeys').hidden=!isLab
- $('notice').textContent=(w.apply?'Storm applied · Y'+w.apply+' · ':'')+'Illustrative scenario · 40 × 30 m'
+ $('notice').innerHTML=ic('pin')+(w.apply?'Loss Y'+w.apply+' · ':'')+(w.pin?near(w.pin)+' · Move pin':'Drop a pin · Hawaiʻi Island')
+ document.body.classList.toggle('pinnedSite',siteMode())
  document.body.classList.toggle('editing',editing)
  document.body.classList.toggle('lens',mode==='site'||mode==='crowns')
  $('tip').hidden=true
@@ -93,13 +136,14 @@ function draw(){
  const [a,b]=data.map(r=>r[year-1])
  $('comparison').innerHTML=`<div>Layout A<b>${f(a.lb)} lb</b><small>${f(a.open)} m² open</small></div><button data-action="report">Year ${year} · ʻUlu<small>${a.lb===b.lb?'Same harvest':L(a.lb>b.lb?0:1)+' +'+f(Math.abs(a.lb-b.lb),1)+' lb'} · Report</small></button><div>Layout B<b>${f(b.lb)} lb</b><small>${f(b.open)} m² open</small></div>`
  $('rail').style.left=split*100+'%'
- $('legend').hidden=mode!=='site'&&mode!=='crowns'
+ $('legend').hidden=siteMode()||mode!=='site'&&mode!=='crowns'
  $('legend').innerHTML=mode==='site'?zoneNames.slice(1).map((v,i)=>dot(colours[i+1],v+' · '+A.marks[i+1]+' planted')).join(''):dot('#ffdf63','ʻUlu crown footprint')+dot('#47f0c6','Co-crop beds')+`<div>${A.overlap} of ${A.beds} beds touch crowns</div>`
+ if(mode==='site'&&!profile&&!editing)$('legend').innerHTML+='<button data-action="mapsite">'+ic('pin')+'Choose a real site</button>'
  all('[data-mode]').forEach(e=>{const on=e.dataset.mode===mode;e.classList.toggle('on',on);e.setAttribute('aria-pressed',on)})
  let out
  if(isLab){
-  $('lab').setAttribute('aria-label',mode==='pasture'?'Silvopasture':'Windbreaks')
-  out=fieldPanels(state,data,mode,plan,year,frame,running,ic,switcher)
+  $('lab').setAttribute('aria-label',siteMode()?'Site plan':mode==='pasture'?'Silvopasture':'Windbreaks')
+  out=siteMode()?sitePanels(profile,plan,ic,switcher):fieldPanels(state,data,mode,plan,year,frame,running,ic,switcher)
   const sc=prevMode===mode?$('lab').scrollTop:0
   $('summary').innerHTML=out.left
   $('lab').innerHTML=out.right
@@ -112,7 +156,7 @@ function draw(){
  if(editing)drawer()
  chart()
  scene.view({mode,plan,split,active,editing,tool:move===-1?tool:'move'})
- scene.update(a,b,state.site,state.field,out?.effects,out?.obs)
+ scene.update(a,b,state.site,state.field,out?.effects,out?.obs,profile?.t)
 }
 function drawLabels(){
  const node=$('pointers')
@@ -189,6 +233,7 @@ function drawer(){
  }
  if(!isSite)html+=`<hr><div class="pair">${button('copy','Copy '+L(plan)+' to '+L(1-plan),'copy') }${button('empty','Clear '+L(plan),'erase')}</div>`
  else html+=`<hr>${button('restoresite','Restore demo marks','reset','full')}`
+ if(isSite&&profile)html=html.replace('The starting marks are examples.','These notes are separate from the mapped layers.').replace('Restore demo marks','Clear field notes')
  $('drawer').innerHTML=html;$('drawer').scrollTop=scroll
 }
 function pick(i){
@@ -234,7 +279,7 @@ function setMode(m){
  mode=m;active=move=-1;tool='inspect';editing=false
  if(labMode())scene.control('home')
  if(m==='storms')frame=peakIndex(frames)
- const target=m==='storms'&&state.field.weather.event===2?'#hone':labMode()?'#'+m:''
+ const target=m==='storms'&&state.field.weather.event===2?'#hone':(labMode()||m==='site'&&state.field.weather.pin)?'#'+m:''
  if(location.hash!==target)try{window.history.replaceState(null,'',location.pathname+location.search+target)}catch{}
  if(mode==='split'){split=.5;$('divider').value=50}
  draw()
@@ -250,13 +295,15 @@ function show(k){
  modal=k
  let h='',s=state.settings
  const A=data[0][9],B=data[1][9]
+ if(k==='siteinfo'&&profile)h=panelTitle('About the pinned site')+sources(profile)
+ if(k==='pinplan'&&profile)h=panelTitle('Try a new planting layout')+preview(profile)
  if(k==='island'){
   const w=state.field.weather
-  h=panelTitle('Hawaiʻi Island')+locationMap(w)+'<p>'+region(w)+' · Tap a point to switch the reference wind. The plot stays the same.</p>'
+  h=panelTitle('Hawaiʻi Island')+locationMap(w)+'<p>'+region(w)+(w.event>=4?' · 6 km model reference at the saved pin.</p>':' · Tap a point to switch the reference wind. The plot stays the same.</p>')
  }
  if(k==='research')h=research(panelTitle)
  if(k==='impact')h=impactDialog(state,data,year,panelTitle)
- if(k==='guide')h=panelTitle('Plan a decade in one field')+`<p>Start with two layouts for a fictional 40 × 30 m block near Hilo. Inspired by the ${link('https://ulu.coop/ok-farms-1-year-anniversary-blog','O.K. Farms demonstration')}, this study uses tree rows and mixed beds. The field and site notes are fictional. Storms uses real airport reports alongside model experiments.</p>
+ if(k==='guide')h=panelTitle('Plan a decade in one field')+`<p>Choose <button data-action="guidepin" class="b">Drop a pin</button> to view local layers. The example starts with two layouts for a fictional 40 × 30 m block near Hilo. Inspired by the ${link('https://ulu.coop/ok-farms-1-year-anniversary-blog','O.K. Farms demonstration')}, this study uses tree rows and mixed beds. The initial field and site notes are fictional. Storms uses real airport reports alongside model experiments.</p>
  <ol><li>Drag the field to orbit. Scroll or pinch to zoom. Shift-drag to pan. Use the map icon for an overhead view.</li>
  <li>Play ten years, then drag the divider in <b>Compare</b>. <b>Crowns</b> shows the footprint of each tree over the beds.</li>
  <li>Use <b>Edit layout</b> to plant or move crops. For keyboard editing, focus the field, move with the arrow keys and press Enter. Use Ctrl or ⌘ + Z to undo.</li></ol>
@@ -281,7 +328,7 @@ function show(k){
   ${line('Year 10 bed area (m²)',A.area,B.area)}
   ${line('Year 10 open area (m²)',f(A.open,1),f(B.open,1))}
   ${line('Year 10 beds touched by crowns',A.overlap,B.overlap)}</tbody></table>
-  ${compareText(state,data,year)}<h3>Annual ʻulu and open bed area</h3>
+  ${profile?locationReport(profile):''}${compareText(state,data,year)}<h3>Annual ʻulu and open bed area</h3>
   <table><thead><tr><th>Year</th><th class="a">A · lb</th><th class="b">B · lb</th><th class="a">A · m²</th><th class="b">B · m²</th></tr></thead><tbody>
   ${data[0].map((a,i)=>{const b=data[1][i];return `<tr class="${year===i+1?'current':''}"><td>${i+1}</td><td>${f(a.lb,1)}</td><td>${f(b.lb,1)}</td><td>${f(a.open,1)}</td><td>${f(b.open,1)}</td></tr>`}).join('')}</tbody></table>
   <p class="mini">Both layouts use the ${guideLink}, a ${s.width} m year-10 crown and ${s.delay} years of added bearing delay. ${s.loss?s.loss+'% scenario loss in year '+s.event+'.':'No manual setback.'} Open area is a geometric measure. These are illustrative planning scenarios.</p>
@@ -305,7 +352,7 @@ function show(k){
   <p>${met?'Try a wider crown to see whether this plan still works.':'Try planting the outer edges first. Then use Crowns to see which beds to move.'}</p>
   <div class="dialogbar">${button('challenge','Edit year 10','shovel','lime')}${button('report','See both layouts','report')}</div>`
  }
- if(k==='files')h=panelTitle('Save your field')+`${trial?'<p class="a">Windbreak trial · This example saves separately from your main layouts.</p>':''}<p>Both layouts, site marks and assumptions save in this browser when storage is available. Take a plan file to another device, or export all twenty layout-years for analysis.</p>
+ if(k==='files')h=panelTitle('Save your field')+`${trial?'<p class="a">Windbreak trial · This example saves separately from your main layouts.</p>':''}<p>Both layouts, site marks and assumptions save in this browser when storage is available. Take a plan file to another device, or export all twenty layout-years for analysis.</p>${state.field.weather.pin?'<p class="gold">Your JSON plan includes the exact pin. The CSV omits coordinates but includes mapped site values.</p>':''}
  <div class="dialogbar">${button('json','Save plan','down','lime')}${button('upload','Open plan','open')}${button('csv','Export results CSV','down')}</div>
  <hr><p class="mini">Opening a plan replaces both layouts. You can undo the change in the editor.</p>
  <div class="dialogbar">${button('resetall','Restore starting layouts','reset')}${button('undo','Undo last edit','undo')}</div>`
@@ -319,6 +366,36 @@ function show(k){
 }
 function close(){modal='';$('modal').close()}
 function doAction(k){
+ if(k==='guidepin'){close();chooseLocation();return}
+ if(k==='mapsite'){chooseLocation();return}
+ if(k==='siteinfo'||k==='pinplan'){show(k);return}
+ if(k==='unpin'){
+  const w=state.field.weather
+  change(()=>{delete w.pin;if(w.event>=4){w.event-=4;w.apply=0}})
+  setMode('grove')
+  signal('Pin removed. Pinned weather tests cleared.')
+  return
+ }
+ if(k==='addedge'&&profile){
+  const layout=state.field.layouts[plan]
+  change(()=>layout.edges=layout.edges.map((v,i)=>v||profile.weatherEdge[i]))
+  signal('Upwind edges added to layout '+L(plan)+'. Try Replay storms.')
+  return
+ }
+ if(k==='useplan'&&profile){
+  const {plan:trialRows}=proposal(profile)
+  close()
+  change(()=>{state.plans[1]=trialRows;state.field.layouts[1].edges=profile.weatherEdge.slice();plan=1})
+  signal('Layout B updated. Undo restores the previous design.')
+  return
+ }
+ if(k==='editnotes'){editing=true;draw();return}
+ if(k==='pinstorm'&&profile){
+  const w=state.field.weather
+  if(w.apply&&w.event<4){setMode('storms');signal('Storm loss active. Select a pin replay in Event to update the test.');return}
+  if(w.event<4||(!w.apply&&w.event===4))change(()=>{w.event=5})
+  setMode('storms');return
+ }
  if(labMode()&&['edit','done'].includes(k)){setMode('grove');return}
  if(['island','research','impact','guide','report','files','goal','scenario','copy','empty','resetall'].includes(k)){show(k);return}
  if(k==='close'){close();return}
@@ -334,13 +411,16 @@ function doAction(k){
   return
  }
  if(k==='json')save('ulu-grove.json',JSON.stringify(state,null,2),'application/json')
- if(k==='csv')save('ulu-grove.csv',results(state),'text/csv')
+ if(k==='csv'){
+  if(state.field.weather.pin&&!profile){signal('Wait for site data or reopen the island map.');return}
+  save('ulu-grove.csv',results(state,profile),'text/csv')
+ }
  if(k==='upload')$('open').click()
- if(k==='undo'){close();if(!history.length)signal('No edits to undo.');else undo()}
+ if(k==='undo'){if(modal)close();if(!history.length)signal('No edits to undo.');else undo()}
  if(k==='move'){move=active;drawer()}
  if(k==='remove'){change(()=>state.plans[plan][active]=null)}
  if(k==='cancelmove'){move=-1;drawer()}
- if(k==='restoresite'){change(()=>state.site=siteDemo())}
+ if(k==='restoresite'){change(()=>state.site=profile?Array(48).fill(0):siteDemo())}
  if(['edit','done','challenge'].includes(k)){
   stop()
   if(k==='challenge'){close();setMode('crowns');year=10;editing=true;scene.control('above')}
@@ -387,6 +467,10 @@ $('open').onchange=async e=>{
  try{
   if(file.size>100000)throw Error()
   const loaded=restore(JSON.parse(await file.text()))
+  if(loaded.field.weather.pin){
+   await loadSiteData()
+   if(!getSite(loaded.field.weather.pin))throw Error('Outside mapped land')
+  }
   close();active=move=-1;tool='inspect';change(()=>state=loaded);signal('Both layouts loaded.')
  }catch{close();signal('Cannot open that file. Choose an exported ʻUlu Grove JSON plan.')}
 }
@@ -401,7 +485,7 @@ $('divider').oninput=e=>divide(e.target.value/100)
 $('rail').onpointerdown=e=>{$('rail').setPointerCapture(e.pointerId);divide(e.clientX/innerWidth)}
 $('rail').onpointermove=e=>{if($('rail').hasPointerCapture(e.pointerId))divide(e.clientX/innerWidth)}
 document.addEventListener('keydown',e=>{
- if($('modal').open||['SELECT','INPUT'].includes(e.target.tagName))return
+ if($('atlas').open||$('sources').open||$('modal').open||['SELECT','INPUT'].includes(e.target.tagName))return
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
  if(e.key==='Escape'){if(running){stop();return}if(editing)doAction('done');else setMode('grove')}
  if(e.target===$('field')&&mode!=='split'){
@@ -412,10 +496,15 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();play()}
 })
 window.addEventListener('resize',()=>{if(data)chart()})
+$('atlas').addEventListener('close',()=>{
+ if(location.hash==='#map')try{window.history.replaceState(null,'',location.pathname+location.search)}catch{}
+})
 try{
  recalc();scene=makeScene($('field'),pick,tip);scene.setLabels(drawLabels)
  const route=()=>{const hash=location.hash.slice(1)
- if(hash==='hone'){state.field.weather.event=2;recalc();setMode('storms')}
+ if(hash==='map'){draw();chooseLocation()}
+ else if(hash==='site'){setMode('site')}
+ else if(hash==='hone'){state.field.weather.event=2;recalc();setMode('storms')}
  else if(['pasture','storms'].includes(hash))setMode(hash)
  else if(hash==='')setMode(trial?'storms':'grove')
  else draw()}
@@ -490,7 +579,7 @@ document.addEventListener('input',e=>{
  for(const id of ['windreading','windground','windnote'])$(id).innerHTML=next.content.querySelector('#'+id).innerHTML
  all('.windplot i').forEach((el,i)=>el.style.background=i===frame?'var(--lime)':'#6bc8c0')
  $('summary').innerHTML=out.left
- scene.update(data[0][year-1],data[1][year-1],state.site,state.field,out.effects,out.obs)
+ scene.update(data[0][year-1],data[1][year-1],state.site,state.field,out.effects,out.obs,profile?.t)
 })
 document.addEventListener('change',e=>{
  if(e.target.id==='windseek'){
