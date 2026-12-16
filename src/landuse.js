@@ -27,7 +27,7 @@ function batch(parent,geo,mat,n){
   o.quaternion.setFromUnitVectors(v(0,1,0),b.clone().sub(a).normalize());o.updateMatrix()
   node.setMatrixAt(node.count,o.matrix);node.setColorAt(node.count++,new T.Color(color))
  }
- return {add,rod,clear:()=>node.count=0,finish:()=>{
+ return {node,add,rod,clear:()=>node.count=0,finish:()=>{
   node.instanceMatrix.needsUpdate=true
   if(node.instanceColor)node.instanceColor.needsUpdate=true
   node.visible=node.count>0
@@ -46,6 +46,9 @@ export function landuse(scene,roots){
   const pads=batch(layer,square,overlay,48)
   const rims=batch(layer,circle,ink,50)
   const herd=new T.Group();layer.add(herd)
+  // Keep living windbreaks separate from the rigid paddock posts so the
+  // canopy and trunks can bend without moving the animals or map annotations.
+  const trunks=batch(layer,wood,material,80)
   function fence(x,z,X,Z,height=1.03,guard=false){
    posts.add(x,height/2,z,.055,height,.055,guard?0x966037:0x724c36)
    const tone=guard?0xabc9bc:0xfff2b4
@@ -77,7 +80,7 @@ export function landuse(scene,roots){
     const a=((i+.5)/count-.5)*(horizontal?40:30)
     const x=horizontal?a:side===1?20.45:-20.45
     const z=horizontal?(side===0?-15.32:15.32):a
-    posts.add(x,.34*H,z,.11,.68*H,.11,0x66442d)
+    trunks.add(x,.34*H,z,.11,.68*H,.11,0x66442d)
     for(let t=0;t<7;t++){
      let y=(.19+t*.111+r()*.07)*H
      const w=t===6?.74:.93
@@ -88,9 +91,12 @@ export function landuse(scene,roots){
   // In a growing orchard only the tree-top markers move. Leave windbreaks,
   // ground overlays and all of the fence and herd geometry in place.
   let groundBand,rowHeight
-  function ring(c,height,radius,sheltered){
+  function ring(c,height,radius,sheltered,stem=null){
    const r=Math.min(1.22,radius)
-   rims.add(c.x,height+.27,c.z,r,1,r,sheltered?0x71ffed:0xffb261,0,level)
+   // A standing crop uses the analytical height. During a gust follow
+   // the transformed tree top but retain the map's exposure convention.
+   const x=c.x+(stem?6.5*stem[4]:0),z=c.z+(stem?6.5*stem[6]:0)
+   rims.add(x,(stem?6.5*stem[5]:height)+.27,z,r,1,r,sheltered?0x71ffed:0xffb261,0,level)
   }
   function tween(trees){
    if(!groundBand)return
@@ -99,18 +105,19 @@ export function landuse(scene,roots){
     const m=trees[c.id]
     if(!m.g.visible||m.kind!=='ulu')continue
     const height=6.5*m.body.scale.y
-    ring(c,height,m.ring.scale.x,groundBand[c.id]>0&&height<rowHeight)
+    ring(c,height,m.ring.scale.x,groundBand[c.id]>0&&height<rowHeight,
+      m.body.matrixAutoUpdate?null:m.body.matrix.elements)
    }
    rims.finish()
   }
-  return {layer,tween,update(a,l,h,mode,impact){
+  return {row:[plants.node,trunks.node],tween,update(a,l,h,mode,impact,scheduled){
    const isWind=mode==='storms',isGrazing=mode==='pasture'
    const g=a.grazing
-   layer.matrixAutoUpdate=true
    groundBand=isWind?impact.band:null;rowHeight=l.height
-   layer.visible=isGrazing||isWind||(mode==='split'||mode==='recovery'||level&&['site','grove'].includes(mode))&&l.edges.some(Boolean)
+   const barriers=mode==='split'||mode==='recovery'||(level||scheduled)&&['site','grove'].includes(mode)
+   layer.visible=isGrazing||isWind||barriers&&l.edges.some(Boolean)
    if(!layer.visible)return
-   const groups=[plants,posts,lines,pads,rims]
+   const groups=[plants,posts,lines,pads,rims,trunks]
    groups.forEach(b=>b.clear());herd.clear()
    l.edges.forEach((active,i)=>{if(active)windbreak(i,l.height)})
    if(isWind){
@@ -162,17 +169,20 @@ export function landuse(scene,roots){
  return {
   update(a,b,field,mode,impacts,obs,inverse=null){
    level=inverse
-   models.forEach((m,i)=>m.update(i?b:a,field.layouts[i],field.herd,mode,impacts?.[i]))
+   models.forEach((m,i)=>{
+    for(const tree of m.row)tree.matrixAutoUpdate=true
+    m.update(i?b:a,field.layouts[i],field.herd,mode,impacts?.[i],field.weather?.apply>0)
+   })
    frame=obs;arrows.visible=mode==='storms'&&obs?.kt>0
   },
   tween(trees){
    models[0].tween(trees[0]);models[1].tween(trees[1])
   },
   bend(dx,dz){
-   for(const {layer} of models){
-    layer.matrixAutoUpdate=false
-    layer.matrix.set(1,dx,0,0, 0,1,0,0, 0,dz,1,0, 0,0,0,1)
-    layer.matrixWorldNeedsUpdate=true
+   for(const {row} of models)for(const tree of row){
+    tree.matrixAutoUpdate=false
+    tree.matrix.set(1,dx,0,0, 0,1,0,0, 0,dz,1,0, 0,0,0,1)
+    tree.matrixWorldNeedsUpdate=true
    }
   },
   tick(t){

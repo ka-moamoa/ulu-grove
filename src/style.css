@@ -595,7 +595,7 @@ button.mapopen{display:none}
 
 /* Paired storm trial. The gap in each viewport is the shared WebGL canvas. */
 .shortWord{display:none}
-#actions [data-action=recovery],.rcLink{color:var(--b)}
+#actions [data-action=planstorm],.rcLink{color:var(--b)}
 @media(max-width:960px){
  #actions .shortWord{display:inline}
  #actions .wideWord{display:none}
@@ -652,17 +652,17 @@ body.recovering #field:active{cursor:grabbing}
 .rcFields{display:flex;flex-wrap:wrap;gap:10px}
 .rcFields label,.rcBreak>label{display:grid;gap:6px;flex:1;color:var(--soft);font-size:12px}
 .rcFields [data-source]{display:contents}
-#rcForm select,#rcForm input[type=number]{width:100%;max-width:100%;min-width:0;border:1px solid #658372;background:#1d382f;color:white;border-radius:8px;padding:7px 9px;font-size:13px;min-height:38px}
+:is(#rcForm,#planStorm) select,:is(#rcForm,#planStorm) input[type=number]{width:100%;max-width:100%;min-width:0;border:1px solid #658372;background:#1d382f;color:white;border-radius:8px;padding:7px 9px;font-size:13px;min-height:38px}
 .rcBreak{gap:18px}
 .rcBreak>label{max-width:100px}
 .rcEdges{flex-wrap:wrap;gap:8px;flex:1}
 .rcEdges label{display:flex;align-items:center;justify-content:center;gap:6px;background:#ffffff0b;border:1px solid var(--line);font-size:13px;flex:1;min-height:39px;border-radius:8px;cursor:pointer}
 .rcEdges input{margin:0}
 .rcEdges label:has(:checked){border-color:#b5ec86;color:var(--lime);background:#34513b}
-#rcForm details{border-top:1px solid var(--line);padding-top:10px}
-#rcForm summary{cursor:pointer;color:var(--b)}
-#rcForm details .rcFields{margin-top:10px}
-#rcForm h3{margin-bottom:9px}
+:is(#rcForm,#planStorm) details{border-top:1px solid var(--line);padding-top:10px}
+:is(#rcForm,#planStorm) summary{cursor:pointer;color:var(--b)}
+:is(#rcForm,#planStorm) details .rcFields{margin-top:10px}
+:is(#rcForm,#planStorm) h3{margin-bottom:9px}
 @media(max-height:680px) and (min-width:761px){
  #trialView{bottom:75px}
  .rcTop,.rcRibbon,.rcStats{padding-block:7px}
@@ -727,4 +727,75 @@ body.recovering #field:active{cursor:grabbing}
  .rcStats small,.rcState small,.rcSaved small{font-size:10px}
  .rcTitle small,#rcGust{display:none}
  .rcStats{padding-bottom:7px}
+}
+
+/* Regular planner. The two viewports keep the map navigation and clock. */
+#planStorm .planLocation{display:flex;align-items:center;gap:12px;margin:13px 0}
+#planStorm .planLocation button{color:var(--a)}
+#planStorm>.rcFields{margin:9px 0}
+#planStorm .rcFields>label{min-width:0}
+#planStorm .rcFields select{white-space:nowrap;text-overflow:ellipsis}
+#planStorm .planEdges{margin:13px 0 0;padding:9px 12px 11px;border:1px solid var(--line);border-radius:12px}
+#planStorm legend{font-weight:800;color:var(--a);padding:0 5px}
+#planStorm fieldset+fieldset legend{color:var(--b)}
+#planStorm .rcBreak{align-items:end;gap:10px}
+#planStorm .planEdges small{margin-top:7px}
+#planStorm .linkTrial{color:var(--b);font-size:12px;white-space:normal;text-align:left;padding:6px 0}
+#planStorm .dialogbar{margin-top:15px}
+#singleEffect{display:block;margin:8px 0 0;font-size:12px;color:var(--gold);white-space:normal;text-align:left}
+#sharedReport h3{color:var(--a)}
+body.stormPair :is(#tools,.vignette),body.recovering #planPair{display:none}
+body.stormPair header{z-index:4}
+#planPair{position:absolute;display:grid;inset:var(--top) var(--margin) calc(var(--bottom) + 67px);grid-template-rows:minmax(0,1fr) auto;overflow:hidden;pointer-events:none;border-radius:16px}
+.planPanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+.planHalf{display:grid;grid-template-rows:auto minmax(0,1fr);--tone:var(--a);min-height:0}
+.planHalf:last-child{--tone:var(--b)}
+.planStats,.planBanner{display:flex;align-items:center;position:relative;justify-content:space-between;background:#1c372f;padding:11px 19px 14px;gap:10px;pointer-events:auto}
+.planStats strong{color:var(--tone);font-size:18px}
+.planYield{text-align:right}
+.planYield strong{color:white;font-size:21px}
+.planBanner{padding:10px 18px;background:#18312a;text-align:center}
+.planBanner button{font-size:13px;color:var(--a);text-align:left}
+#stormSource{color:var(--b);white-space:normal}
+.planBanner .rcProgress{top:0;bottom:auto;height:3px;background:transparent;--tone:var(--gold)}
+#stormButton.on{background:#274739;border:1px solid #71976a}
+#lab .rcLink{margin-top:8px}
+@media(max-width:760px){
+ #planPair{bottom:calc(var(--bottom) + 51px);border-radius:11px}
+ .stormPair #notice{display:none}
+ .planStats{padding:6px 11px 9px;gap:4px}
+ .planStats strong{font-size:15px}
+ .planStats small,.planBanner small{font-size:10.5px}
+ .planBanner{padding:9px 10px;gap:7px;font-size:12px;text-align:left}
+ .planBanner button{font-size:11px;min-height:31px}
+ .planBanner button.btn{padding:0 8px}
+ #singleEffect{margin:2px 0;font-size:10px;text-align:right}
+ #planStorm .planLocation{gap:7px}
+ #planStorm>.rcFields{display:flex;flex-wrap:wrap}
+ #planStorm .rcFields select{font-size:12px}
+ #planStorm .planEdges{padding:6px 9px}
+ #planStorm .dialogbar .btn{font-size:12px;padding:0 9px;gap:4px}
+ #planStorm .dialogbar svg{display:none}
+}
+@media(max-width:760px) and (orientation:portrait){
+ .planPanes{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:610px){
+ .planBanner{display:grid;grid-template-columns:1fr auto;gap:2px 5px}
+ .planBanner #stormSource{min-height:16px;justify-content:start}
+ #stormSource svg{width:14px}
+ .planBanner .btn{grid-area:1/2/3/3}
+ .planBanner .btn svg{display:none}
+ #planStorm .rcFields:has([name=event]) label:first-child{flex-basis:100%}
+ #planStorm .planLocation button{padding-inline:7px;font-size:11px}
+ #planStorm .planLocation small{font-size:11px}
+ #planStorm .rcBreak{align-items:center}
+ #planStorm .dialogbar{gap:6px}
+ #planStorm .dialogbar .btn{padding:0 7px}
+ .stormPair .planStats strong{font-size:14px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .planStats,.planBanner{padding:4px 10px}
+ .planStats strong,.planBanner strong{font-size:12px}
+ .planStats small,.planBanner small{font-size:10px}
 }

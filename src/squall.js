@@ -128,23 +128,24 @@ export function squall(surface,roots,scene,sun,sky,layers){
  const lawn=surface.children.find(n=>n.material?.map?.isCanvasTexture)
  const initial=color(0xffebc3),cloud=color(0xadccdf),mist=color(0x93a8b5)
  const fog=color(0xc4e1db),skyBlue=color(0xbde2ed),overcast=color(0x627989)
+ const mapSun=color(0xc2d9f3),mapFog=color(0x9ebcc2),mapSky=color(0x91b6c8)
  const dry=color(0xffffff),wet=color(0x819b93)
  const axis=new T.Vector3(),bend=new T.Matrix4()
  let power=0
- function light(v){
+ function light(v,map=false){
   power=v
-  sun.intensity=2.5-1.87*v
-  sun.color.copy(initial).lerp(cloud,v)
+  sun.intensity=map?1.68-1.05*v:2.5-1.87*v
+  sun.color.copy(map?mapSun:initial).lerp(cloud,v)
   sky.intensity=1.72-.43*v
-  scene.fog.color.copy(fog).lerp(mist,v)
-  scene.background.copy(skyBlue).lerp(overcast,v)
+  scene.fog.color.copy(map?mapFog:fog).lerp(mist,v)
+  scene.background.copy(map?mapSky:skyBlue).lerp(overcast,v)
   if(lawn)lawn.material.color.copy(dry).lerp(wet,v)
  }
  function clear(){
   light(0);rainAt(0,0,0,0)
   for(const side of debris)for(const pieces of side){pieces.begin();pieces.finish()}
  }
- function update(state,models,level,reduced,year){
+ function update(state,models,level,reduced,year,mode){
   const {progress,damage,wind,phase}=state
   const active=progress!=null
   const p=active?clamp(progress):0
@@ -155,7 +156,7 @@ export function squall(surface,roots,scene,sun,sky,layers){
   const onset=smooth(p/.15)*smooth((1-p)/.17)
   const force=onset*clamp(kt/peak)
   const mood=state.peak?onset*(.32+.68*clamp(kt/peak)):0
-  light(mood)
+  light(mood,mode==='storms')
   rainAt(reduced?0:t,mood,dx,dz)
   const gust=reduced?0:Math.sin(t*5)+.46*Math.sin(t*11.7)
   const lean=force*(.155+.029*gust)
@@ -183,7 +184,7 @@ export function squall(surface,roots,scene,sun,sky,layers){
     const bearing=1-m.fruit.morphTargetInfluences[0]
     m.fruit.morphTargetInfluences[0]=1-bearing*(1-Math.min(.99,1.64*loss))
     const remaining=active?1:1-smooth((year-(state.stormYear??5)+(phase||0))*2.6)
-    if(loss>0&&remaining>0){
+    if(loss>0&&remaining>0&&m.body.visible){
      leaves.add(id,m,loss,x,z,t,dx,dz,reduced,remaining)
      fruit.add(id,m,loss,x,z,t,dx,dz,reduced,remaining)
     }

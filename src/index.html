@@ -52,12 +52,13 @@
 </div>
 <div id="actions">
  <button class="pane" data-action="goal"><i data-icon="goal"></i><span class="wideWord">Field challenge</span><span class="shortWord">Challenge</span></button>
- <button class="pane" data-action="recovery" aria-label="Storm time-lapse" title="Compare storm recovery with and without windbreaks"><i data-icon="wind"></i><span class="wideWord">Storm time-lapse</span><span class="shortWord">Storm trial</span></button>
+ <button class="pane" id="stormButton" data-action="planstorm" title="Schedule a storm for layouts A and B"><i data-icon="wind"></i>Add storm</button>
  <button class="pane" data-action="scenario"><i data-icon="tune"></i><span class="wideWord">Assumptions</span><span class="shortWord">Settings</span></button>
  <button class="pane" data-action="report"><i data-icon="report"></i><span class="wideWord">10-year report</span><span class="shortWord">Report</span></button>
 </div>
 <div id="signal" hidden role="status"></div>
 <button id="notice" data-action="mapsite" title="Open Hawaiʻi Island map"></button>
+<section id="planPair" hidden aria-label="Your two layouts in the same storm"></section>
 <section id="trialView" hidden aria-label="Storm recovery comparison"></section>
 <dialog id="rcPanel" aria-labelledby="rcTitle"></dialog>
 <footer class="pane">

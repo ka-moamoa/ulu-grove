@@ -1,5 +1,6 @@
+import {sequence,select,num,windFields,syncWind,readWind} from './windControls.js'
 import {experiment,passage,recoveryCSV} from './recovery.js'
-import {card,compass,eventOptions,sites,pointFor,hst,treeHeight} from './fieldwork.js'
+import {card,compass,sites,hst,treeHeight} from './fieldwork.js'
 import {yearMs,stormMs,durationMs,trialFrame,trialTime} from './time.js'
 import {stormMethods} from './stormMethods.js'
 
@@ -216,11 +217,8 @@ export function openTrial({state,plan,terrain,scene,ic,save,onExit,inherit,autop
  }
 }
 
-const sequence=(n,first=1)=>Array.from({length:n},(_,i)=>first+i)
 function settings(sim){
  const {weather:w,field,plan,year,years}=sim,l=field.layouts[0]
- const select=(label,key,values,now,first=0)=>`<label>${label}<select name="${key}">${values.map((v,i)=>`<option value="${i+first}"${now===i+first?' selected':''}>${v}</option>`).join('')}</select></label>`
- const num=(label,key,value,max,min=0)=>`<label>${label}<input name="${key}" type="number" value="${value}" min="${min}" max="${max}" step="1" required></label>`
  return `<form id="rcForm">
  <p>Test one planting twice. The trial keeps your planting dates and manual setback. It replaces any applied storm for this preview only.</p>
  <div class="rcFields">
@@ -235,17 +233,7 @@ function settings(sim){
  </div>
  <small id="rcEdgeWarning" class="gold" hidden>Select at least one edge.</small>
  <h3>Wind source</h3>
- <div class="rcFields">
-  ${select('Event','event',eventOptions(w),w.event)}
-  <div data-source="3">${num('Speed (kt)','speed',w.speed,120)+num('From (degrees)','bearing',w.bearing,360)}</div>
-  <div data-source="0,1">${select('Station','station',sites.map(s=>s.name),w.station)}</div>
-  <div data-source="2">${select('Regional grid','grid',['Near station',...sequence(4).map(grid=>{const p=pointFor({grid});return p.lat+'°N '+Math.abs(p.lon)+'°W'})],w.grid)+select('Simulation','member',sequence(4).map(i=>'Run '+i),w.member)}</div>
- </div>
- <p class="mini" id="rcSourceNote"></p>
- <details id="rcAssumptions"><summary>Loss and shelter assumptions</summary>
- <div class="rcFields">${num('Loss at 30 kt (%)','loss',w.loss,100)+num('Maximum wind reduction (%)','reduction',w.reduction,75)}</div>
- <p class="mini">Loss scales with wind speed squared. Each year removes an equal share of the original penalty. These rates are illustrative.</p>
- </details>
+ ${windFields(w)}
  <div class="dialogbar"><button type="submit" class="btn lime">Apply and watch</button><button type="button" data-rc="close" class="btn">Cancel</button></div>
  </form>`
 }
@@ -254,12 +242,7 @@ function bindSettings(box,state,sim,apply){
  const num=name=>Number(fields.namedItem(name).value)
  const edges=()=>Array.from(form.querySelectorAll('[name=edge]'),el=>Number(el.checked))
  function sync(){
-  for(const group of form.querySelectorAll('[data-source]')){
-   group.hidden=!group.dataset.source.split(',').includes(String(num('event')))
-   for(const el of group.querySelectorAll('input,select'))el.disabled=group.hidden
-  }
-  const k=num('event')
-  $('rcSourceNote').textContent=k===3?'A hypothetical wind from one direction. 90° is east.':k<2?'Archived airport observations. The trial uses reported winds and excludes gusts.':k===2?'A regional WeatherNext 2 Mini replay of Hone. Each cell spans about 100 km.':'Hourly UH / PacIOOS WRF forecasts at the pin, from a grid about 6 km across.'
+  syncWind(form)
   $('rcEdgeWarning').hidden=edges().some(Boolean)
   form.querySelector('[type=submit]').disabled=!edges().some(Boolean)
  }
@@ -268,10 +251,7 @@ function bindSettings(box,state,sim,apply){
  form.onsubmit=e=>{
   e.preventDefault()
   if(!edges().some(Boolean))return
-  const weather={...sim.weather}
-  for(const k of ['event','speed','bearing','station','grid','member','loss','reduction']){
-   if(!fields.namedItem(k).disabled)weather[k]=num(k)
-  }
+  const weather=readWind(form,sim.weather)
   apply(experiment(state,num('plan'),{weather,edges:edges(),height:num('height'),year:num('year'),years:num('years')}))
  }
 }

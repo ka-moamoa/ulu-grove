@@ -1,4 +1,4 @@
-import {cells,parse,initial,run,table} from './model.js'
+import {cells,parse,initial,run,table,entry} from './model.js'
 import wind from '../data/wind.json' with {type:'json'}
 import mini from '../weather/hone.json' with {type:'json'}
 import {windEvent} from '../atlas/wind/wind.js'
@@ -46,6 +46,20 @@ export function edgeTrial(){
  d.field.layouts[1].edges=[0,0,1,0]
  return d
 }
+// Fictional field at the public Nāʻālehu town shortcut. A year-six planting
+// illustrates a tree that was absent when the wind crossed both plots.
+export function naalehuExample(){
+ const d=start()
+ d.site.fill(0)
+ d.plans[0][1]=entry('uala')
+ d.plans[1][1]=entry('ulu',6)
+ const [a,b]=d.field.layouts
+ a.height=b.height=8
+ a.edges=[0,0,0,0]
+ b.edges=[1,1,0,0]
+ Object.assign(d.field.weather,{event:4,station:2,apply:5,recovery:3,pin:{lat:19.064,lon:-155.583}})
+ return d
+}
 // Version 1 orchard files have no field extension. Validate every new input before storage.
 export function restore(raw){
  const d=parse(raw)
@@ -63,6 +77,9 @@ export function restore(raw){
  check(['sheep','cattle'].includes(species))
  const {event,station,member,bearing,speed,reduction,loss,apply,pin}=weather
  const weatherPlan={grid:num(weather.grid??0,0,4),event:num(event,0,5),station:num(station,0,2),member:num(member,0,3),bearing:num(bearing,0,360),speed:num(speed,0,120),reduction:num(reduction,0,75),loss:num(loss,0,100),apply:num(apply,0,10)}
+ // Older plans only applied a loss in the storm year. Keep their original
+ // shape on round trips and interpret a missing recovery duration as one.
+ if(weather.recovery!==undefined)weatherPlan.recovery=num(weather.recovery,1,5)
  if(pin!==undefined){
   check(pin===null||validPin(pin))
   weatherPlan.pin=pin===null?null:{lat:pin.lat,lon:pin.lon}
@@ -174,6 +191,7 @@ export function frameImpact(a,l,w,frame,pasture){
  return {band,tree,grazing,bed,hit:tree.filter(t=>t.fraction>0).length}
 }
 export const lossFraction=(kt,w)=>Math.min(1,(w.loss/100)*(kt/30)**2)
+const treeBaseline=t=>t?.baseLb??t?.lb??0
 export function eventImpact(a,l,w,frames=sampleSeries(w),g=visit(a,l,animals())){
  const peaks=Array(48).fill(0)
  let open=0
@@ -183,26 +201,60 @@ export function eventImpact(a,l,w,frames=sampleSeries(w),g=visit(a,l,animals()))
  }
  // Sensitivity exercise. One maximum per tree, never a sum of losses across irregular reports.
  const frac=kt=>lossFraction(kt,w)
- const costs=peaks.map((kt,i)=>(a.details[i]?.lb||0)*frac(kt))
+ const costs=peaks.map((kt,i)=>treeBaseline(a.details[i])*frac(kt))
  const lost=costs.reduce((a,b)=>a+b,0)
- return {open,peaks,costs,lost,bare:a.lb*frac(open),remaining:a.lb-lost}
+ const base=a.base??a.lb
+ return {open,peaks,costs,lost,bare:base*frac(open),remaining:base-lost}
+}
+
+// Applied plans have adjusted tree yields, while the independent comparison
+// trial keeps baseline tree details for its renderer. Both charge losses once.
+export function stormPenalty(a,damage){
+ let lost=0
+ for(const t of a.details)if(t?.kind==='ulu')lost+=treeBaseline(t)*damage[t.id]
+ return Math.min(lost,a.base??a.lb)
+}
+
+// Linear recovery acts on the fraction of harvest lost by each tree present
+// in the storm, including nonbearing trees. A new planting inherits no damage.
+// Update only fresh run() snapshots, keeping their manual setbacks intact.
+export function applyRecovery(rows,w,event,year=w.apply,years=w.recovery??1){
+ const hit=event?event.peaks.map(kt=>lossFraction(kt,w)):Array(cells.length).fill(0)
+ let total=0,lostTotal=0
+ for(const a of rows){
+  const elapsed=a.year-year
+  a.carry=0
+  if(event&&elapsed===0)a.carry=1
+  if(event&&elapsed>0&&elapsed<years)a.carry=(years-elapsed)/years
+  a.damage=hit.map(f=>f*a.carry)
+  a.base=a.lb
+  a.baseTotal=a.total
+  a.lost=stormPenalty(a,a.damage)
+  a.lb=a.base-a.lost
+  a.total=total+=a.lb
+  a.lostTotal=lostTotal+=a.lost
+  a.retainedPct=a.base?100*a.lb/a.base:null
+  a.retainedTotalPct=a.baseTotal?100*a.total/a.baseTotal:null
+ }
+ return rows
 }
 export function project(d){
  const {weather:w,layouts,herd}=d.field
  const frames=sampleSeries(w)
  return d.plans.map((p,i)=>{
-  let total=0
-  return run(p,d.settings,d.site).map(a=>{
+  const rows=run(p,d.settings,d.site)
+  for(const a of rows){
    a.grazing=visit(a,layouts[i],herd)
-   a.base=a.lb
+   // Preview the chosen weather independently in each year, even when
+   // the saved plan already has an applied storm in a different year.
    a.storm=eventImpact(a,layouts[i],w,frames,a.grazing)
-   if(w.apply===a.year){
-    a.lb=a.storm.remaining
-    for(const t of a.details)if(t?.kind==='ulu')t.lb-=a.storm.costs[t.id]
-   }
-   a.total=total+=a.lb
-   return a
-  })
+  }
+  applyRecovery(rows,w,w.apply?rows[w.apply-1].storm:null)
+  for(const a of rows)for(const t of a.details)if(t?.kind==='ulu'){
+   t.baseLb=t.lb
+   t.lb-=t.baseLb*a.damage[t.id]
+  }
+  return rows
  })
 }
 export function results(d,profile=null){
@@ -210,6 +262,7 @@ export function results(d,profile=null){
  const raw=table(d).split('\r\n').map(v=>v.split(','))
  raw[0].push('paddock_m2','under_crowns_m2','fence_m','guards','deferred_trees','excluded_beds','species','head','liveweight_kg','lactating','visit_days','kg_dm_needed','kg_dm_per_ha_available','kg_dm_available','event','location','member','windbreak_sides','windbreak_length_m','height_m','assumed_max_reduction_pct','assumed_loss_at_30kt_pct','applied_year','before_storm_lb','unsheltered_scenario_loss_lb','with_barrier_scenario_loss_lb','after_storm_if_applied_lb','wind_peak_kt','peak_from_deg','peak_paddock_lee_m2','peak_beds_lee_m2','peak_tree_tops_in_lee')
  const samples=sampleSeries(w),peak=samples[peakIndex(samples)]
+ raw[0].push('recovery_years','recovery_carry_fraction','actual_storm_loss_lb','actual_cumulative_storm_loss_lb','healthy_benchmark_lb','healthy_cumulative_benchmark_lb','retained_pct','cumulative_retained_pct')
  // Precise pin coordinates belong only to the user's local plan.
  const location=w.event<2?sites[w.station].id:w.event===3?'custom':
   w.event>=4?'Pinned site - archived WRF model ~6 km - no gusts':pointFor(w).lat+'N '+(-pointFor(w).lon)+'W'
@@ -217,6 +270,7 @@ export function results(d,profile=null){
   const r=raw[1+i*10+j],g=a.grazing,t=a.storm,l=layouts[i],at=frameImpact(a,l,w,peak,g)
   r[3]=a.lb.toFixed(2);r[4]=a.total.toFixed(2)
   r.push(g.area,g.under,g.length,g.guards,g.deferred,g.beds,h.species,h.size,h.kg,h.milk,h.days,g.demand.toFixed(2),h.forage??'',g.supply?.toFixed(2)??'',eventName(w),location,w.event===2?w.member+1:'',l.edges.map((v,k)=>v?compass[k]:'').filter(Boolean).join('+')||'None',l.edges.reduce((s,n,i)=>s+n*lengths[i],0),l.height,w.reduction,w.loss,w.apply||'',a.base.toFixed(2),t.bare.toFixed(2),t.lost.toFixed(2),t.remaining.toFixed(2),peak.kt.toFixed(2),peak.from?.toFixed(2)??'',at.grazing,at.bed,at.hit)
+  r.push(w.recovery??1,a.carry.toFixed(6),a.lost.toFixed(2),a.lostTotal.toFixed(2),a.base.toFixed(2),a.baseTotal.toFixed(2),a.retainedPct?.toFixed(2)??'',a.retainedTotalPct?.toFixed(2)??'')
  }))
  if(profile&&w.pin){
   const {s,r,t,w:local}=profile

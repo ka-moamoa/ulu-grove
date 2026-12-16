@@ -7,7 +7,9 @@ export const rates=[0.25,0.5,1,2,4]
 export const stormMs=6000
 export const durationMs=9*yearMs+stormMs
 export function trialFrame(ms,stormYear){
- const t=Math.max(0,Math.min(ms,durationMs)),hit=(stormYear-1)*yearMs
+ const hit=(stormYear-1)*yearMs
+ // Match snapshot's boundary rounding without skipping the storm on a fractional frame.
+ const t=Math.abs(ms-hit)<1e-6?hit:Math.abs(ms-hit-stormMs)<1e-6?hit+stormMs:Math.max(0,Math.min(ms,durationMs))
  if(t>=hit&&t<hit+stormMs)return {year:stormYear,phase:0,progress:(t-hit)/stormMs}
  return {...snapshot(1+(t-(t>=hit?stormMs:0))/yearMs),progress:null}
 }

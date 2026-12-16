@@ -24,7 +24,8 @@ function harvest(state,rows,year,label){
   html:`<p>Count the trees at each age and multiply by the pounds per tree in the ${link('https://ulu.coop/cultivars','Hawaiʻi ʻUlu Cooperative table')}. The benchmark assumes a suitable site, optimal care and active harvesting.</p>
   <h4>${calculation}</h4>
   ${setback&&before?`<p>Your ${fmt(s.loss)}% setback leaves ${pounds(a.base)}.</p>`:''}
-  ${applied&&a.base?`<p>The storm test removes ${pounds(a.storm.lost)} from ${pounds(a.base)}.</p>`:''}
+  ${applied&&a.base?`<p>The storm test removes ${pounds(a.lost)} from ${pounds(a.base)}.</p>`:''}
+  ${w.apply&&year>w.apply&&a.carry>0&&a.base?`<p>Recovery from year ${w.apply} leaves ${fmt(100*a.carry)}% of each affected tree’s original penalty. That removes ${pounds(a.lost)} from this year’s ${pounds(a.base)}.</p>`:''}
   <p><strong>${pounds(a.lb)} this year · ${pounds(rows[9].total)} over ten years</strong></p>
   <p>Planting year counts as age one. ${s.delay?'Your bearing delay shifts each tree back '+s.delay+' '+(s.delay===1?'year':'years')+' in the table.':'Your plan has no extra bearing delay.'}</p>
   <table><thead><tr><th>Table age</th><th>lb per tree</th><th>Trees here</th></tr></thead><tbody>${ages.map(i=>`<tr${count[i]?' class="current"':''}><td>${i===4?'4 or less':i}</td><td>${reference[i]}</td><td>${count[i]}</td></tr>`).join('')}</tbody></table>
@@ -71,7 +72,7 @@ export function guideSections({state,data,year,plan,profile,trial}){
   },
   {
    id:'storms',title:'Will a windbreak help?',
-   summary:w.apply?'Loss applied to both layouts in year '+w.apply:'Storm losses are previews',
+   summary:w.apply?'Shared storm in year '+w.apply+' · '+(w.recovery??1)+' yr to full yield':'Storm losses are previews',
    html:`<p>Choose ${link('https://mesonet.agron.iastate.edu/request/download.phtml','airport reports')}, hourly WRF forecasts at a saved pin, or custom wind. ${link('https://huggingface.co/weathernext-community/weathernext2-mini','WeatherNext 2 Mini')} offers four regional Hone simulations on a roughly 100 km grid. These replays cannot predict farm gusts.</p>
    <h4>Read the shelter map</h4>
    <p>Wind direction tells you where the wind comes from. A square can be in the lee if the wind crosses a selected row first. For a ${rowHeight} m row the example gives strongest shelter ${2*rowHeight}–${5*rowHeight} m downwind, fading to zero by ${10*rowHeight} m. Short rows and angled winds weaken it. See ${link('https://www.fs.usda.gov/nac/assets/documents/agroforestrynotes/an25w01.pdf#page=4','USDA guidance')}.</p>
@@ -79,10 +80,13 @@ export function guideSections({state,data,year,plan,profile,trial}){
    <p>At the row, shelter starts at half strength. The model also multiplies by wind alignment, row length divided by 11 row heights (up to 1), and the fraction of the row above the target. The ${link(repo+'#test-a-windbreak-on-hawaiʻi-island','worked wind example')} shows how changing row height affects reach.</p>
    <h4>Test a loss</h4>
    <p>Each tree uses its highest adjusted wind over the whole replay. Your test allows up to ${w.reduction}% wind reduction and assumes ${w.loss}% loss at 30 knots. Loss scales with speed squared, capped at 100%. Gusts and rain stay outside this calculation.</p>
-   <p><strong>Apply</strong> reduces one year of harvest after any manual setback. Changing weather or barriers recalculates that loss.</p>
-   <h4>Storm time-lapse</h4>
-   <p>Choose <strong>Watch storm recovery</strong> to run the same planting with and without windbreaks. In this separate preview, each tree’s penalty declines in equal steps over the recovery period. A three-year recovery from a storm in year five reaches the age-based baseline in year eight. The book icon in the trial explains the evidence and assumptions.</p>
-   <p>Both tests assume trees survive. Storm and recovery rates are illustrative. The trial leaves your saved layouts and annual report unchanged.</p>`
+   <h4>Run the same storm across two layouts</h4>
+   <p>Place a pin, edit A and B and choose <strong>Add storm</strong>. A pinned Iselle or Hone replay uses 24 hourly forecasts from the nearest WRF grid point, about 6 km between points. Choose the event once and set each layout’s windbreaks separately. <strong>Play A and B</strong> starts the regular timeline in year one.</p>
+   <p>The gold mark shows when the storm arrives. Pause to compare wind at the crowns or use <strong>Replay storm</strong> to watch it again. Jumping straight to the marked year shows the harvest after the storm. Each percentage compares a layout with its own harvest without wind damage, after any manual setback.</p>
+   <h4>What happens in later years?</h4>
+   <p>Each tree present at impact carries its own penalty, even if too young to bear. Later plantings escape the event. In the three-year example, year five takes the full penalty, year six takes two thirds, year seven one third and year eight none. Each fraction applies to the current year’s crop. Lost pounds stay lost in the ten-year total.</p>
+   <p>Editing trees, rows or weather updates both the report and CSV. <strong>Remove storm</strong> keeps the layouts. The separate <strong>One-planting trial</strong> compares the same planting with and without windbreaks and leaves your plans unchanged.</p>
+   <p>Both tests assume surviving trees and intact rows. Foliage loss is illustrative. Open bed and pasture areas keep the planned crown sizes. The damage and recovery rates are assumptions. See the trial’s book icon for evidence and limits.</p>`
   },
   {
    id:'build',title:'How it works on your device',
@@ -95,7 +99,7 @@ export function guideSections({state,data,year,plan,profile,trial}){
    <p>Only the optional WeatherNext replay uses an AI weather model. Its four historical simulations were prepared in advance. Your pin uses archived regional forecasts for storm tests. Row choices, grazing checks and crop estimates use explicit rules.</p>
    <h4>What stays private</h4>
    <p>Pin coordinates stay on your device unless you share them. The offline version includes all four map layers. External links still need an internet connection.</p>
-   <p>${trial?'This windbreak trial saves separately from your main plans. ':''}The browser keeps a local copy when storage is available. Save a backup before clearing browser data.</p>
+   <p>${trial?'This example saves separately from your main plans. ':''}The browser keeps a local copy when storage is available. Save a backup before clearing browser data.</p>
    <ul><li><strong>JSON</strong> restores both layouts and assumptions. It includes the exact coordinates of any saved pin.</li>
    <li><strong>CSV</strong> gives 20 rows, one per layout and year. It omits pin coordinates. Site values and screenshots can still reveal a location.</li></ul>
    <p>Inspect the ${link(repo,'source code and methods')}, ${link(repo+'/tree/main/data','station data')} or ${link(repo+'/tree/main/weather','Hone simulation notes')}. This is an independent research prototype.</p>`

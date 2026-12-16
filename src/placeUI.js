@@ -158,6 +158,7 @@ export function sitePanels(p,plan,ic,switcher){
  <b>${rainLine(r)}</b><small>${rainName} · 1978–2007</small>${rainBars(r)}<hr>
  <small>Dashed contours · 1 m intervals on the model slope. ${t.grade>22?'View capped at 22%.':''} The surrounding landscape is illustrative.</small>`
  const right=`<div class="fieldhead"><h2>Site plan</h2><button data-action="siteinfo" aria-label="About this site">${ic('book')}</button></div>${switcher()}
+ <div class="fieldbtns">${btn('editplants','Edit layout '+('AB'[plan]))}${btn('planstorm','Compare A and B in a storm')}</div>
  <div class="fieldgroup">
  <strong>${rowLine(p)}</strong>
  <div class="mini">${grade(t)}. ${p.axis==null?'Check the grade on foot.':'Follow the dashed contours and confirm drainage on foot.'}</div>

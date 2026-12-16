@@ -8,13 +8,24 @@ Compare two planting layouts over ten years. See how much space remains for kalo
 
 [Start in year one](https://ka-moamoa.github.io/ulu-grove/#timelapse) and press **Play**. Switch to **Compare** to watch both layouts together. At 1× each year takes three seconds. Choose 0.25×, 0.5×, 1×, 2× or 4× before or during playback. Pause and resume anywhere, drag through the years or press the arrow keys on the timeline to step to a whole year. At year ten, Play restarts the time-lapse.
 
-The 3D trees and crown outlines grow continuously between the two nearest annual results. New plants and fruit emerge gradually. Months show elapsed time in the animation. Fruit counts and the timing of growth are illustrative. Harvest, space, grazing and storm figures stay on the year shown until the next annual result. The separate **Storms** replay advances weather observations within one year.
+The 3D trees and crown outlines grow continuously between the two nearest annual results. New plants and fruit emerge gradually. Months show elapsed time in the animation. Fruit counts and the timing of growth are illustrative. Space, grazing and harvest figures use annual results. During a scheduled storm the live harvest falls as each tree encounters stronger wind. In **Storms** you can also step through wind observations within a single year.
 
 The [field guide](https://ka-moamoa.github.io/ulu-grove/#guide) shows the arithmetic for your active layout and year. Use **Find a topic** to inspect the pin, grazing, wind, data sources and implementation. Variety names are notes. Place-based variety guidance is [on hold](TODO.md).
 
-## Watch a storm and compare recovery
+## Play one storm across two layouts
 
-[Open the paired storm trial](https://ka-moamoa.github.io/ulu-grove/#recovery) and press **Play**. Or select **Storm time-lapse** below the grove. Two cameras follow the same planting and terrain. One field has the selected windbreaks and the other has none. Drag or zoom to inspect both together. Use **Watch storm** to skip to the wind, or rewind to year one to play all ten years.
+[Open the Nāʻālehu example](https://ka-moamoa.github.io/ulu-grove/?example=naalehu#compare) and press **Play**. A fictional field at the town shortcut uses the archived Iselle sequence. Layout A has 12 trees without rows. Layout B has eight trees behind north and east windbreaks and adds one more tree in year six. The example saves separately from your own work.
+
+1. [Drop a pin](https://ka-moamoa.github.io/ulu-grove/#map) and choose **Use this site**. Choose **Edit layout A** to plant, move or remove trees and beds. Switch to **Layout B** to design its alternative. Choose **Done**.
+2. Choose [Add storm](https://ka-moamoa.github.io/ulu-grove/#planstorm). Both layouts use the same wind sequence and timing. With a new pin the default replay uses archived hourly WRF forecasts near your location. Pick a year and recovery period, then choose each layout’s row heights and edges. Leave all edges clear on one side to test an open field.
+3. Choose **Play A and B**. The regular timeline runs from year one through ten. Both cameras move together. At 1× the storm takes six seconds at the gold marker. The default hits in year five. You can pause, change speed, switch views, or choose **Replay storm**. Scrubbing to the marked year shows the result after the event.
+4. Compare each layout’s harvest with its own no-storm harvest. The percentage lost helps compare different numbers of trees. In the three-year example each affected tree carries two thirds of its original penalty in year six, one third in year seven and none in year eight. Its age-based yield can rise during recovery. The **10-year report** shows the production lost across all affected years and the amount retained.
+
+**Save storm** keeps the setup paused in year one. After changing either planting, return to [Compare](https://ka-moamoa.github.io/ulu-grove/#compare) and replay. The storm and both layouts save together on the device. **Remove storm** preserves the planting designs and rows. The plan file includes the pin, so share it only if you want the recipient to have that location.
+
+## Isolate the effect of a windbreak on one planting
+
+[Open the paired storm trial](https://ka-moamoa.github.io/ulu-grove/#recovery) and press **Play**. You can also choose **Try one planting with and without a windbreak** in the storm setup. Two cameras follow the same planting and terrain. One field has the selected windbreaks and the other has none. Drag or zoom to inspect both together. Use **Watch storm** to skip to the wind, or rewind to year one to play all ten years.
 
 The starter example brings a hypothetical 45 kt east wind through layout A in year five. An 8 m row stands on the east edge. Playback starts one year before the storm. Each year takes three seconds at 1×, plus a six-second storm while tree age stays fixed. Pause anywhere. Seeking to the storm year shows the result after the wind has passed. **Results** compares annual ʻulu production to a no-storm baseline and exports the three series in one CSV.
 
@@ -26,7 +37,7 @@ The starter example brings a hypothetical 45 kt east wind through layout A in ye
 | 8 | 1,500 | 1,500 | 1,500 |
 | All ten years | 7,440 | 7,094.4 | 7,057.5 |
 
-**Settings** lets you choose layout A or B, the year of impact, one to five years to full production, windbreak edges and height, wind data, loss at 30 kt and maximum possible shelter. Opening the trial from **Storms** uses your selected wind source and rows. A pinned WRF event or an applied wind test also carries over. If there are no rows, the trial supplies the example east row. Settings inside the trial last until you return to the planner. A manual setback is included on both sides. The trial substitutes its event for any existing one-year wind loss and leaves the saved plans unchanged.
+**Settings** lets you choose layout A or B, the year of impact, one to five years to full production, windbreak edges and height, wind data, loss at 30 kt and maximum possible shelter. Opening the trial from **Storms** uses your selected wind source and rows. A pinned WRF event or an applied wind test also carries over. If there are no rows, the trial supplies the example east row. Settings inside the trial last until you return to the planner. A manual setback is included on both sides. The trial substitutes its event for the scheduled storm and leaves the saved plans unchanged.
 
 **Exposure and recovery.** The display shows average wind speed across tree tops. Each tree's own highest shelter-adjusted speed determines its initial loss under the windbreak calculation below. Airport and model samples run in order with equal screen time, with a gradual entrance and exit for display. For a storm in year S with recovery duration R, the penalty in year Y from S onwards is `initial loss × max(0, 1 − (Y − S) / R)`. Apply that percentage to each year's age-based harvest after any manual setback. Even a tree too young to bear can carry a penalty forward. Trees planted later escape the storm. The bars show the share of each year's no-storm harvest retained. Empty years have no baseline crop. Cumulative pounds lost in earlier years stay lost.
 
@@ -37,7 +48,7 @@ The starter example brings a hypothetical 45 kt east wind through layout A in ye
 1. [Open the island map](https://ka-moamoa.github.io/ulu-grove/#map). Tap land, choose a town or enter decimal coordinates such as `19.69, -155.13`. Try Hilo and Kailua-Kona in **Go to town**. Compare rainfall in the driest month and the directions of the strongest winds.
 2. Switch between **Terrain**, **Rainfall**, **Soil** and **Wind**. **Sources** explains the resolution and uncertainty at the pin. Choose **Use this site** to tilt the 3D block, see planting guidance and enable local wind replays. Both layouts share the site.
 3. Choose **Preview rows for B** to inspect an alternative with ʻulu rows near the contour, ʻuala beds and windbreaks facing the leading strong-wind sector. Confirm **Replace layout B** only if you want to keep the trial. A stays intact. You can also test the suggested windbreak edges on the current layout.
-4. Choose **Replay storms** and compare the hourly wind model at the pin during Iselle or Hone with airport observations. Check whether the proposed row still offers shelter as the wind turns.
+4. Choose **Compare A and B in a storm** to play the shared event. For a closer look, choose **Replay storms** and compare the hourly wind model at the pin during Iselle or Hone with airport observations. Check whether the proposed row still offers shelter as the wind turns.
 
 The terrain display approximates a slope. Verify contour, soil depth, drainage and exposure on foot. The layers guide field checks and leave the harvest benchmark unchanged. See the [atlas guide](atlas/README.md) for methods, limitations and credits. **UH Rainfall Atlas of Hawaiʻi data are provided for noncommercial use with attribution** under the [Atlas terms](https://rainfall.geography.hawaii.edu/how-to-cite).
 
@@ -80,9 +91,9 @@ Try adding a south row at Kona. Replay the reports to see how the footprint chan
 
 The single-edge comparison uses the highest sampled wind speed in the chosen sequence. It counts 25 m² per square with any modeled reach, with each edge tested alone at the selected height. Tied edges share the label. It describes potential ground coverage at that moment. It does not rank whole-storm performance, crown protection or crop value.
 
-**Loss test.** The map shows one moment. **Test settings** compares the whole sequence with and without barriers. For each tree, the model reduces each wind speed by the shelter weight times an assumed maximum reduction (initially 30%). It takes the highest remaining speed in knots, then applies a single harvest loss fraction of `min(1, assumed loss at 30 kt × (peak / 30)²)`. The default loss at 30 kt is 25%. Both percentages and the response curve are unvalidated scenarios. Gusts and rain do not drive loss. The model omits flooding, tree death, regrowth and effects on forage and co-crop production.
+**Loss test.** The map shows one moment. **Test settings** compares the whole sequence with and without barriers. For each tree, the model reduces each wind speed by the shelter weight times an assumed maximum reduction (initially 30%). It takes the highest remaining speed in knots, then applies a single harvest loss fraction of `min(1, assumed loss at 30 kt × (peak / 30)²)`. The default loss at 30 kt is 25%. Both percentages and the response curve are unvalidated scenarios. Gusts and rain do not drive loss. The model omits flooding, tree death, structural branch regrowth and effects on forage and co-crop production.
 
-Loss stays a preview until you apply it to one year in both layouts. It acts on harvest remaining after any manual setback. Editing a windbreak or weather setting recalculates the applied loss. The CSV includes preview losses, the year of application, updated totals, peak wind geometry and grazing results for all twenty layout-years. Earlier orchard-only plan files open with the starter grazing and storm settings.
+Scheduling a storm or applying a wind test affects both layouts, after any manual setback. Editing a planting, windbreak or weather setting recalculates impact and recovery. The CSV includes a hypothetical impact if the storm hit in each year, plus the scheduled scenario’s annual and cumulative losses, no-storm benchmarks and retained percentages. It covers all twenty layout-years. Older plans with a one-year wind loss retain that behavior until you change the recovery duration.
 
 ## How to read the numbers
 
@@ -116,6 +127,7 @@ For browser checks, use `npx playwright install chromium` then `npm run test:bro
 - `src/scene.js`, `src/land.js`, `src/farm.js` and `src/crops.js` generate the landscape and crops in Three.js.
 - `src/main.js` handles editing, reporting, comparison and local files.
 - `src/time.js` controls elapsed time and keyboard stepping. `src/scene.js` interpolates the two layouts and `src/crops.js` attaches growing fruit to branches.
-- `src/recovery.js` calculates the paired runs, cumulative peak damage and CSV. `src/stormTrial.js` controls playback and the report, `src/stormMethods.js` explains assumptions, and `src/squall.js` animates the passing storm and canopy changes.
+- `src/planStorm.js` handles the shared storm settings, live comparison and report. `src/windControls.js` supplies controls to both storm views. `src/fieldwork.js` applies per-tree penalties to both plans and exports all twenty annual results.
+- `src/recovery.js` calculates the two wind traces, running peak damage and one-planting trial CSV. `src/stormTrial.js` controls playback and the report, `src/stormMethods.js` explains assumptions, and `src/squall.js` animates the passing storm and canopy changes.
 - `src/guide.js` builds the explanations and live calculations in the field guide.
 - `licenses/` contains notices for Three.js, Lucide, Manrope and IBM Plex Mono. These are embedded in the HTML.

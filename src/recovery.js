@@ -1,47 +1,15 @@
-// A paired what-if run. Neither branch writes through to the grower's saved
-// plans. Both start from the same crop ages and annual manual setback.
+// Storm replay for the grower's two plans and the separate paired trial.
+// Both read the saved state and return independent wind traces.
 import {cells,run} from './model.js'
-import {compass,eventImpact,eventName,frameImpact,lengths,lossFraction,peakIndex,pointFor,restore,sampleSeries,sites,visit} from './fieldwork.js'
+import {applyRecovery,compass,eventImpact,eventName,frameImpact,lengths,lossFraction,peakIndex,pointFor,project,restore,sampleSeries,sites,stormPenalty,visit} from './fieldwork.js'
 
 const zeros=()=>Array(cells.length).fill(0)
-function penalty(a,damage){
- let lost=0
- for(const t of a.details)if(t?.kind==='ulu')lost+=t.lb*damage[t.id]
- return Math.min(lost,a.base)
-}
 
-// Fraction of the original shock left. Later plantings have no initial shock.
-// A zero duration and a one-year duration both affect only the storm year.
-function carry(elapsed,years){
- if(elapsed===0)return 1
- if(elapsed<0||elapsed>=years)return 0
- return (years-elapsed)/years
-}
-
-function branch(baseline,layout,weather,herd,frames,year,years){
- const rows=structuredClone(baseline)
- const a=rows[year-1]
- const grazing=visit(a,layout,herd)
- const event=eventImpact(a,layout,weather,frames,grazing)
- // Compute fractions from speed, including trees too young to be bearing.
- // The saved one-year loss in project() must not be charged a second time.
- const hit=event.peaks.map(kt=>lossFraction(kt,weather))
- let total=0
- for(const row of rows){
-  row.base=row.lb
-  row.carry=carry(row.year-year,years)
-  row.damage=hit.map(d=>d*row.carry)
-  row.lost=penalty(row,row.damage)
-  row.lb=row.base-row.lost
-  row.total=total+=row.lb
-  // Leave details[].lb and radius intact. The animation applies damage to
-  // those baseline visuals separately from the annual harvest readout.
- }
-
+function windTrace(a,layout,weather,frames,grazing){
  // Prefix maxima make seeking repeatable in both directions, independent
  // of skipped animation frames. No summing of repeated wind observations.
  const highest=zeros()
- const trace=frames.map(obs=>{
+ return frames.map(obs=>{
   const wind=zeros()
   for(const t of frameImpact(a,layout,weather,obs,grazing).tree){
    wind[t.id]=t.kt
@@ -49,7 +17,21 @@ function branch(baseline,layout,weather,herd,frames,year,years){
   }
   return {wind,damage:highest.map(kt=>lossFraction(kt,weather))}
  })
- return {rows,trace}
+}
+
+// Both real layouts experience the same event. Their ages, plantings and
+// barriers can differ. Reuse the calculated rows, including original baseLb.
+export function plannedStorm(d,data){
+ if(!d.field.weather.apply)return null
+ const {field,settings}=restore(d)
+ const weather=field.weather,year=weather.apply,years=weather.recovery??1
+ const rows=data??project(d)
+ const frames=sampleSeries(weather),index=peakIndex(frames)
+ const trace=rows.map((series,i)=>{
+  const a=series[year-1]
+  return windTrace(a,field.layouts[i],weather,frames,a.grazing)
+ })
+ return {year,years,field,settings,weather,frames,peakIndex:index,peak:frames[index],rows,trace}
 }
 
 export function experiment(state,plan,opts={}){
@@ -70,7 +52,14 @@ export function experiment(state,plan,opts={}){
  }})
  const frames=sampleSeries(field.weather),index=peakIndex(frames)
  const baseline=run(plans[plan],settings,site)
- const pair=field.layouts.map(l=>branch(baseline,l,field.weather,field.herd,frames,year,years))
+ const pair=field.layouts.map(layout=>{
+  const rows=structuredClone(baseline)
+  const a=rows[year-1],grazing=visit(a,layout,field.herd)
+  const event=eventImpact(a,layout,field.weather,frames,grazing)
+  // Keep the original details for the trial's paired visual animation.
+  applyRecovery(rows,field.weather,event,year,years)
+  return {rows,trace:windTrace(a,layout,field.weather,frames,grazing)}
+ })
  return {plan,year,years,field,settings,weather:field.weather,frames,peakIndex:index,peak:frames[index],
   rows:pair.map(b=>b.rows),trace:pair.map(b=>b.trace)}
 }
@@ -92,7 +81,7 @@ export function passage(sim,p){
   const loss=t<ramp?current.map(v=>lossFraction(v,sim.weather)):sample.damage.slice()
   wind.push(current)
   damage.push(loss)
-  lb.push(a.base-penalty(a,loss))
+  lb.push(a.base-stormPenalty(a,loss))
  }
  return {index,utc:obs.utc,gust:obs.gust,envelope,kt:obs.kt*envelope,from:obs.from,wind,damage,lb}
 }

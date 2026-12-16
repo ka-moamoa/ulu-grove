@@ -94,7 +94,7 @@ export function makeScene(canvas,select,hover){
    return {g,ring,line,mulch,bed}
  }))
  const layers=landuse(surface,roots)
- let weather,panels,previousCamera
+ let weather,panels,previousCamera,paired=false
  const still=matchMedia('(prefers-reduced-motion: reduce)')
  let lastTick=0,sim=false
  let width,height,az=.34,el=.69,zoom=1,tx=0,tz=0,mode='grove',plan=0,split=.5,active=-1,editing=false,dirty=true
@@ -138,7 +138,7 @@ export function makeScene(canvas,select,hover){
   m.bed.visible=!tree&&mode==='crowns'
   m.body.visible=!(mode==='crowns'&&tree)
  }
- function growth(m,i,from,to,t){
+ function growth(m,i,from,to,t,beforeStorm=false){
   const d=from||to
   const presence=from&&to?1:from?ease(1-t):ease(t)
   m.g.visible=!!d&&presence>0
@@ -157,14 +157,17 @@ export function makeScene(canvas,select,hover){
   m.canopy.morphTargetInfluences[0]=0
   m.body.matrixAutoUpdate=!pinned
   if(pinned){m.body.updateMatrix();m.body.matrix.premultiply(level)}
-  const start=from?.lb>0?1:0,end=to?.lb>0?1:0
+  // The animated passage applies damage separately. Start from the crop
+  // before that event, even if its final harvest was a total loss.
+  const start=(beforeStorm?(from?.baseLb??from?.lb):from?.lb)>0?1:0
+  const end=(beforeStorm?(to?.baseLb??to?.lb):to?.lb)>0?1:0
   const fruitScale=start+(end-start)*ease(t)
   m.fruit.visible=fruitScale>0
   m.fruit.morphTargetInfluences[0]=1-fruitScale
   m.ring.scale.setScalar(radius);m.line.scale.setScalar(radius)
   m.mulch.scale.setScalar(.62*presence+f*.84)
  }
- function tween(nextA,nextB,fraction){
+ function tween(nextA,nextB,fraction,beforeStorm=false){
   if(!current[0])return
   const t=Number.isFinite(fraction)?clamp(fraction,0,1):0
   for(let j=0;j<2;j++){
@@ -172,16 +175,19 @@ export function makeScene(canvas,select,hover){
    // Annual details are sparse, including an entirely empty first year.
    for(let i=0;i<models[j].length;i++){
     if(from[i]&&to[i]&&from[i].kind!=='ulu')continue
-    growth(models[j][i],i,from[i],to[i],t)
+    growth(models[j][i],i,from[i],to[i],t,beforeStorm)
    }
   }
-  if(mode==='storms')layers.tween(models)
+  if(mode==='storms'&&!beforeStorm)layers.tween(models)
   // Reuse the shadow map between small growth changes on mobile GPUs.
   const now=performance.now()
   if(t===0||t===1||now-lastShadow>=70){dirty=true;lastShadow=now}
   request()
  }
  function update(a,b,s,field,impacts,obs,terrain=null){
+  // Every annual snapshot is also a complete reset when playback stops,
+  // an event is removed, the plan changes or a new view opens.
+  weather?.clear()
   slope(terrain)
   sim=mode==='pasture'||mode==='storms'||(mode==='site'&&pinned&&!editing)
   layers.update(a,b,field,mode,impacts,obs,pinned?level:null)
@@ -198,11 +204,12 @@ export function makeScene(canvas,select,hover){
   dirty=true;request()
  }
  function passage(state){
-  if(mode!=='recovery'||!current[0])return
+  if(!current[0])return
   weather??=squall(surface,roots,scene,sun,sky,layers)
-  panels=state.rects
-  tween(state.next?.[0],state.next?.[1],state.phase||0)
-  weather.update(state,models,pinned?level:null,still.matches,current[0].year)
+  if(paired&&state.rects)panels=state.rects
+  tween(state.next?.[0],state.next?.[1],state.phase||0,true)
+  weather.update(state,models,pinned?level:null,still.matches,current[0].year,mode)
+  if(mode==='storms')layers.tween(models)
   dirty=true
  }
  // Fit both cameras to the same fixed envelope. Solve in perspective so
@@ -269,7 +276,9 @@ export function makeScene(canvas,select,hover){
   const dist=(framed?Math.max(86*height/fitWidth,phone?54*height/fitHeight:69):Math.max(el>1.45?66:59,82/ar))/zoom
   const shiftX=framed?(left-right)/(2*width):width>850?.047:0
   const shiftY=phone&&framed?(sim?-.164:-.143):height<590?0:phone?-.018:-.028
-  scene.fog.near=Math.max(20,dist-12);scene.fog.far=dist+139
+  const power=weather?.power||0
+  scene.fog.near=Math.max(4,Math.max(20,dist-12)-power*15)
+  scene.fog.far=dist+139-power*77
   const towardCamera=rise(Math.sin(az),Math.cos(az))
   const elevation=pinned?Math.max(el,.27+Math.atan(towardCamera)):el
   if(sightline(az,elevation,pinned))dirty=true
@@ -282,7 +291,11 @@ export function makeScene(canvas,select,hover){
  }
  function draw(){
   animation=0
-  if(mode==='recovery'){pairedDraw();return}
+  if(paired&&panels){
+   pairedDraw()
+   if(mode==='split')sendLabels()
+   return
+  }
   cam()
   const now=performance.now()
   layers.tick(still.matches?0:now)
@@ -369,7 +382,7 @@ export function makeScene(canvas,select,hover){
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.0014),.72,3.5);request()},{passive:false})
  function control(cmd){
   if(cmd==='plus'||cmd==='minus')zoom=clamp(zoom*(cmd==='plus'?1.21:1/1.21),.72,3.5)
-  if(cmd==='home'){az=mode==='recovery'?.14:pinned?0:.34;el=.69;zoom=1;tx=tz=0}
+  if(cmd==='home'){az=paired?.14:pinned?0:.34;el=.69;zoom=1;tx=tz=0}
   if(cmd==='above'){el=89.8*rad;az=0;zoom=1;tx=tz=0}
   if(cmd==='turn')az+=Math.PI/4
   if(cmd==='low'){el=.32;az=.19;zoom=1.27;tx=tz=0}
@@ -379,15 +392,16 @@ export function makeScene(canvas,select,hover){
  return {update,tween,passage,project,control,setLabels:cb=>sendLabels=cb,
   view(opts){
    if(plan!==opts.plan||mode!==opts.mode)dirty=true
-   if(mode!=='recovery'&&opts.mode==='recovery'){
+   const pair=opts.mode==='recovery'||(opts.mode==='split'&&opts.paired===true)
+   if(pair!==paired||mode!==opts.mode)panels=null
+   if(!paired&&pair){
     previousCamera=[az,el,zoom,tx,tz]
     az=.14;el=.69;zoom=1;tx=tz=0
     clearTimeout(lastTick)
-   }else if(mode==='recovery'&&opts.mode!=='recovery'){
-    weather?.clear();panels=null
+   }else if(paired&&!pair){
     ;[az,el,zoom,tx,tz]=previousCamera
    }
-   activeTool=opts.tool
+   paired=pair;activeTool=opts.tool
    ;({mode,plan,split,active,editing}=opts)
    marks.visible=mode==='site'
    grid.visible=editing||mode==='pasture'||mode==='site'||mode==='crowns'

@@ -2,6 +2,13 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {yearMs,rates,advance,snapshot,stepYear,stormMs,durationMs,trialFrame,trialTime} from './src/time.js'
 
+test('a tiny timing error cannot skip the storm or prevent the final frame',()=>{
+ for(const y of [1,5,10]){
+  const hit=(y-1)*yearMs
+  assert.deepEqual(trialFrame(hit-1e-9,y),{year:y,phase:0,progress:0})
+  assert.deepEqual(trialFrame(hit+stormMs-1e-9,y),{year:y,phase:0,progress:null})
+ }
+})
 test('the storm takes its own time while the age of both plantings stays fixed',()=>{
  for(const stormYear of [1,5,10]){
   const hit=(stormYear-1)*yearMs
