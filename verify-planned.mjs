@@ -149,6 +149,10 @@ async function check(mobile){
   assert.equal(await field('year').inputValue(),'5')
   assert.equal(await field('years').inputValue(),'3')
   await shot('pin')
+  // This existing check isolates the row-only curve, without neighboring
+  // crown shelter. verify-automatic exercises the new exposure mode.
+  assert.equal(await field('automatic').inputValue(),'1')
+  await field('automatic').selectOption('0')
   await field('event').selectOption('3')
   await form.locator('#rcAssumptions summary').click()
   for(const [name,value] of Object.entries({speed:45,bearing:90,loss:25,reduction:30,height0:8})){

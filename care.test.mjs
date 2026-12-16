@@ -56,7 +56,13 @@ test('individual recovery times share the original impact and change only the se
  delete plain.field.layouts[1].care
  const ordinary=project(plain),[a,b]=project(d)
  assert.deepEqual(a,ordinary[0])
- assert.deepEqual(b.slice(0,5),ordinary[1].slice(0,5))
+ assert.deepEqual(b.slice(0,4),ordinary[1].slice(0,4))
+ // Recovery choices are metadata on the impact row. Only later harvests change.
+ const {outcomes,...atImpact}=b[4],{outcomes:defaultOutcomes,...control}=ordinary[1][4]
+ assert.deepEqual(atImpact,control)
+ assert.deepEqual([outcomes[0].years,outcomes[2].years],[1,5])
+ assert.equal(defaultOutcomes[0].manual,false)
+ assert.equal(outcomes[0].manual,true)
  assert.equal(b[4].damage[0],.25)
  assert.equal(b[4].damage[2],.25)
  for(let i=5;i<10;i++){

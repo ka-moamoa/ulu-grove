@@ -4,7 +4,7 @@ export const sequence=(n,first=1)=>Array.from({length:n},(_,i)=>first+i)
 export const select=(label,key,values,now,first=0)=>`<label>${label}<select name="${key}">${values.map((v,i)=>`<option value="${i+first}"${now===i+first?' selected':''}>${v}</option>`).join('')}</select></label>`
 export const num=(label,key,value,max,min=0)=>`<label>${label}<input name="${key}" type="number" value="${value}" min="${min}" max="${max}" step="1" required></label>`
 
-export function windFields(w){
+export function windFields(w,extra=''){
  return ` <div class="rcFields">
   ${select('Event','event',eventOptions(w),w.event)}
   <div data-source="3">${num('Speed (kt)','speed',w.speed,120)+num('From (degrees)','bearing',w.bearing,360)}</div>
@@ -14,7 +14,8 @@ export function windFields(w){
  <p class="mini" id="rcSourceNote"></p>
  <details id="rcAssumptions"><summary>Loss and shelter assumptions</summary>
  <div class="rcFields">${num('Loss at 30 kt (%)','loss',w.loss,100)+num('Maximum wind reduction (%)','reduction',w.reduction,75)}</div>
- <p class="mini">Loss scales with wind speed squared. Each year removes an equal share of the original penalty. These rates are illustrative.</p>
+ ${extra}
+ <p class="mini">Survivors’ crop loss scales with wind speed squared. Each year removes an equal share of the original penalty. These rates are illustrative.</p>
  </details>
 `
 }

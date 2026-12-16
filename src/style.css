@@ -823,3 +823,25 @@ body.stormPair header{z-index:4}
  .rcReport td,.rcReport th{padding-inline:3px;font-size:11px}
  #rcForm .rcFields label{align-content:end}
 }
+
+#planStorm .autoGroup{border-block:1px solid var(--line);padding:12px 0;margin:12px 0}
+#planStorm .autoGroup .rcFields{display:flex;align-items:end}
+#planStorm .autoGroup select:disabled,#planStorm .autoGroup input:disabled{opacity:.48}
+#planStorm .autoGroup label:first-child{flex:1.3}
+#planStorm #autoHelp,#windDetail small{margin-top:7px}
+#planStorm .impactCount{color:var(--a);font-weight:700;margin-top:2px}
+#planStorm fieldset+fieldset .impactCount{color:var(--b)}
+#planStorm .dialogbar{position:sticky;bottom:-1px;z-index:1;background:#112822;border-top:1px solid var(--line);padding:12px 0}
+#treeLedger{margin-bottom:14px}
+#treeLedger summary{cursor:pointer;color:var(--b);font-weight:700}
+#treeLedger td,#treeLedger th{padding:7px 4px}
+.treeExposure{padding:12px 0;margin-bottom:14px;border-block:1px solid var(--line);color:var(--b)}
+.treeExposure div{display:flex;justify-content:space-between;gap:5px;color:var(--soft);font-size:13px;margin:5px 0}
+.treeExposure small{margin:5px 0}
+.treeExposure div b{color:var(--a)}
+@media(max-width:540px){
+ #planStorm .autoGroup .rcFields{flex-wrap:wrap}
+ #planStorm .autoGroup label:first-child{flex-basis:100%}
+ #treeLedger td,#treeLedger th{font-size:10px;padding:7px 2px}
+ .planStats small{line-height:1.35}
+}

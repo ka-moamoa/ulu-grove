@@ -9,6 +9,8 @@ import {guideSections} from './guide.js'
 import {advance,rates,snapshot,stepYear,yearMs,trialFrame,trialTime,stormMs} from './time.js'
 import {openTrial} from './stormTrial.js'
 import {treeDialog} from './treeCare.js'
+import {autoDefaults} from './fieldwork.js'
+import {windExample} from './windScenario.js'
 import {plannedStorm,passage} from './recovery.js'
 import {planDialog,bindPlan,compareMarkup,measurePair,plannedFrame,paintStorm,stormReport} from './planStorm.js'
 const icons={fence:Fence,pin:MapPin,trees:Trees,layers:Layers,split:Columns2,save:Save,book:BookOpen,shovel:Shovel,slide:ChevronsLeftRight,map:Map,view:Mountain,turn:RotateCw,plus:Plus,minus:Minus,home:Scan,goal:Trophy,tune:SlidersHorizontal,report:ChartNoAxesCombined,reset:RotateCcw,play:Play,pause:Pause,arrow:ArrowRight,switch:ArrowLeftRight,x:X,check:Check,kalo:Sprout,uala:Leaf,inspect:MousePointer2,undo:Undo2,erase:Eraser,copy:Copy,wind:Wind,sun:Sun,wet:Droplets,down:Download,open:Upload,move:Move,next:ChevronRight,ulu:TreeDeciduous,circles:Blend}
@@ -27,8 +29,14 @@ const colours=['#e3efd9','#ffac50','#64d6ff','#ffdd6e']
 const dot=(n,label)=>`<div><i class="dot" style="background:${n}"></i>${label}</div>`
 const query=new URLSearchParams(location.search)
 const trial=query.get('trial')==='edges'
-const example=!trial&&query.get('example')==='naalehu'
-const initialField=trial?edgeTrial:example?naalehuExample:start
+const windDemo=!trial&&query.get('example')==='wind'
+const example=windDemo||!trial&&query.get('example')==='naalehu'
+function newField(){
+ const d=start()
+ d.field.weather.auto={...autoDefaults}
+ return d
+}
+const initialField=trial?edgeTrial:windDemo?windExample:example?naalehuExample:newField
 let state=initialField(),history=[],scene,data,mode='grove',year=8,plan=0,active=-1,tool='inspect',editing=false,split=.5,notice,modal='',move=-1,baseYear=1,baseV=0,aim=0
 let playing=false,phase=0,rate=1,timer,lastTick,yearStep=0
 let profile=null,fetching=false
@@ -75,7 +83,7 @@ function chooseLocation(){
 }
 
 let frames,frame=0,running=false,loop,lastSource='',lastPins='',prevMode=''
-const key=trial?'ulu-grove:edges:v1':example?'ulu-grove:naalehu:v1':'ulu-grove:plans:v1'
+const key=trial?'ulu-grove:edges:v1':windDemo?'ulu-grove:wind:v1':example?'ulu-grove:naalehu:v1':'ulu-grove:plans:v1'
 try{const local=localStorage.getItem(key);if(local)state=restore(JSON.parse(local))}catch{}
 all('[data-icon]').forEach(node=>node.innerHTML=ic(node.dataset.icon))
 $('planPair').innerHTML=compareMarkup(ic)
@@ -202,6 +210,11 @@ function animateField(){
  if(scheduled){
   const stateNow=plannedFrame(scheduled,year,phase,progress)
   if(paired())stateNow.rects=rects
+  if(mode==='storms'&&progress==null){
+   // This view steps through individual observations instead of showing
+   // the final shelter map continuously after a barrier failure.
+   stateNow.rowFall=stateNow.rows.map(a=>Number(a.storm.failureIndex>=0&&frame>=a.storm.failureIndex))
+  }
   scene.passage(stateNow)
   paintStorm(scheduled,stateNow,mode,plan,paired())
  }else if(year<10)scene.tween(data[0][year],data[1][year],phase)
@@ -251,8 +264,9 @@ function tip(i,e){
   t.textContent=cells[i].label+' · '+({outside:'Add to pasture',bed:'Bed fenced out',grass:g.allowed[i]?'Grazing area':'Deferred paddock',guard:'Guarded tree',defer:'Young tree',trunk:'Check bark'})[g.flags[i]];return}
  if(mode==='storms'){
   const a=data[plan][year-1],l=state.field.layouts[plan],w=state.field.weather,obs=frames[frame]
-  const impact=frameImpact(a,l,w,obs,a.grazing),tree=impact.tree.find(t=>t.id===i)
-  const top=tree?'Tree top '+(tree.fraction?'in lee':'exposed')+' · '+f(tree.kt,1)+' kt':null
+  const failed=a.storm.failureIndex>=0&&frame>=a.storm.failureIndex
+  const impact=frameImpact(a,l,w,obs,a.grazing,failed),tree=impact.tree.find(t=>t.id===i)
+  const top=tree?'Tree top '+(tree.rowPct?'in lee':tree.canopyPct?'behind ʻulu':'exposed')+' · '+f(tree.kt,1)+' kt':null
   t.innerHTML=`<b>${cells[i].label} · From ${card(obs.from)}</b><small>${obs.kt?top||(impact.band[i]?'Ground in lee':'Ground exposed'):'Calm'}</small>`;return
  }
  t.innerHTML=`<b>${cells[i].label} · ${p?names[p.kind]:'Open ground'}</b><small>${mode==='site'?zoneNames[state.site[i]]:!p?'5 × 5 m square':!d?year<p.start?'Starts in year '+p.start:'Tree lost after storm':p.kind==='ulu'?f(d.lb,1)+' lb · '+f(d.radius*2,1)+' m crown':f(d.open,1)+' of 16 m² open'}</small>`
@@ -553,7 +567,7 @@ function show(k){
  }
  const focus=document.activeElement?.dataset.prop
  $('dialogbody').innerHTML=h
- if(k==='planstorm')bindPlan(state,data,schedulePlan)
+ if(k==='planstorm')bindPlan(state,schedulePlan)
  if(!$('modal').open)$('modal').showModal()
  else if(focus)$('modal').querySelector('[data-prop="'+focus+'"]')?.focus()
 }

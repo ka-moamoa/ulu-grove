@@ -39,6 +39,21 @@ During Tropical Storm Fay, a [Florida field study, figures 10–13](https://proj
 
 The severe stress test separates crop loss on surviving trees from trees lost and replaced. Compare intact and failed rows. Tree losses and the number saved by intact rows are **assumptions supplied by the grower**. The wind calculation cannot predict either count or when a row fails.
 
+## How sensitive is automatic tree loss?
+
+[Play a hypothetical 75 kt wind from the east](https://ka-moamoa.github.io/ulu-grove/?example=wind#compare). This is a custom stress test near the Nāʻālehu shortcut. For this example the year-five crop loss assumption is 15% at 30 kt, survivor recovery takes three years and replacement starts the following year. The open layout has 12 trees. Layout B has eight trees behind an 8 m east row at impact and one later planting. A and B differ in both spacing and windbreaks. Totals include all ten years.
+
+| Assumed loss threshold at the crown | A lost of 12 | B lost of 8 | A harvest (lb) | B harvest (lb) |
+|---|---:|---:|---:|---:|
+| 65 kt | 12 | 8 | 60 | 45 |
+| 70 kt | 12 | 2 | 60 | 3,475 |
+| 75 kt | 3 | 0 | 5,160 | 4,607 |
+| 80 kt | 0 | 0 | 6,846 | 4,607 |
+
+In B, the windbreak reduces the modeled 75 kt by 5.3% at E1. The nearest upwind ʻulu at G1 reduces the remaining wind by another 4.7%. E1 sees **67.7 kt**. Move G1 to G2 and E1 sees **71.0 kt**. At the 70 kt setting the model changes E1 from damaged to lost. With the original B planting and just the east row removed, all eight trees cross 70 kt.
+
+The model checks every sample against a sharp cutoff. The field starts with fixed crowns, even if a neighboring tree falls during the storm. The optional row failure setting removes row shelter once incoming wind reaches that speed. These are simplifying assumptions. No study above establishes 70 kt as a local ʻulu failure speed, a nearby-tree reduction factor or a probability of death. A different threshold can even reverse which design has the larger ten-year harvest. Use the comparison to identify trees to monitor and assumptions to test.
+
 ## What one surviving tree is worth in the simulation
 
 [Play the severe example](https://ka-moamoa.github.io/ulu-grove/?example=naalehu#severe). Suppose twelve trees lose their entire year-five crop. Any tree retained needs three years to regain its age-based yield. A tree lost is replaced in year six. The [Co-op table](https://ulu.coop/cultivars) gives the replacement its first 5 lb at age five, in year ten. All yields below assume a suitable site and management. The Co-op describes a wider range of first bearing ages, so the exact timing is uncertain.

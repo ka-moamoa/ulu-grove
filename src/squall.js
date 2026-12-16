@@ -178,7 +178,6 @@ export function squall(surface,roots,scene,sun,sky,layers){
   const gust=reduced?0:Math.sin(t*5)+.46*Math.sin(t*11.7)
   const lean=force*(.155+.029*gust)
   layers.bend(dx*lean,dz*lean,state.rowFall)
-  const fallHeading=(state.fallFrom??state.peak?.from??state.from??0)*Math.PI/180
   axis.set(dz,0,-dx)
   for(let j=0;j<2;j++){
    const [leaves,fruit]=debris[j]
@@ -194,7 +193,10 @@ export function squall(surface,roots,scene,sun,sky,layers){
     m.body.matrixAutoUpdate=false
     m.body.updateMatrix()
     m.body.matrix.premultiply(bend.makeRotationAxis(axis,flex*(1-fall)))
-    if(fall)topple(m.body.matrix,id,fall,fallHeading,level)
+    if(fall){
+     const bearing=Array.isArray(state.fallFrom)?state.fallFrom[j]?.[id]:state.fallFrom
+     topple(m.body.matrix,id,fall,(bearing??state.peak?.from??state.from??0)*Math.PI/180,level)
+    }
     if(level)m.body.matrix.premultiply(level)
     // Mapped damage controls visible loss. Regrowth reverses the same branch
     // changes, so moving the timeline in either direction gives the same frame.

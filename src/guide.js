@@ -1,6 +1,7 @@
 import {reference} from './model.js'
 import {intake} from './fieldwork.js'
 import {evidence} from './severeUI.js'
+import {windRules} from './windScenario.js'
 
 const link=(href,title)=>`<a href="${href}" target="_blank" rel="noopener noreferrer">${title}</a>`
 const fmt=(n,places=1)=>n.toLocaleString('en-US',{maximumFractionDigits:places})
@@ -87,11 +88,12 @@ export function guideSections({state,data,year,plan,profile,trial}){
    <h4>What happens in later years?</h4>
    <p>Each tree present at impact carries its own penalty, even if too young to bear. Later plantings escape the event. In the three-year example, year five takes the full penalty, year six takes two thirds, year seven one third and year eight none. Each fraction applies to the current year’s crop. Lost pounds stay lost in the ten-year total.</p>
    <p>Editing trees, rows or weather updates both the report and CSV. <strong>Remove storm</strong> keeps the layouts. The separate <strong>One-planting trial</strong> compares the same planting with and without windbreaks and leaves your plans unchanged.</p>
+   ${windRules(w)}
    <h4>Tap the markers on your trees</h4>
    <p><strong>Amber</strong> shows the current annual yield penalty. It clears when the penalty ends. A <strong>red ×</strong> shows an assumed loss until you replace that tree. <strong>Teal Y1, Y2…</strong> tracks a replacement’s age. In Grove or Compare you can tap a marker to adjust a tree’s recovery, mark it lost, keep a gap or change the replant year. The editor also has <strong>Recovery or replacement</strong> on each affected ʻulu.</p>
    <p>Your choices are scenario inputs. They stay with the plan when you change winds or windbreaks. Removing the storm clears them. Moving or changing a tree’s planting year clears its individual choice. A gap or replacement changes canopy and grazing area from the following year. Recovering survivors keep their original crown geometry.</p>
    <h4>Could the orchard be lost?</h4>
-   <p>The default curve reaches 100% crop loss at 60 kt and assumes survival. To explore tree loss, use <strong>Severe storm test</strong>. It copies one planting, puts an example row on one side and leaves the other open. Set how many trees are lost in the open, how many a standing row spares and when to replant. Try row failure too. These choices stay separate from the A/B plan.</p>
+   <p>With the default 25% loss at 30 kt, crop loss reaches 100% at 60 kt. The separate tree-loss rule uses each tree’s local peak. To compare fixed loss counts instead, use <strong>Severe storm test</strong>. It copies one planting, puts an example row on one side and leaves the other open. Set how many trees are lost in the open, how many a standing row spares and when to replant. Try row failure too. These choices stay separate from the A/B plan.</p>
    ${evidence()}`
   },
   {

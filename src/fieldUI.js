@@ -74,7 +74,7 @@ export function fieldPanels(state,data,mode,plan,year,index,ticking,ic,switcher)
   return {left,right}
  }
  const frames=sampleSeries(w),obs=frames[index],wn=w.event===2,custom=w.event===3,pinned=w.event>=4
- const effects=data.map((r,i)=>frameImpact(r[year-1],layouts[i],w,obs,r[year-1].grazing)),e=effects[plan]
+ const effects=data.map((r,i)=>frameImpact(r[year-1],layouts[i],w,obs,r[year-1].grazing,r[year-1].storm.failureIndex>=0&&index>=r[year-1].storm.failureIndex)),e=effects[plan]
  const focus=pinned?'<small>Pinned site · UH / PacIOOS · ~6 km grid</small>':custom?numeric('Wind from °','bearing',w.bearing,0,360)+numeric('Speed (kt)','speed',w.speed,0,120):wn?
  choice('Grid point','grid',['Nearest to '+sites[w.station].name,...mini.points.map(cellName)],w.grid)+choice('Simulation','member',['Run 1','Run 2','Run 3','Run 4'],w.member):
  choice('Station','station',fixedPlaces,w.station)
@@ -99,10 +99,10 @@ export function fieldPanels(state,data,mode,plan,year,index,ticking,ic,switcher)
   </div>${hint}<div class="bandkey compactOnly"><span>In lee</span><span>Exposed</span></div>`
  )+group(`<div class="stat"><b>Year ${year} · Loss test</b><span>Full event</span></div>`+
  stat('No row / layout '+('AB'[plan]),f(a.storm.bare,1)+' / '+f(a.storm.lost,1)+' lb')+
- `<small>${w.loss}% at 30 kt is a hypothetical loss.</small>`+
+ `<small>${w.loss}% at 30 kt is a hypothetical loss. ${w.auto?'Tree loss at '+w.auto.limit+' kt at the crown. '+(a.storm.failureIndex>=0&&index>=a.storm.failureIndex?'Windbreak failed.':''):'Use the time-lapse to choose a tree loss threshold.'}</small>`+
  row(act('impact','Test settings')+act('apply',w.apply===year?'Remove loss':'Apply to Y'+year,w.apply===year))+
  (w.apply?`<small class="gold">Active on both layouts in year ${w.apply}</small>`:'')
- )+'<button class="btn full rcLink" data-action="planstorm">Storm time-lapse · Layouts A and B</button><button class="btn full rcLink" data-action="severe">Severe storm test</button>'+bottom
+ )+'<button class="btn full rcLink" data-action="planstorm">Storm time-lapse · Layouts A and B</button><button class="btn full rcLink" data-action="severe">Separate trial · Set loss counts</button>'+bottom
  return {left,right,obs,effects}
 }
 export function impactDialog(state,data,year,title){
@@ -122,15 +122,15 @@ export function impactDialog(state,data,year,title){
  <p class="mini">Regional 36-hour rainfall totals and six sampled 10 m winds per run. The spread illustrates sensitivity. Four runs cannot establish probabilities.</p>`:''
  return title('Storm loss sensitivity')+`<p>${eventName(w)} · ${region(w)} · Year ${year}. ${active}</p>`+
  numeric('Assumed harvest loss at 30 kt (%)','loss',w.loss,0,100)+numeric('Maximum shelter reduction (%)','reduction',w.reduction,0,75)+
- `<p class="mini">These are editable hypotheses. For each tree, the highest modeled wind in the full sequence sets a single loss proportional to wind speed squared, capped at 100%. Reported gusts are displayed separately. A zero reduction tests a failed windbreak.</p>
+ `<p class="mini">These are editable hypotheses. Surviving trees lose a share of harvest proportional to the square of their highest local wind speed, capped at 100%. Reported gusts are displayed separately. A zero reduction tests a failed windbreak.</p>
  <table><tr><th>Year ${year} in lb</th><th>Layout A</th><th>Layout B</th></tr>${labels('Before event',a=>a.potential)}${labels('Loss without barriers',a=>a.storm.bare)}${labels('Loss with layout',a=>a.storm.lost)}${labels('Remaining harvest',a=>a.storm.remaining)}</table>${peakTable(state,data,year)}${ensemble}
- <p class="mini">These loss assumptions are unvalidated. Wind damage, survival, regrowth and flooding require field evidence. If an annual setback is already active, the storm test applies to the remaining harvest.</p>
+ <p class="mini">${w.auto?'The preview includes tree loss from local wind at '+w.auto.limit+' kt. Manual tree choices only affect scheduled results. ':''}These loss assumptions are unvalidated. Wind damage, survival, regrowth and flooding require field evidence. If an annual setback is already active, the storm test applies to the remaining harvest.</p>
  <div class="dialogbar">${act('apply',w.apply===year?'Remove from year '+year:'Apply to year '+year,1)}${act('research','Read the research')}${act('back','Back to field')}</div>`
 }
 function peakTable(state,data,year){
  const {weather:w,layouts}=state.field
  const frames=sampleSeries(w),peak=frames[peakIndex(frames)]
- const refs=data.map((r,i)=>frameImpact(r[year-1],layouts[i],w,peak,r[year-1].grazing))
+ const refs=data.map((r,i)=>frameImpact(r[year-1],layouts[i],w,peak,r[year-1].grazing,r[year-1].storm.failureIndex>=0))
  const line=(name,fn)=>`<tr><td>${name}</td>${refs.map((e,i)=>'<td>'+fn(e,layouts[i],data[i][year-1])+'</td>').join('')}</tr>`
  return `<h3>Peak wind · Year ${year} · ${card(peak.from)} ${f(peak.from)}° · ${f(peak.kt,1)} kt</h3>
  <table><tr><th>Potential shelter</th><th>Layout A</th><th>Layout B</th></tr>
@@ -161,7 +161,7 @@ export function research(title){
  <p>${link('https://www.ctahr.hawaii.edu/oc/freepubs/pdf/PRM-4.pdf#page=2','UH CTAHR PRM-4, table 1')} gives daily dry matter as a share of body weight. Sheep use 1.7% or 4.0% when lactating. Cattle use 2.0% or 2.6%. Demand equals head × weight × days × rate. Enter locally estimated usable kg per hectare after leaving residual forage. No automatic grass yield is assumed.</p>
  <h3>Windbreaks on Hawaiʻi Island</h3>
  <p>Wind comes from the stated bearing, clockwise from true north. On the overhead map north is up. A line reaches a square only if its upwind ray crosses the chosen field edge. The ${link('https://www.fs.usda.gov/nac/assets/documents/agroforestrynotes/an25w01.pdf#page=4','USDA guidance')} identifies strongest shelter at 2–5 row heights and practical reach to 10. The model weakens shelter for oblique winds, short rows and tall crowns. ${link('https://training.oahurcd.org/wp-content/uploads/2024/02/Multi-Purpose_Windbreaks_for_Hawaii__Wilkinson_Elevitch.pdf#page=7','Pacific windbreak guidance')} explains why height matters.</p>
- <p>The colors show possible reach at cell centers. The single-edge comparison counts 25 m² per square reached at peak speed. It compares each row alone at the chosen height. Winds can turn during the storm. The loss test uses the highest modeled wind per tree, a hypothetical reduction and a user-defined loss at 30 knots. Exact weights, crown heights and responses are illustrative. The recovery scenario reduces each tree’s initial penalty in equal yearly steps. The weather replay cannot infer row or tree failure. Both can be imposed in the severe storm test. Terrain acceleration and runoff are omitted.</p>
+ <p>The colors show possible reach at cell centers. The single-edge comparison counts 25 m² per square reached at peak speed. It compares each row alone at the chosen height. Winds can turn during the storm. The loss test uses the highest modeled wind per tree, a hypothetical reduction and a user-defined loss at 30 knots. Exact weights, crown heights and responses are illustrative. The recovery scenario reduces each tree’s initial penalty in equal yearly steps. You can test tree and windbreak failure thresholds in the A/B time-lapse. These are uncalibrated scenario assumptions. The separate severe test accepts counts directly. Terrain acceleration and runoff are omitted.</p>
  <h3>Measured and simulated weather</h3>
  <p>For a pinned site, the ${link('https://www.pacioos.hawaii.edu/metadata/wrf_hi.html','UH Mānoa / PacIOOS WRF model')} from Yi-Leng Chen provides archived forecasts of wind 10 m above the surface. Each Iselle or Hone replay follows 24 hourly forecasts on the same UTC dates as the airport reports. The marker shows your pin. Winds come from the nearest grid center, roughly 6 km spacing, which can be offshore. The model cannot resolve individual trees, field barriers or gusts. Compare with local readings before siting a row.</p>
  <p>${link('https://mesonet.agron.iastate.edu/request/download.phtml','Iowa Environmental Mesonet')} provides 327 directional reports for the UTC days of Aug 8, 2014 and Aug 25, 2024. Wind speed and gusts are separate. Replay steps through reports with no interpolation. Bradshaw has a 12-hour gap in Hone. The airport is a regional reference. Local exposure can differ. NOAA reports cover ${link('https://www.nhc.noaa.gov/data/tcr/EP092014_Iselle.pdf','Iselle')} and ${link('https://www.nhc.noaa.gov/data/tcr/CP012024_Hone.pdf','Hone')}.</p>

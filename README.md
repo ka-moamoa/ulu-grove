@@ -14,6 +14,8 @@ The [field guide](https://ka-moamoa.github.io/ulu-grove/#guide) shows the arithm
 
 ## Play one storm across two layouts
 
+[Play a 75 kt east wind in year five](https://ka-moamoa.github.io/ulu-grove/?example=wind#compare). Press **Play** to run ten years or **Replay storm** to jump to the event. In this custom scenario, open A loses 12 of 12 trees. With an 8 m east row and a different planting pattern, B loses two of eight. Both the layout and shelter change. Try turning off just B’s east row to isolate its effect. This example and the archived replay below each save separately from your own plans.
+
 [Open the Nāʻālehu example](https://ka-moamoa.github.io/ulu-grove/?example=naalehu#compare) and press **Play**. A fictional field at the town shortcut uses the archived Iselle sequence. Layout A has 12 trees without rows. Layout B has eight trees behind north and east windbreaks and adds one more tree in year six. The example saves separately from your own work.
 
 1. [Drop a pin](https://ka-moamoa.github.io/ulu-grove/#map) and choose **Use this site**. Choose **Edit layout A** to plant, move or remove trees and beds. Switch to **Layout B** to design its alternative. Choose **Done**.
@@ -22,6 +24,16 @@ The [field guide](https://ka-moamoa.github.io/ulu-grove/#guide) shows the arithm
 4. Compare each layout’s harvest with its own no-storm harvest. The percentage lost helps compare different numbers of trees. In the three-year example each affected tree carries two thirds of its original penalty in year six, one third in year seven and none in year eight. Its age-based yield can rise during recovery. The **10-year report** shows the production lost across all affected years and the amount retained.
 
 **Save storm** keeps the setup paused in year one. After changing either planting, return to [Compare](https://ka-moamoa.github.io/ulu-grove/#compare) and replay. The storm and both layouts save together on the device. **Remove storm** preserves the planting designs and rows. The plan file includes the pin, so share it only if you want the recipient to have that location.
+
+## Let wind exposure determine tree loss
+
+New storms use **Tree loss → By wind exposure**. Older saved storms keep **Manual only** until you change it. Both sides get the same samples. At each sample, the model traces the path upwind from each planted tree to the field boundary. It applies the first edge’s shelter, then the strongest neighboring crown’s shelter to the remaining wind. Moving a tree can change the fate of trees behind it. The pin sets the wind sequence for an archived WRF event. The field’s hand-drawn site notes and slope do not adjust these winds.
+
+The maximum nearby-tree reduction starts at 15%. For an upwind tree of height H and radius R, downwind distance d and sideways offset x, multiply this maximum by `(1 − x / (R + 0.1d)) × (1 − d / (6H)) × min(1, H / target height) × min(1, R / 4 m)`. Skip trees outside this reach or width. Crowns stay at their pre-storm positions and sizes during the wind sequence. Set the maximum to zero in **Loss and shelter assumptions** to isolate the row. If you set a positive **Windbreak failure** speed, reaching that incoming speed removes the layout’s row shelter immediately and the rows stay down. Zero keeps the rows standing.
+
+The first local sample reaching the **Loss threshold** fells that tree. The highest local speed sets each survivor’s harvest penalty. Even losing the entire crop can leave the tree alive. The initial **70 kt** cutoff, neighbor effect, row failure and replant timing are experimental assumptions. Small changes can flip the outcome. See the [threshold sensitivity table](STORM-EVIDENCE.md#how-sensitive-is-automatic-tree-loss).
+
+Open **10-year report → Inspect every tree at impact** to see wind direction, incoming and local speeds at each tree’s peak, and the individual outcomes. The CSV separates automatic losses from the results after overrides. The JSON stores inputs and individual choices. Replay and scrubbing reproduce the same calculation.
 
 ## Follow individual trees and test catastrophic loss
 
@@ -138,6 +150,7 @@ For browser checks, use `npx playwright install chromium` then `npm run test:bro
 - `src/main.js` handles editing, reporting, comparison and local files.
 - `src/time.js` controls elapsed time and keyboard stepping. `src/scene.js` interpolates the two layouts and `src/crops.js` attaches growing fruit to branches.
 - `src/planStorm.js` handles the shared storm settings, live comparison and report. `src/windControls.js` supplies controls to both storm views. `src/fieldwork.js` applies per-tree penalties to both plans and exports all twenty annual results.
+- `src/windScenario.js` explains per-tree exposure, provides the adjustable assumptions and creates the 75 kt example.
 - `src/recovery.js` calculates the two wind traces, running peak damage and one-planting trial CSV. `src/stormTrial.js` controls playback and the report, `src/stormMethods.js` explains assumptions, and `src/squall.js` animates the passing storm and canopy changes.
 - `src/severe.js` tests assumed structural losses and replants. `src/severeUI.js` handles its controls, results and research notes. `src/treeMarkers.js` projects the tree controls and `src/treeCare.js` handles tree-specific choices.
 - `src/guide.js` builds the explanations and live calculations in the field guide.

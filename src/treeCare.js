@@ -1,4 +1,5 @@
 import {cells,annual} from './model.js'
+import {windExplanation} from './windScenario.js'
 
 const $=id=>document.getElementById(id)
 const pct=n=>n>0&&n<.005?'<1%':n<1&&n>=.995?'>99%':Math.round(n*100)+'%'
@@ -7,10 +8,12 @@ const years=[1,2,3,4,5]
 const choices=arr=>arr.map(([v,label])=>`<option value="${v}">${label}</option>`).join('')
 const subject=(sim,side,id)=>{
  const s=sim.severe,custom=s?s.care[id]:sim.trial?null:sim.field.layouts[side].care?.[id]
- const lost=s?s.lostIds[side].includes(id):custom?.replant!=null
- const delay=lost?(custom?.replant??s.replant):null
+ const outcome=sim.rows[side][sim.year-1].outcomes?.[id]
+ const lost=s?s.lostIds[side].includes(id):!!outcome?.lost
+ const delay=lost?(s?custom?.replant??s.replant:outcome.replant):null
  return {lost,delay,custom,regrow:custom?.years??sim.years,plant:delay?sim.year+delay:null}
 }
+const safelyFallen=(storm,side,id,p)=>storm.felled?storm.felled[side][id]>=.5:p>=.55
 export function markersFor(sim,year,storm,progress){
  if(year<sim.year)return [[],[]]
  return sim.rows.map((rows,side)=>{
@@ -19,7 +22,7 @@ export function markersFor(sim,year,storm,progress){
    const id=t.id,{lost,plant}=subject(sim,side,id)
    const fraction=storm?storm.damage[side][id]:now.damage[id]
    let kind,label,title
-   if(lost&&(!storm||progress>=.55)){
+   if(lost&&(!storm||safelyFallen(storm,side,id,progress))){
     if(!plant||year<plant){
      kind='lost';label='×';title='Tree lost · '+(plant?'Replant in year '+plant:'Gap left open')
     }else{
@@ -62,6 +65,7 @@ export function treeDialog({sim,year,id,side,save,preview,trial=false}){
  <h3 class="gold">Year ${year} · ${status}</h3>
  <p>${lost?(plant?(year<plant?'Replant in year ':'Replanted in year ')+plant+'. First potential crop in year '+(plant+4+sim.settings.delay)+'.':'The tree stays out of production until replanted.'):
  'The tree survives the storm in year '+sim.year+'. Its assumed yield penalty ends in year '+(sim.year+regrow)+'.'} These numbers show annual outcomes after the wind passes.</p>
+ ${regular?windExplanation(sim,side,id):''}
  ${save?`<label>Tree outcome<select id="careChoice">${choices(options)}</select></label>
  <p id="carePreview" aria-live="polite"></p><p id="careDelta"></p>
  <small>${s?'Applies in this trial to this cell on both sides wherever the same type of damage occurs. Settings reset individual choices.':'Saved for this planting and storm. Removing the storm clears individual choices.'} A shorter recovery is a scenario. No treatment benefit has been measured here.</small>

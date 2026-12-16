@@ -4,6 +4,9 @@ import {cells,run} from './model.js'
 import {applyRecovery,compass,eventImpact,eventName,frameImpact,lengths,lossFraction,peakIndex,pointFor,project,restore,sampleSeries,sites,stormPenalty,visit} from './fieldwork.js'
 
 const zeros=()=>Array(cells.length).fill(0)
+const rampFor=n=>n===1?.22:.08
+const sampleStart=(i,n)=>rampFor(n)+(1-2*rampFor(n))*i/n
+const ease=v=>{const t=Math.max(0,Math.min(1,v));return t*t*(3-2*t)}
 
 function windTrace(a,layout,weather,frames,grazing){
  // Prefix maxima make seeking repeatable in both directions, independent
@@ -19,6 +22,52 @@ function windTrace(a,layout,weather,frames,grazing){
  })
 }
 
+// A scheduled storm uses the model's exact local failure samples. The
+// first sample eases in from calm, so invert that easing for crossings
+// inside the entrance ramp (including a single custom wind).
+function scheduledTrace(a,layout,w,frames,peak){
+ const ramp=rampFor(frames.length)
+ const start=i=>sampleStart(i,frames.length)
+ const rising=ratio=>ramp*(.5-Math.sin(Math.asin(1-2*Math.min(1,ratio))/3))
+ const failure=a.storm.failureIndex??-1
+ const failAt=failure<0?null:failure===0?rising(w.auto.fail/frames[0].kt):start(failure)
+ const sample=(obs,weather,failed)=>{
+  const wind=zeros()
+  for(const t of frameImpact(a,layout,weather,obs,a.grazing,failed).tree)wind[t.id]=t.kt
+  return wind
+ }
+ // A row that fails partway through the first ramp still attenuates the
+ // wind until the unmodified speed actually reaches the failure setting.
+ const intact=failure===0?sample(frames[0],{...w,auto:{...w.auto,fail:0}},false):null
+ const highest=zeros()
+ const trace=frames.map((obs,i)=>{
+  const wind=sample(obs,w,failure>=0&&i>=failure)
+  const damage=wind.map((kt,id)=>{
+   highest[id]=Math.max(highest[id],kt)
+   return lossFraction(highest[id],w)
+  })
+  return {wind,damage}
+ })
+ const fallFrom=zeros(),falls=[]
+ for(const {id} of cells){
+  const result=a.outcomes?.[id]
+  if(!result?.lost)continue
+  const automatic=result.autoLost&&result.crossing>=0
+  const i=automatic?result.crossing:peak
+  fallFrom[id]=frames[i].from??0
+  let at=start(i)
+  if(automatic&&i===0){
+   at=rising(w.auto.limit/trace[0].wind[id])
+   if(intact){
+    const before=intact[id]>=w.auto.limit?rising(w.auto.limit/intact[id]):Infinity
+    at=Math.min(before,Math.max(at,failAt))
+   }
+  }
+  falls.push({id,at,automatic})
+ }
+ return {trace,fallFrom,falls,failAt,intact}
+}
+
 // Both real layouts experience the same event. Their ages, plantings and
 // barriers can differ. Reuse the calculated rows, including original baseLb.
 export function plannedStorm(d,data){
@@ -27,11 +76,9 @@ export function plannedStorm(d,data){
  const weather=field.weather,year=weather.apply,years=weather.recovery??1
  const rows=data??project(d)
  const frames=sampleSeries(weather),index=peakIndex(frames)
- const trace=rows.map((series,i)=>{
-  const a=series[year-1]
-  return windTrace(a,field.layouts[i],weather,frames,a.grazing)
- })
- return {year,years,field,settings,weather,frames,peakIndex:index,peak:frames[index],rows,trace}
+ const sides=rows.map((series,i)=>scheduledTrace(series[year-1],field.layouts[i],weather,frames,index))
+ const trace=sides.map(s=>s.trace),fallFrom=sides.map(s=>s.fallFrom)
+ return {year,years,field,settings,weather,frames,peakIndex:index,peak:frames[index],rows,trace,fallFrom,sides}
 }
 
 export function experiment(state,plan,opts={}){
@@ -43,12 +90,14 @@ export function experiment(state,plan,opts={}){
  if(!weather||typeof weather!=='object'||Array.isArray(weather))throw new TypeError('Invalid weather.')
  if(!Array.isArray(edges)||edges.length!==4||!Array.from(edges).every(n=>n===0||n===1))throw new TypeError('Use four edge flags of 0 or 1.')
  const clean=restore(state)
- const selected=clean.field.layouts[plan]
+ // The independent trial always uses the legacy shelter experiment.
+ const {care,...selected}=clean.field.layouts[plan]
+ const {auto,...trialWeather}={...clean.field.weather,...weather}
  // Reuse field validation and its deep copy of square masks and coordinates.
  const {field,plans,settings,site}=restore({...clean,field:{
   herd:clean.field.herd,
   layouts:[{...selected,edges,height},{...selected,edges:[0,0,0,0],height}],
-  weather:{...clean.field.weather,...weather,apply:0}
+  weather:{...trialWeather,apply:0}
  }})
  const frames=sampleSeries(field.weather),index=peakIndex(frames)
  const baseline=run(plans[plan],settings,site)
@@ -70,26 +119,39 @@ export function experiment(state,plan,opts={}){
 export function passage(sim,p){
  if(!Number.isFinite(p))throw new TypeError('Storm progress must be finite.')
  const t=Math.max(0,Math.min(1,p)),n=sim.frames.length
- const ramp=n===1?.22:.08
+ const ramp=rampFor(n)
  const x=Math.min(1,t/ramp,(1-t)/ramp)
  const envelope=x*x*(3-2*x)
- const index=Math.max(0,Math.min(n-1,Math.floor(n*(t-ramp)/(1-2*ramp))))
+ // Compare against the same boundaries used for failures. Inverting the
+ // sample clock and flooring it can select the previous report at a join.
+ let index=0
+ while(index+1<n&&t>=sampleStart(index+1,n))index++
  const obs=sim.frames[index],wind=[],damage=[],lb=[]
+ const felled=[zeros(),zeros()],rowFall=[0,0],failed=[false,false]
+ // Keep even a last-sample failure on screen long enough to settle.
+ const collapse=at=>ease((t-at)/Math.min(.19,.98-at))
  for(let side=0;side<2;side++){
   const sample=sim.trace[side][index],a=sim.rows[side][sim.year-1]
-  const current=sample.wind.map(v=>v*envelope)
+  const seq=sim.sides?.[side]
+  if(seq&&seq.failAt!=null&&t>=seq.failAt){
+   failed[side]=true
+   rowFall[side]=collapse(seq.failAt)
+  }
+  const speed=seq?.intact&&!failed[side]?seq.intact:sample.wind
+  const current=speed.map(v=>v*envelope)
   const loss=t<ramp?current.map(v=>lossFraction(v,sim.weather)):sample.damage.slice()
-  if(!sim.trial){
-   const collapse=Math.max(0,Math.min(1,(t-.36)/.29))
-   for(const [id,choice] of Object.entries(sim.field.layouts[side].care||{})){
-    if(choice.replant!=null&&a.details[id]?.kind==='ulu')loss[id]=Math.max(loss[id],collapse)
-   }
+  if(seq)for(const {id,at,automatic} of seq.falls){
+   if(t<at)continue
+   felled[side][id]=collapse(at)
+   // Survival changes at the threshold; the visual rotation follows it.
+   loss[id]=automatic?1:Math.max(loss[id],felled[side][id])
   }
   wind.push(current)
   damage.push(loss)
   lb.push(a.base-stormPenalty(a,loss))
  }
- return {index,utc:obs.utc,gust:obs.gust,envelope,kt:obs.kt*envelope,from:obs.from,wind,damage,lb}
+ return {index,utc:obs.utc,gust:obs.gust,envelope,kt:obs.kt*envelope,from:obs.from,wind,damage,lb,
+  felled,rowFall,failed,fallFrom:sim.fallFrom?.map(a=>a.slice())??[zeros(),zeros()]}
 }
 
 // Public airport IDs and coarse regional references are reproducible. Never
