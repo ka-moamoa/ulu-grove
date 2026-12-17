@@ -110,7 +110,7 @@ export function impactDialog(state,data,year,title){
  const rows=[0,1].map(i=>data[i][year-1])
  const labels=(name,cb)=>`<tr><td>${name}</td>${rows.map(a=>`<td>${f(cb(a),1)}</td>`).join('')}</tr>`
  const active=w.apply?'Applied in year '+w.apply+' to both layouts. Recovery takes '+(w.recovery??1)+' year(s). Changing the weather or windbreaks updates the results.':'Preview only. Applying the event starts recovery in the regular time-lapse.'
- const clean=w.event===2?state.plans.map(p=>run(p,state.settings,state.site)[year-1]):null
+ const clean=w.event===2?state.plans.map(p=>run(p,state.settings,state.site,w.pin?.lat)[year-1]):null
  const ensemble=w.event===2?`<h3>Four WeatherNext 2 Mini runs</h3>
  <table><tr><th>Run</th><th>Peak kt</th><th>Rain mm</th><th>A loss lb</th><th>B loss lb</th></tr>${[0,1,2,3].map(i=>{
   const scenario={...w,member:i,auto:w.auto&&{...w.auto}}

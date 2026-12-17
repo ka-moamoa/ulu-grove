@@ -6,7 +6,7 @@ import {cells} from './model.js'
 // keeps water moving on flat land or in the unpinned north-to-south demo.
 // These are illustrative terraces, not surveyed water sources or depths.
 const pool=1.82, ditch=.235, gate=.215, offset=1.35
-export function watercourse(plots,east,south){
+export function watercourse(plots,east,south,paths=[]){
  const across=Math.abs(east)>Math.abs(south)
  const along=across?Math.abs(east):Math.abs(south)
  const cross=across?Math.abs(south):Math.abs(east)
@@ -27,13 +27,20 @@ export function watercourse(plots,east,south){
   const gaps=feed?lane.feeds:lane.returns
   gaps.push(v)
  }
- const plotsWithWater=plots.map(({id,x,z})=>{
-  const u=across?z*sz:x*sx,v=across?x*sx:z*sz
+ const uv=({x,z})=>({u:across?z*sz:x*sx,v:across?x*sx:z*sz})
+ const plotsWithWater=plots.map(plot=>{
+  const {id}=plot,{u,v}=uv(plot)
   const y=base(u,v)+2*(along+cross)
   join(u-2.5,v-offset,true)
   join(u+2.5,v+offset,false)
   return {id,u,v,y,lift:y-ground(u,v)}
  })
+ // Only connected path cells on opposite banks need a crossing.
+ const track=paths.map(uv)
+ for(const lane of lanes.values()){
+  lane.crossings=track.filter(({u,v})=>u===lane.u-2.5&&v>=lane.start+2&&v<=lane.end-2&&
+   track.some(p=>p.u===lane.u+2.5&&p.v===v)).map(p=>p.v)
+ }
  // The scene will apply its ground shear once to everything under the root.
  function point(u,v,y){
   return [(across?v:u)*sx,y-ground(u,v),(across?u:v)*sz]
@@ -141,7 +148,7 @@ function geometry(route){
    }
   }
  }
- for(const {u,start,end,feeds,returns} of route.lanes){
+ for(const {u,start,end,feeds,returns,crossings} of route.lanes){
   const p=(side,v)=>point(u+side*ditch,v,channel(u,v))
   sheet(p(-1,start),p(1,start),p(1,end),p(-1,end),1,start,end,1)
   for(const side of [-1,1]){
@@ -164,6 +171,22 @@ function geometry(route){
     for(const x of [-.38,.38])quad(at(x,0,.21),at(x,.31,.21),at(x,.31,-.62),at(x,0,-.62),stone,.93)
    }else bank(-ditch,ditch,x=>profile(channel(u,v),.15,d=>[u+x*(1+d/ditch),v+side*d]))
   }
+  // A short plank deck, with ramps meeting the road on either side.
+  // The water surface continues uninterrupted below the deck.
+  const timber=new T.Color(0xa6774d)
+  for(const center of crossings){
+   const at=(x,z,lower=0)=>{
+    const v=center+z
+    const t=Math.max(0,(Math.abs(x)-.6))
+    const y=(channel(u,v)+.18)*(1-t)+(ground(u+Math.sign(x)*1.6,v)+.04)*t
+    return point(u+x,v,y-lower)
+   }
+   for(let i=-8;i<8;i++){
+    const x=i*.2,y=x+.2,light=.9+.09*Math.cos(i*3)
+    quad(at(x,-2),at(x,2),at(y,2),at(y,-2),timber,light)
+    for(const z of [-2,2])quad(at(x,z),at(y,z),at(y,z,.10),at(x,z,.10),wet,.9)
+   }
+  }
  }
  function batch(positions,name,attributes){
   const geo=new T.BufferGeometry()
@@ -185,12 +208,13 @@ export function irrigation(root,clock){
  let key=''
  function update(models,east,south,level){
   const active=cells.filter(({id})=>models[id].g.visible&&models[id].kind==='kalo')
-  const signature=east+','+south+':'+active.map(c=>c.id).join(',')
+  const paths=active.length?cells.filter(({id})=>models[id].g.visible&&models[id].kind==='path'):[]
+  const signature=east+','+south+':'+active.map(c=>c.id).join(',')+':'+paths.map(c=>c.id).join(',')
   if(signature===key)return
   key=signature
   banks.visible=water.visible=active.length>0
   if(!active.length)return
-  const route=watercourse(active,east,south)
+  const route=watercourse(active,east,south,paths)
   for(const {id,lift} of route.plots){
    const crop=models[id].body
    crop.position.y=lift

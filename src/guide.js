@@ -25,6 +25,7 @@ function harvest(state,rows,year,label){
   summary:`Layout ${label} · Year ${year} · ${pounds(a.lb)}`,
   html:`<p>Count the trees at each age and multiply by the pounds per tree in the ${link('https://ulu.coop/cultivars','Hawaiʻi ʻUlu Cooperative table')}. The benchmark assumes a suitable site, optimal care and active harvesting.</p>
   <h4>${calculation}</h4>
+  ${a.details.some(d=>d?.kind==='ulu'&&d.yieldFactor<1)?`<p>After individual pruning rules, this year’s benchmark is ${pounds(a.details.reduce((sum,d)=>sum+(d?.kind==='ulu'?(reference[d.age-s.delay]||0)*d.yieldFactor:0),0))} before any setback.</p>`:''}
   ${setback&&before?`<p>Your ${fmt(s.loss)}% setback leaves ${pounds(a.potential)}.</p>`:''}
   ${applied&&a.base?`<p>The storm test removes ${pounds(a.lost)} from ${pounds(a.base)}.</p>`:''}
   ${w.apply&&year>w.apply&&a.lost>.001?`<p>Without the storm this layout would give ${pounds(a.base)} this year. Gaps or younger replacements account for ${pounds(a.base-a.potential)} of lost crop and recovering survivors for ${pounds(a.potential-a.lb)}.</p>`:''}
@@ -47,13 +48,13 @@ export function guideSections({state,data,year,plan,profile,trial}){
   {
    id:'layout',title:'How much room stays open?',
    summary:`${fmt(a.open)} of ${fmt(a.area)} m² of beds outside crowns`,
-   html:`<p>The 40 × 30 m block has 48 squares, each 5 m across. Each loʻi kalo or ʻuala bed reserves the middle 4 × 4 m from its planting year onward.</p>
+   html:`<p>The 40 × 30 m block has 48 squares, each 5 m across. Each loʻi kalo or ʻuala bed reserves the middle 4 × 4 m during its active seasons.</p>
    <h4>Follow the water</h4>
    <p>Each loʻi is a level, flooded terrace. An ʻauwai carries ${link('https://dar.hawaii.gov/learn-explore/habitat/streams/cultural-importance/','cool, flowing water')} through an opening in the ${link('https://ksdigitalfiles.ksbe.edu/elearn/huakai/loi/comp-loi.html','kuāuna (earthen banks)')}. Water leaves through the opposite bank.</p>
    <p>Channels run downhill along whichever grid axis has the steeper slope. On flat ground the animation assumes a slight drop. Even a wet patch after a storm needs a dependable water source. Check water access, flow, terrace grades and the return route on site. The pin cannot verify them.</p>
-   <p>Inspect a loʻi to change its planting month. This shifts the calendar while the terrace stays in place. The first harvest comes 10–12 months later in this example, based on ${link('https://kaiwakiloumoku.ksbe.edu/article/kanaka-insights-kahele-robert-part-4','Waipiʻo farmer Robert Kahele’s account')}. An April planting gives a February–April window the next year. Timing and water management vary by variety and patch. For ʻuala, use the ${link('https://ulu.coop/co-crop-management-calendar','Co-op calendar')}. Plan rotations separately.</p>
+   <p>Inspect a loʻi to change its planting month. This shifts the calendar while the terrace stays in place. The first harvest comes 10–12 months later in this example, based on ${link('https://kaiwakiloumoku.ksbe.edu/article/kanaka-insights-kahele-robert-part-4','Waipiʻo farmer Robert Kahele’s account')}. An April planting gives a February–April window the next year. Timing and water management vary by variety and patch. For ʻuala, use the ${link('https://ulu.coop/co-crop-management-calendar','Co-op calendar')}. Schedule crop transitions in Farm plan.</p>
    <h4>Crown cover</h4>
-   <p>The model starts each crown at 18.55% of the chosen mature width and adds 9.05 percentage points a year to reach ${fmt(state.settings.width)} m across at age ten. We sample every 25 cm, counting overlaps once.</p>
+   <p>The model starts each unpruned ʻulu crown at 18.55% of the chosen mature width and adds 9.05 percentage points a year to reach ${fmt(state.settings.width)} m across at age ten. We sample every 25 cm, counting overlaps once.</p>
    <p><strong>Open beds</strong> measures the area outside all circular crowns. Check sunlight, root competition and co-crop yields on site. Copy A to B and move only beds to compare spacing while holding tree ages fixed.</p>`
   },
   {
@@ -81,7 +82,7 @@ export function guideSections({state,data,year,plan,profile,trial}){
    html:`<p>For ${fmt(h.size)} ${h.milk?'lactating':'nonlactating'} ${species}, use the daily share of live weight from ${link('https://www.ctahr.hawaii.edu/oc/freepubs/pdf/PRM-4.pdf#page=2','UH’s intake table')}.</p>
    <p><strong>${fmt(h.size)} × ${fmt(h.kg)} kg × ${fmt(h.days)} ${h.days===1?'day':'days'} × ${fmt(intake(h)*100)}% = ${fmt(g.demand,2)} kg dry matter</strong></p>
    <p>${!g.area?'This layout has no available pasture for the visit.':g.supply==null?'Enter usable dry matter per hectare after leaving residual forage. Supply stays unknown until you enter a value.':'Your estimate of '+fmt(h.forage)+' kg/ha gives '+fmt(g.supply,2)+' kg for the visit.'} Supply uses all accessible ground, including land under crowns. The timeline’s open pasture excludes that shaded area.</p>
-   <p>Each bed excludes its full 25 m² square. A guarded tree reserves 4 m², an unguarded trunk 1 m². In this example an unguarded tree aged one through four closes its whole connected paddock. Review ${link('https://ulu.coop/files/Ulu_Agroforestry_Guide.pdf#page=13','tree protection')}, water and rest periods before grazing. A single visit cannot establish annual stocking capacity.</p>`
+   <p>Each companion planting, lane or bed excludes its full 25 m² square. A guarded tree reserves 4 m², an unguarded trunk 1 m². In this example an unguarded tree aged one through four closes its whole connected paddock. Review ${link('https://ulu.coop/files/Ulu_Agroforestry_Guide.pdf#page=13','tree protection')}, water and rest periods before grazing. A single visit cannot establish annual stocking capacity.</p>`
   },
   {
    id:'storms',title:'Will a windbreak help?',
@@ -97,7 +98,7 @@ export function guideSections({state,data,year,plan,profile,trial}){
    <p>Place a pin, edit A and B and choose <strong>Add storm</strong>. A pinned Iselle or Hone replay uses 24 hourly forecasts from the nearest WRF grid point, about 6 km between points. Choose the event once and set each layout’s windbreaks separately. <strong>Play A and B</strong> starts the regular timeline in year one.</p>
    <p>The gold mark shows when the storm arrives. Pause to compare wind at the crowns or use <strong>Replay storm</strong> to watch it again. Jumping straight to the marked year shows the harvest after the storm. Each percentage compares a layout with its own harvest without wind damage, after any manual setback.</p>
    <h4>What happens in later years?</h4>
-   <p>Each tree present at impact carries its own penalty, even if too young to bear. Later plantings escape the event. In the three-year example, year five takes the full penalty, year six takes two thirds, year seven one third and year eight none. Each fraction applies to the current year’s crop. Lost pounds stay lost in the ten-year total.</p>
+   <p>Each ʻulu present at impact carries its own penalty, even if too young to bear. Later plantings escape the event. In the three-year example, year five takes the full penalty, year six takes two thirds, year seven one third and year eight none. Each fraction applies to the current year’s crop. Lost pounds stay lost in the ten-year total.</p>
    <p>Editing trees, rows or weather updates both the report and CSV. <strong>Remove storm</strong> keeps the layouts. The separate <strong>One-planting trial</strong> compares the same planting with and without windbreaks and leaves your plans unchanged.</p>
    ${windRules(w)}
    <h4>Tap the markers on your trees</h4>

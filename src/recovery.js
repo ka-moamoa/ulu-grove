@@ -116,7 +116,7 @@ export function experiment(state,plan,opts={}){
   weather:{...trialWeather,apply:0}
  }})
  const frames=sampleSeries(field.weather),index=peakIndex(frames)
- const baseline=run(plans[plan],settings,site)
+ const baseline=run(plans[plan],settings,site,field.weather.pin?.lat)
  const pair=field.layouts.map(layout=>{
   const rows=structuredClone(baseline)
   const a=rows[year-1],grazing=visit(a,layout,field.herd)

@@ -1,5 +1,9 @@
 // Local metric coordinates. A cell is an editing handle, not a soil observation.
-export const names={ulu:'ʻUlu',kalo:'Loʻi kalo',uala:'ʻUala'}
+import {specs,isCrown,isBed} from './species.js'
+import {plantAt,growth,cleanPrune} from './growth.js'
+import {sunlight} from './sunlight.js'
+export {radius,plantAt} from './growth.js'
+export const names=Object.fromEntries(Object.entries(specs).map(([k,s])=>[k,s.name]))
 export const varieties=['Unspecified','ʻUlu Maoli','Maʻafala','Puaʻa','Otea','Fiti']
 export const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 export const cells=Array.from({length:48},(_,id)=>{
@@ -31,32 +35,32 @@ export function windowFor({kind,month,start}){
  if(kind==='kalo'&&start)w.firstHarvest=w.cross?first+' Y'+start+'–'+last+' Y'+(start+1):w.text+' · Y'+(start+1)
  return w
 }
-export function radius(age,width){
- return age<=0?0:width/2*Math.min(1, .095+.0905*age)
-}
 export function annual(year,p,s){
  const age=year-p.start+1
- return (reference[age-s.delay]||0)*(year===s.event?(100-s.loss)/100:1)
+ return (reference[age-s.delay]||0)*(p.prune&&age>0?growth(p,year,s).yieldFactor:1)*(year===s.event?(100-s.loss)/100:1)
 }
-export function evaluate(plan,year,s,site){
- const trees=[],beds=[],marks=[0,0,0,0], details=[]
+export function evaluate(plan,year,s,site,lat){
+ const trees=[],crowns=[],beds=[],paths=[],marks=[0,0,0,0], details=[]
  let lb=0,close=0
  for(const cell of cells){
-  const p=plan[cell.id]
-  if(!p||year<p.start)continue
+  const p=plantAt(plan[cell.id],year)
+  if(!p)continue
   const age=year-p.start+1
-  const d={...cell,...p,age}
+  const d={...cell,...p,age,...growth(p,year,s)}
   if(p.kind==='ulu'){
-   d.radius=radius(age,s.width)
    d.lb=annual(year,p,s)
-   for(let t of trees) if(Math.hypot(t.x-d.x,t.z-d.z)<t.radius+d.radius)close++
    lb+=d.lb
    trees.push(d)
-  }else beds.push(d)
-  marks[site[cell.id]]++
+  }
+  if(isCrown(p.kind)){
+   for(const t of crowns)if(d.layer===t.layer&&Math.hypot(t.x-d.x,t.z-d.z)<t.radius+d.radius)close++
+   crowns.push(d)
+  }else if(isBed(p.kind))beds.push(d)
+  else paths.push(d)
+  if(p.kind!=='path')marks[site[cell.id]]++
   details[cell.id]=d
  }
- const inside=(x,z)=>trees.some(t=>(x-t.x)**2+(z-t.z)**2<t.radius**2)
+ const inside=(x,z)=>crowns.some(t=>(x-t.x)**2+(z-t.z)**2<t.radius**2)
  // 25 cm centre-point samples count the union only once, clipped to each bed or whole field.
  let covered=0,open=0
  for(let i=0;i<160;i++)for(let j=0;j<120;j++)if(inside((i+.5)/4-20,(j+.5)/4-15))covered++
@@ -66,25 +70,41 @@ export function evaluate(plan,year,s,site){
   d.open=n/16
   open+=d.open
  }
- return {year,lb,trees:trees.length,beds:beds.length,open,area:beds.length*16,overlap:beds.filter(d=>d.open<16).length,cover:covered/192,close,marks,details}
+ const a={year,lb,woody:crowns.length,paths:paths.length,trees:trees.length,beds:beds.length,open,area:beds.length*16,overlap:beds.filter(d=>d.open<16).length,cover:covered/192,close,marks,details}
+ a.light=sunlight(a,lat)
+ return a
 }
-export function run(plan,s,site){
+export function run(plan,s,site,lat){
  let total=0
  return Array.from({length:10},(_,i)=>{
-  const a=evaluate(plan,i+1,s,site)
+  const a=evaluate(plan,i+1,s,site,lat)
   total+=a.lb
   return {...a,total}
  })
 }
 export const initial=()=>({version:1,plans:[starter(0),starter(1)],settings:defaults(),site:siteDemo()})
 const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
+function cleanPlant(p,second=false){
+ if(!p||typeof p.kind!=='string'||!Object.hasOwn(names,p.kind)||!int(p.start,1,10)||!int(p.month,0,11)||!int(p.v,0,varieties.length-1))throw Error('Invalid planting.')
+ const out={kind:p.kind,start:p.start,month:p.month,v:p.v}
+ if(p.prune!==undefined)out.prune=cleanPrune(p.kind,p.prune)
+ if(p.end!==undefined||p.next!==undefined){
+  if(second||p.kind==='ulu'||p.kind==='path'||!int(p.end,p.start,10))throw Error('Invalid end year.')
+  out.end=p.end
+  if(p.next!==undefined){
+   out.next=cleanPlant(p.next,true)
+   if(out.next.start<=p.end)throw Error('Overlapping succession.')
+  }
+ }
+ return out
+}
 export function parse(data){
  const s=data?.settings,plans=data?.plans,site=data?.site
  if(data?.version!==1||!s||!int(s.width,6,12)||!int(s.loss,0,100)||!int(s.delay,0,2)||!int(s.event,1,10)
  ||!Array.isArray(plans)||plans.length!==2||!plans.every(a=>Array.isArray(a)&&a.length===48&&a.every(p=>p===null||p&&typeof p.kind==='string'&&Object.hasOwn(names,p.kind)&&int(p.start,1,10)&&int(p.month,0,11)&&int(p.v,0,varieties.length-1)))
  ||!Array.isArray(site)||site.length!==48||!site.every(n=>int(n,0,3)))throw Error('Choose an unmodified ʻUlu Grove plan file.')
  const {width,loss,delay,event}=s
- return {version:1,plans:plans.map(a=>a.map(p=>p&&({kind:p.kind,start:p.start,month:p.month,v:p.v}))),settings:{width,loss,delay,event},site:site.slice()}
+ return {version:1,plans:plans.map(a=>a.map(p=>p&&cleanPlant(p))),settings:{width,loss,delay,event},site:site.slice()}
 }
 export function table(data){
  const {plans,settings:s,site}=data

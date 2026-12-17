@@ -63,7 +63,7 @@ export function autoOptions(w){
  <small>Higher wind raises the chance of severe damage. A share of those trees is lost. Try a higher share to stress-test orchard failure.</small>
  <div id="windOdds"></div>
  </div>
- <div class="rcFields">${num('Max shelter from nearby ʻulu (%)','canopy',auto.canopy,40)}
+ <div class="rcFields">${num('Max shelter from nearby crowns (%)','canopy',auto.canopy,40)}
  ${num('Windbreak failure (kt)','fail',auto.fail,160)}</div>
  <small>0 kt keeps the row standing. Above zero, reaching this incoming wind drops all selected rows for the rest of the event. Nearby crowns use their size at impact.</small></div>`
 }
@@ -105,7 +105,7 @@ export function windExplanation(sim,side,id){
  const edge=compass[obs.edge],present=sim.field.layouts[side].edges[obs.edge]
  const loss=o.autoLost?'reached':'stayed below'
  const reason=o.manual?'Your choice overrides the automatic result.':o.lost?'Automatic tree loss.':'The model keeps this tree.'
- const tree=obs.blocker!=null&&obs.canopyPct>0?'ʻUlu '+cells[obs.blocker].label:'Neighbor shelter'
+ const tree=obs.blocker!=null&&obs.canopyPct>0?'Crown '+cells[obs.blocker].label:'Neighbor shelter'
  if(!obs.open)return `<div class="treeExposure"><strong>Calm at this crown</strong>${o.risk?riskNote(o,w):`<small>The wind stayed below the assumed ${w.auto.limit} kt threshold. ${reason}</small>`}</div>`
  const row=!present?'no row':obs.failed?'row failed':'row'
  const sample=sim.frames.length>1?' · Sample '+(obs.index+1)+' of '+sim.frames.length:''
@@ -140,7 +140,7 @@ export function windRules(w){
  const a=w.auto??autoDefaults
  return `${riskMethods(w)}
  <h4>How the planner decides which trees fall</h4>
- <p>In the <strong>10-year report</strong>, open <strong>Inspect every tree at impact</strong> to compare local peak winds. Each planted ʻulu experiences every wind sample. The first edge upwind sets row shelter. The strongest qualifying upwind ʻulu then reduces the remaining wind. An exposed edge, a gap in the planting and a sheltered interior can have different outcomes in the same storm. The pin sets the regional sequence in a WRF replay. A custom wind replaces it.</p>
+ <p>In the <strong>10-year report</strong>, open <strong>Inspect every tree at impact</strong> to compare local peak winds. Each planted ʻulu experiences every wind sample. The first edge upwind sets row shelter. The strongest qualifying upwind crown then reduces the remaining wind. An exposed edge, a gap in the planting and a sheltered interior can have different outcomes in the same storm. The pin sets the regional sequence in a WRF replay. A custom wind replaces it.</p>
  <p>The nearby tree allowance starts at ${a.canopy}%. Downwind reach declines linearly to zero over six times the upwind tree’s height. Shelter also fades sideways to zero at one crown radius plus 10% of the downwind distance. The planner multiplies by the upwind tree’s height divided by target height and radius divided by 4 m, each capped at one. The pre-storm crown positions stay fixed throughout this short event. Field exposure notes remain annotations.</p>
  <p>If you set a positive row failure speed, reaching it in the open eliminates that layout’s rows for the rest of the storm and in subsequent years. Zero assumes standing rows.</p>
  <p>Older plans keep their original setting. <strong>Fixed threshold</strong> assumes loss at ${a.limit??autoDefaults.limit} kt. <strong>Manual only</strong> disables nearby tree shelter, automatic loss and row failure. Selecting a recovery period for one tree keeps it alive. Choose <strong>Use the shared storm model</strong> to clear that choice. The isolated severe test uses counts you supply.</p>`

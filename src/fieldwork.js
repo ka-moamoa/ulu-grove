@@ -1,5 +1,8 @@
 import {cleanGround,screen} from './siteEffects.js'
-import {cells,loiCount,parse,initial,run,evaluate,table,entry} from './model.js'
+import {cleanBudget,budgetYears} from './budgetEngine.js'
+import {cleanEcology} from './ecologyModel.js'
+import {isCrown,isBed} from './species.js'
+import {plantAt,cells,loiCount,parse,initial,run,evaluate,table,entry} from './model.js'
 import {sampleTree,riskDefaults,patchDefaults,localGust,localWet,patchField} from './stormRisk.js'
 import {riskSummary} from './riskSummary.js'
 import wind from '../data/wind.json' with {type:'json'}
@@ -69,6 +72,8 @@ export function naalehuExample(){
 // Version 1 orchard files have no field extension. Validate every new input before storage.
 export function restore(raw){
  const d=parse(raw)
+ if(raw.budget!==undefined)d.budget=cleanBudget(raw.budget)
+ if(raw.ecology!==undefined)d.ecology=cleanEcology(raw.ecology)
  if(raw.field===undefined)return {...d,field:experiment()}
  const {layouts,herd,weather}=raw.field
  function check(ok){if(!ok)throw Error('Invalid field settings.')}
@@ -134,7 +139,7 @@ export function restore(raw){
 export const intake=h=>h.species==='sheep'?(h.milk?.04:.017):(h.milk?.026:.020)
 export function visit(a,layout,herd){
  const {mask,guard}=layout
- const trees=a.details.filter(d=>d?.kind==='ulu')
+ const trees=a.details.filter(d=>d&&isCrown(d.kind))
  const flags=cells.map(({id})=>{
   const p=a.details[id]
   if(!mask[id])return 'outside'
@@ -243,7 +248,7 @@ function rowShelter({side,distance,normal},layout,target){
  const h=distance/H,reach=h<2?.5+h/4:h<=5?1:Math.max(0,(10-h)/5)
  return reach*normal*Math.min(1,lengths[side]/(11*H))*Math.min(1,1-target/H)
 }
-export const treeHeight=t=>6.5*(.1+.9*t.radius/4)
+export const treeHeight=t=>t.height??6.5*(.1+.9*t.radius/4)
 // A scenario rule for the strongest upstream crown. Use the trees present
 // at impact for every sample, even if the model later marks some as lost.
 // Reach tapers over 6 blocker heights. Half-width grows by 0.1 m per metre.
@@ -270,15 +275,16 @@ export function frameImpact(a,l,w,frame,pasture,failed=false){
  for(const c of cells){
   if(band[c.id]>0){
    grazing+=pasture.perCell[c.id]
-   if(a.details[c.id]&&a.details[c.id].kind!=='ulu')bed+=16
+   if(isBed(a.details[c.id]?.kind))bed+=16
   }
  }
  const trees=a.details.filter(t=>t?.kind==='ulu')
+ const shelterTrees=a.details.filter(t=>t&&isCrown(t.kind))
  const angle=frame.from*Math.PI/180,u=Math.sin(angle),v=-Math.cos(angle)
  for(const t of trees){
   const height=treeHeight(t),ray=intercept(t,frame.from)
   const fraction=active?rowShelter(ray,l,height):0,rowPct=fraction*w.reduction
-  const {canopyPct,blocker}=frame.kt&&w.auto?.canopy?canopyShelter(t,height,trees,u,v,w.auto.canopy):{canopyPct:0,blocker:null}
+  const {canopyPct,blocker}=frame.kt&&w.auto?.canopy?canopyShelter(t,height,shelterTrees,u,v,w.auto.canopy):{canopyPct:0,blocker:null}
   const boost=frame.burst&&w.auto?.patches?localGust(w,t.id):0
   const base=frame.kt*(1-rowPct/100)*(1-canopyPct/100)
   const kt=base*(1+boost)
@@ -339,7 +345,7 @@ export function stormPenalty(a,damage){
 function careFor(plan,layout,year){
  if(!year||!layout.care)return []
  return Object.entries(layout.care)
-  .filter(([id])=>plan[id]?.kind==='ulu'&&plan[id].start<=year)
+  .filter(([id])=>plantAt(plan[id],year)?.kind==='ulu')
   .map(([id,action])=>({id:Number(id),...action}))
 }
 // Retain the underlying crossing even when the grower opts to keep a tree.
@@ -391,14 +397,14 @@ export function project(d){
  const {weather:w,layouts,herd}=d.field
  const frames=sampleSeries(w)
  return d.plans.map((p,i)=>{
-  const rows=run(p,d.settings,d.site),care=[]
+  const rows=run(p,d.settings,d.site,w.pin?.lat),care=[]
   let later=null
   for(let j=0;j<rows.length;j++){
    // The original geometry remains intact throughout the storm. Only
    // subsequent years see missing crowns and age-one replacements.
    if(later){
     const {year,lb:base,total:baseTotal}=rows[j]
-    rows[j]={...evaluate(later,year,d.settings,d.site),base,baseTotal}
+    rows[j]={...evaluate(later,year,d.settings,d.site,w.pin?.lat),base,baseTotal}
    }
    const a=rows[j]
    a.potential=a.lb
@@ -413,7 +419,7 @@ export function project(d){
       const {replant}=outcome
       care.push({id,replant})
       later??=p.slice()
-      later[id]=replant?{...p[id],start:w.apply+replant}:null
+      later[id]=replant?{...plantAt(p[id],w.apply),start:w.apply+replant}:null
      }else if(outcome?.manual)care.push({id,years:outcome.years})
     }
    }
@@ -487,6 +493,14 @@ export function results(d,profile=null){
   const count=loiCount(series[Math.floor(i/10)][i%10])
   row.push(count,count*16,count?'assumed flowing water':'')
   if(w.ground)row.push(w.ground.resolution,w.mapped?'site screen':patches?'manual circles':'off',w.ground.partial,w.mapped?.rainMm??'')
+ })
+ raw[0].push('all_crowns','access_lane_m2','pruning_visits','mean_ground_sun_h','light_shortfall_cells','revenue_usd','cost_usd','net_usd','cumulative_net_usd','labor_h','storm_net_loss_usd','pruning_equipment_usd')
+ series.forEach((rows,i)=>{
+  const budget=budgetYears({state:d,data:series},i)
+  rows.forEach((a,j)=>{
+   const b=budget[j]
+   raw[1+i*10+j].push(a.woody,a.paths*25,a.details.filter(t=>t?.pruned).length,(a.light.ground.reduce((n,h)=>n+h,0)/48).toFixed(2),a.details.filter(t=>t&&t.lightFactor<1).length,...[b.revenue,b.cost,b.net,b.cumulative,b.hours,b.stormLoss,b.equipment].map(n=>n.toFixed(2)))
+  })
  })
  if(profile&&w.pin){
   const {s,r,t,w:local}=profile

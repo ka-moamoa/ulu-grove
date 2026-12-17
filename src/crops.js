@@ -1,11 +1,7 @@
 import * as T from 'three';
+import {TAU,v,radial,along,tint,palette,forestCrop,lane} from './forest.js';
+import {specs,isBed} from './species.js';
 
-const TAU = Math.PI * 2;
-const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
-const radial = (a, r, y = 0) => v(r * Math.cos(a), y, r * Math.sin(a));
-const along = (point, a, r, h = 0) => radial(a, r, h).add(point);
-const tint = (c, k) => c.clone().multiplyScalar(k);
-const palette = (...values) => values.map(c => new T.Color(c));
 const bark = palette(0x855638, 0x785036, 0x976b46, 0x69432a);
 const crown = palette(0x398039, 0x368645, 0x438c39, 0x3d8734, 0x518f35, 0x357d41);
 const shoots = palette(0x659f35, 0x7eae30, 0x5ea438, 0x4c9435, 0x8dbb3b);
@@ -110,7 +106,7 @@ function batch(rand) {
     // Let edge leaves curl slightly toward their bed, keeping adjacent beds legible.
     for (let i=0; i<positions.length; i+=3) {
       positions[i+1] = Math.max(0,positions[i+1]);
-      if (name!=='bed') {
+      if (name==='breadfruit'||name==='fruit') {
         // Match the planner's circular crown envelope without trimming the silhouette flat.
         const r = Math.hypot(positions[i],positions[i+2]);
         if (r>3.5) {
@@ -120,7 +116,7 @@ function batch(rand) {
         }
         continue;
       }
-      if (positions[i+1]===0) continue;
+      if (name!=='bed'||positions[i+1]===0) continue;
       for (const j of [i,i+2]) {
         const excess = Math.abs(positions[j])-1.6;
         if (excess>0) positions[j] = Math.sign(positions[j])*(1.6+0.4*Math.tanh(excess/0.4));
@@ -347,7 +343,7 @@ function garden(body, rand, pick, taro) {
   }
 }
 
-export function crop(kind,seed=1) {
+export function crop(kind,seed=1,mask=0) {
   const rand = randomSequence(seed);
   const pick = a => a[Math.floor(rand()*a.length)];
   const group = new T.Group();
@@ -367,9 +363,32 @@ export function crop(kind,seed=1) {
       for(const anchor of geometry.userData.anchors)anchor[1]*=vertical;
       geometry.scale(1,vertical,1);
     }
-  } else if (kind==='uala' || kind==='kalo') {
-    garden(body,rand,pick,kind==='kalo');
-    group.add(body.mesh('bed'));
-  } else throw new Error('Unknown crop: '+kind);
+  } else if (kind==='path') {
+    lane(body,rand,pick,mask);
+    const track=body.mesh('lane');
+    track.castShadow=false;
+    group.add(track);
+  } else {
+    const bed=isBed(kind);
+    if (kind==='uala'||kind==='kalo') garden(body,rand,pick,kind==='kalo');
+    else {
+      if (bed&&kind!=='cover') dryBed(body,rand,pick);
+      forestCrop(kind,body,rand,pick);
+    }
+    // Normalize once per shared variant. The renderer can now interpolate
+    // height and crown diameter independently, including a pruning year.
+    const plant=body.mesh(bed?'bed':kind);
+    const geo=plant.geometry;
+    geo.computeBoundingBox();
+    let width=1;
+    if (!bed) {
+      const p=geo.getAttribute('position');
+      let span=0;
+      for (let i=0;i<p.count;i++) span=Math.max(span,p.getX(i)**2+p.getZ(i)**2);
+      width=specs[kind].width/(2*Math.sqrt(span));
+    }
+    geo.scale(width,specs[kind].height/geo.boundingBox.max.y,width);
+    group.add(plant);
+  }
   return group;
 }

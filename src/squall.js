@@ -178,7 +178,7 @@ export function squall(surface,roots,scene,sun,sky,layers){
   const mood=state.displayForce!=null?force:state.peak?onset*(.32+.68*clamp(kt/peak)):0
   light(mood,mode==='storms')
   rainAt(reduced?0:t,mood,dx,dz)
-  patches(state.patches,t,reduced)
+  patches(mode==='sun'||mode==='site'||mode==='crowns'?null:state.patches,t,reduced)
   const gust=reduced?0:Math.sin(t*5)+.46*Math.sin(t*11.7)
   const lean=force*(.155+.029*gust)
   layers.bend(dx*lean,dz*lean,state.rowFall)
@@ -188,9 +188,9 @@ export function squall(surface,roots,scene,sun,sky,layers){
    leaves.begin();fruit.begin()
    for(const {id,x,z} of cells){
     const m=models[j][id]
-    if(!m.g.visible||m.kind!=='ulu')continue
-    const fall=clamp(state.felled?.[j]?.[id]??0)
-    const loss=Math.max(fall,clamp(damage?.[j]?.[id]??0))
+    if(!m.g.visible||!m.crown)continue
+    const ulu=m.kind==='ulu'
+    const fall=ulu?clamp(state.felled?.[j]?.[id]??0):0
     // Allow a localized gust to bend a crown beyond the regional peak.
     const local=onset*(state.displayForce??Math.min(state.patches?1.35:1,(wind?.[j]?.[id]??kt)/peak))
     const shake=reduced?0:Math.sin(t*7.1+id*2.2)+.44*Math.cos(13.7*t+id)
@@ -203,6 +203,10 @@ export function squall(surface,roots,scene,sun,sky,layers){
      topple(m.body.matrix,id,fall,(bearing??state.peak?.from??state.from??0)*Math.PI/180,level)
     }
     if(level)m.body.matrix.premultiply(level)
+    // Other crowns move in the same gust, but the storm model only
+    // estimates ʻulu loss, fruit drop and recovery.
+    if(!ulu)continue
+    const loss=Math.max(fall,clamp(damage?.[j]?.[id]??0))
     // Mapped damage controls visible loss. Regrowth reverses the same branch
     // changes, so moving the timeline in either direction gives the same frame.
     // Ease the exposure of bare branch tips through the middle of the

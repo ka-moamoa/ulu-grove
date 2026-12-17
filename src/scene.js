@@ -4,10 +4,13 @@ import {squall} from './squall.js'
 import {treeMarkers} from './treeMarkers.js'
 import {land} from './land.js'
 import {crop} from './crops.js'
+import {specs,isCrown,isBed} from './species.js'
+import {cropFrame,crownColors,laneMask,sunColor} from './forest.js'
 import {irrigation} from './loi.js'
 import {cells} from './model.js'
 const V=(...a)=>new T.Vector3(...a),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),rad=Math.PI/180
 const colours=[0xeff9ca,0xffac50,0x64d6ff,0xffdd6e]
+const white=new T.Color(0xffffff)
 // Clip integer elevations on the local tangent plane to the field boundary.
 // These are relative heights through the center, without an absolute datum.
 function isolines(east,south){
@@ -123,69 +126,72 @@ export function makeScene(canvas,select,hover){
  // Snapshot and animation share the same transforms. Interpolation always starts
  // from the last annual projection so changing direction cannot accumulate drift.
  const current=[null,null]
- const ease=t=>t*t*(3-2*t)
  let lastShadow=0
- function plant(m,i,kind){
-  if(m.kind!==kind){
+ const paths=Array(cells.length),frames=Array(cells.length),tops=[8,8]
+ function plant(m,i,kind,mask){
+  if(m.kind!==kind||m.mask!==mask){
    if(m.body)m.g.remove(m.body)
-   const key=kind+(i%7)
-   if(!cache.has(key))cache.set(key,crop(kind,103+i%7))
+   const variant=kind==='path'?mask:i%7,key=kind+variant
+   if(!cache.has(key))cache.set(key,crop(kind,103+variant,mask))
    m.body=cache.get(key).clone()
-   m.kind=kind
+   m.kind=kind;m.mask=mask;m.crown=isCrown(kind)
    m.fruit=m.body.getObjectByName('fruit')
    m.canopy=m.body.getObjectByName('breadfruit')
-   if(kind==='ulu')m.body.rotation.y=i*2.124
+   if(m.crown)m.body.rotation.y=i*2.124
    m.g.add(m.body)
   }
-  const tree=kind==='ulu'
-  m.mulch.visible=tree
-  m.ring.visible=m.line.visible=tree&&mode==='crowns'
-  m.bed.visible=!tree&&mode==='crowns'
-  m.body.visible=!(mode==='crowns'&&tree)
+  m.mulch.visible=m.crown&&mode!=='crowns'
+  m.ring.visible=m.line.visible=m.crown&&mode==='crowns'
+  m.bed.visible=isBed(kind)&&mode==='crowns'
+  m.body.visible=!(mode==='crowns'&&m.crown)
  }
- function growth(m,i,from,to,t,beforeStorm=false){
-  const d=from||to
-  const presence=from&&to?1:from?ease(1-t):ease(t)
-  m.g.visible=!!d&&presence>0
-  if(!m.g.visible)return
-  plant(m,i,d.kind)
-  if(d.kind!=='ulu'){
+ function growth(m,i,d){
+  m.g.visible=!!d
+  if(!d)return
+  const {kind,presence,radius,height,layer,fruit}=d
+  plant(m,i,kind,kind==='path'?laneMask(i,paths):0)
+  if(!m.crown){
    m.body.scale.setScalar(presence)
-   m.bed.scale.setScalar(presence)
+   if(m.bed.visible){
+    m.bed.scale.setScalar(presence)
+    m.bed.material.color.setHex(crownColors[layer])
+   }
    return
   }
-  // Crown radius is linear between annual samples. Only new plantings
-  // ease in, from a zero-height stem anchored at ground level.
-  const radius=from&&to?from.radius+(to.radius-from.radius)*t:d.radius*presence
-  const f=radius/4
-  m.body.scale.set(f,.10*presence+.90*f,f)
-  m.canopy.morphTargetInfluences[0]=0
+  const s=specs[kind],f=radius*2/s.width
+  m.body.scale.set(f,height/s.height,f)
   m.body.matrixAutoUpdate=!pinned
   if(pinned){m.body.updateMatrix();m.body.matrix.premultiply(level)}
-  // The animated passage applies damage separately. Start from the crop
-  // before that event, even if its final harvest was a total loss.
-  const start=(beforeStorm?(from?.baseLb??from?.lb):from?.lb)>0?1:0
-  const end=(beforeStorm?(to?.baseLb??to?.lb):to?.lb)>0?1:0
-  const fruitScale=start+(end-start)*ease(t)
-  m.fruit.visible=fruitScale>0
-  m.fruit.morphTargetInfluences[0]=1-fruitScale
   m.ring.scale.setScalar(radius);m.line.scale.setScalar(radius)
-  m.mulch.scale.setScalar(.62*presence+f*.84)
+  m.mulch.scale.setScalar(.62*presence+radius*.21)
+  if(m.ring.visible){
+   m.ring.material.color.setHex(crownColors[layer])
+   m.line.material.color.copy(m.ring.material.color).lerp(white,.42)
+  }
+  if(kind!=='ulu')return
+  m.canopy.morphTargetInfluences[0]=0
+  m.fruit.visible=fruit>0
+  m.fruit.morphTargetInfluences[0]=1-fruit
+ }
+ function paint(j,from,to,t,beforeStorm=false,felled=null){
+  // Resolve the whole frame first. Neighbouring road tiles and irrigation
+  // must see the same active crops even when succession changes a row.
+  tops[j]=8
+  for(let i=0;i<frames.length;i++){
+   const down=felled?.[j]?.[i]>0&&from[i]?.kind==='ulu'
+   frames[i]=cropFrame(from[i],down?from[i]:to[i],t,beforeStorm)
+   paths[i]=frames[i]?.kind==='path'
+   if(frames[i])tops[j]=Math.max(tops[j],frames[i].height)
+  }
+  for(let i=0;i<frames.length;i++)growth(models[j][i],i,frames[i])
+  waterworks[j].update(models[j],east,south,level)
  }
  function tween(nextA,nextB,fraction,beforeStorm=false,felled=null){
   if(!current[0])return
   const t=Number.isFinite(fraction)?clamp(fraction,0,1):0
   for(let j=0;j<2;j++){
    const from=current[j].details,to=(j?nextB:nextA)?.details??from
-   // Annual details are sparse, including an entirely empty first year.
-   for(let i=0;i<models[j].length;i++){
-    if(from[i]&&to[i]&&from[i].kind!=='ulu')continue
-    // Leave windthrow at its original size until the year changes. The
-    // next snapshot may show bare ground or a newly planted replacement.
-    const down=felled?.[j]?.[i]>0
-    growth(models[j][i],i,from[i],down?from[i]:to[i],t,beforeStorm)
-   }
-   waterworks[j].update(models[j],east,south,level)
+   paint(j,from,to,t,beforeStorm,felled)
   }
   if(mode==='storms'&&!beforeStorm)layers.tween(models)
   // Reuse the shadow map between small growth changes on mobile GPUs.
@@ -197,27 +203,27 @@ export function makeScene(canvas,select,hover){
   // Every annual snapshot is also a complete reset when playback stops,
   // an event is removed, the plan changes or a new view opens.
   weather?.clear()
+  sunRect=null
   markers=null
   slope(terrain)
-  sim=mode==='pasture'||mode==='storms'||(mode==='site'&&pinned&&!editing)
+  sim=mode==='pasture'||mode==='storms'||((mode==='site'||mode==='sun')&&pinned&&!editing)
   layers.update(a,b,field,mode,impacts,obs,pinned?level:null)
   sun.intensity=mode==='storms'?1.68:2.5
   sun.color.setHex(mode==='storms'?0xc2d9f3:0xffebc3)
   scene.fog.color.setHex(mode==='storms'?0x9ebcc2:0xc4e1db)
   scene.background.setHex(mode==='storms'?0x91b6c8:0xbde2ed)
   current[0]=a;current[1]=b
-  current.forEach((data,j)=>{
-   models[j].forEach((m,i)=>{
-    const d=data.details[i]
-    growth(m,i,d,d,0)
-   })
-   waterworks[j].update(models[j],east,south,level)
-  })
+  current.forEach((data,j)=>paint(j,data.details,data.details,0))
   s.forEach((v,i)=>{
    const zone=zones[i]
    zone.visible=!!shade||v>0
-   zone.material.color.setHex(shade?shade.key==='gust'?0xff9216:0x139aff:colours[v])
-   zone.material.opacity=shade ? .76*shade.weights[i]**2 : .48
+   if(shade?.key==='sun'){
+    zone.material.color.copy(sunColor(shade.weights[i]))
+    zone.material.opacity=.73
+   }else{
+    zone.material.color.setHex(shade?shade.key==='gust'?0xff9216:0x139aff:colours[v])
+    zone.material.opacity=shade ? .76*shade.weights[i]**2 : .48
+   }
   })
   dirty=true;request()
  }
@@ -231,7 +237,7 @@ export function makeScene(canvas,select,hover){
   if(mode==='storms')layers.tween(models)
   dirty=true
  }
- // Fit both cameras to the same fixed envelope. Solve in perspective so
+ // Fit both cameras to the same envelope. Solve in perspective so
  // the near edge stays in view when the grade or orbit changes.
  function pairedCam(w,h){
   const aspect=w/h,sa=Math.sin(az),ca=Math.cos(az)
@@ -239,7 +245,7 @@ export function makeScene(canvas,select,hover){
   const se=Math.sin(altitude),ce=Math.cos(altitude)
   const lens=1/Math.tan(camera.fov*rad*.5)
   const bounds=[]
-  for(const x of [-20.9,20.9])for(const z of [-15.9,15.9])for(const top of [0,8]){
+  for(const x of [-20.9,20.9])for(const z of [-15.9,15.9])for(const top of [0,Math.max(...tops)]){
    const y=top+rise(x,z)-3.5,zCam=x*sa+z*ca
    bounds.push([(x*ca-z*sa)*lens/aspect,(y*ce-zCam*se)*lens,y*se+zCam*ce])
   }
@@ -287,15 +293,62 @@ export function makeScene(canvas,select,hover){
   renderer.setViewport(0,0,width,height)
   dirty=true
  }
+ // Sun has a compact legend and no right-hand site panel. Fit the map
+ // between the visible controls, including on narrow or short screens.
+ // Measure on layout changes only, never for each frame of a time-lapse.
+ let sunRect=null
+ function sunSpace(){
+  const box=q=>canvas.parentElement.querySelector(q)?.getBoundingClientRect()
+  const summary=box('#summary'),legend=box('#legend'),tools=box('#tools')
+  const top=Math.max(box('header')?.bottom||0,box('nav')?.bottom||0)
+  const bottom=box('#actions')?.top||box('footer')?.top||height
+  const reading=canvas.parentElement.querySelector('#sunReading')
+  // Reserve the lines revealed by a selection so the field does not
+  // move away from the pointer on the first tap.
+  const space=reading?Math.max(0,(width<360?3:2)*parseFloat(getComputedStyle(reading).lineHeight)-reading.offsetHeight):0
+  let best=0,result={width,height,x:0,y:0}
+  // Fit to the right of or below the summary, then beside or above
+  // the legend. Choose the rectangle giving the largest cells.
+  for(const [l,t] of [[summary?.right||0,top],[0,summary?.bottom||top]]){
+   for(const [edge,end,b] of [[legend?.right||0,width,bottom],[0,legend?.left||0,bottom],[0,width,(legend?.top||bottom)-space]]){
+    for(const [r,limit] of [[tools?.left||width,bottom],[width,tools?.top||bottom]]){
+     const x=Math.max(l,edge),w=Math.min(r,end)-x,h=Math.min(limit,b)-t
+     const size=Math.min(w/8,h/6)
+     if(size<=best)continue
+     best=size
+     const gap=Math.min(20,size*.46)
+     result={width:w-gap,height:h-gap,x:(x+w/2)/width-.5,y:(t+h/2)/height-.5}
+    }
+   }
+  }
+  return result
+ }
+ function sunDistance(box){
+  const sa=Math.sin(az),ca=Math.cos(az),se=Math.sin(el),ce=Math.cos(el)
+  const lens=height/Math.tan(camera.fov*rad*.5)
+  let distance=0
+  // Include the near-side perspective magnification of a sloping plot.
+  for(const x of [-20,20])for(const z of [-15,15]){
+   const u=x*ca-z*sa,v=x*sa+z*ca,y=rise(x,z)
+   const scale=Math.max(Math.abs(u)/box.width,Math.abs(y*ce-v*se)/box.height)
+   distance=Math.max(distance,scale*lens+y*se+v*ce)
+  }
+  return distance
+ }
  function cam(){
   const ar=width/height,phone=width<=760
   const framed=editing||sim
   const left=width>1200||sim&&width>=1100?270:0,right=phone?0:350
   const fitWidth=framed?Math.max(265,width-left-right):width
   const fitHeight=phone&&framed?Math.max(150,height*.69-210):height
-  const dist=(framed?Math.max(86*height/fitWidth,phone?54*height/fitHeight:69):Math.max(el>1.45?66:59,82/ar))/zoom
-  const shiftX=framed?(left-right)/(2*width):width>850?.047:0
-  const shiftY=phone&&framed?(sim?-.164:-.143):height<590?0:phone?-.018:-.028
+  // Raise the aim with taller canopies so a mature koa along the far
+  // boundary stays visible. A footprint-only plan keeps its ground view.
+  const highest=mode==='split'?Math.max(...tops):tops[plan]
+  const overstory=mode==='crowns'?0:(highest-8)*Math.cos(el)
+  const map=mode==='sun'&&el>1.45?(sunRect??=sunSpace()):null
+  const dist=(map?sunDistance(map):framed?Math.max(86*height/fitWidth,phone?54*height/fitHeight:69+overstory*1.5):Math.max(el>1.45?66:59+overstory*1.9,82/ar))/zoom
+  const shiftX=map?map.x:framed?(left-right)/(2*width):width>850?.047:0
+  const shiftY=map?map.y:phone&&framed?(sim?-.164:-.143):height<590?0:phone?-.018:-.028
   const power=weather?.power||0
   scene.fog.near=Math.max(4,Math.max(20,dist-12)-power*15)
   scene.fog.far=dist+139-power*77
@@ -304,7 +357,7 @@ export function makeScene(canvas,select,hover){
   if(sightline(az,elevation,pinned))dirty=true
   camera.aspect=ar
   camera.setViewOffset(width,height,-shiftX*width,-shiftY*height,width,height)
-  const targetY=1.6+rise(tx,tz)
+  const targetY=(map?0:1.6+overstory*.68)+rise(tx,tz)
   camera.position.set(tx+Math.sin(az)*dist*Math.cos(elevation),targetY+dist*Math.sin(elevation),tz+Math.cos(az)*dist*Math.cos(elevation))
   camera.lookAt(tx,targetY,tz)
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
@@ -332,7 +385,7 @@ export function makeScene(canvas,select,hover){
    renderer.render(scene,camera)
   }
   renderer.setScissorTest(false)
-  if(!paired&&!both&&!sim&&!editing)flags.draw(plan,{x:0,y:0,width,height},markers?.[plan],camera,models[plan])
+  if(!paired&&!both&&!sim&&!editing&&mode!=='sun')flags.draw(plan,{x:0,y:0,width,height},markers?.[plan],camera,models[plan])
   flags.end()
   dirty=both;sendLabels()
   // A slow idle clock keeps the ʻauwai running in the single grove without
@@ -347,6 +400,7 @@ export function makeScene(canvas,select,hover){
  still.addEventListener('change',request)
  function resize(){
   width=canvas.clientWidth;height=canvas.clientHeight
+  sunRect=null
   renderer.setSize(width,height,false);request()
  }
  function project(i,y=0){
@@ -413,7 +467,7 @@ export function makeScene(canvas,select,hover){
  function control(cmd){
   if(cmd==='plus'||cmd==='minus')zoom=clamp(zoom*(cmd==='plus'?1.21:1/1.21),.72,3.5)
   if(cmd==='home'){az=paired?.14:pinned?0:.34;el=.69;zoom=1;tx=tz=0}
-  if(cmd==='above'){el=89.8*rad;az=0;zoom=1;tx=tz=0}
+  if(cmd==='above'||cmd==='home'&&mode==='sun'){el=89.8*rad;az=0;zoom=1;tx=tz=0}
   if(cmd==='turn')az+=Math.PI/4
   if(cmd==='low'){el=.32;az=.19;zoom=1.27;tx=tz=0}
   request()
@@ -430,11 +484,12 @@ export function makeScene(canvas,select,hover){
     clearTimeout(lastTick)
    }else if(paired&&!pair){
     ;[az,el,zoom,tx,tz]=previousCamera
+    if(opts.mode==='sun')control('above')
    }
    paired=pair;activeTool=opts.tool
    ;({mode,plan,split,active,editing}=opts)
-   marks.visible=mode==='site'
-   grid.visible=editing||mode==='pasture'||mode==='site'||mode==='crowns'
+   marks.visible=mode==='site'||mode==='sun'
+   grid.visible=editing||mode==='pasture'||marks.visible||mode==='crowns'
    mark(spot,mode==='split'||mode==='recovery'?-1:active);pointer.visible=false
    request()
   },

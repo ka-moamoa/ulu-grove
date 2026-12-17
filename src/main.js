@@ -1,3 +1,7 @@
+import {plannerHTML,bindPlanner,palette,sunLegend,siteChecks} from './planner.js'
+import {forestExample,colors,siteAdvice} from './orchard.js'
+import {layers,specs,isCrown} from './species.js'
+import {plantAt} from './model.js'
 import {openMap,loadSiteData,getSite,sitePanels,preview,sources,locationReport} from './placeUI.js'
 import {proposal,near,distance} from './siteData.js'
 import {fieldPanels,impactDialog,compareText,research,locationMap,region} from './fieldUI.js'
@@ -34,13 +38,15 @@ const windDemo=!trial&&query.get('example')==='wind'
 const riskDemo=!trial&&query.get('example')==='risk'
 const clusterDemo=!trial&&query.get('example')==='patches'
 const placeDemo=!trial&&query.get('example')==='place'
-const example=placeDemo||clusterDemo||riskDemo||windDemo||!trial&&query.get('example')==='naalehu'
+const forestDemo=!trial&&query.get('example')==='forest'
+const example=forestDemo||placeDemo||clusterDemo||riskDemo||windDemo||!trial&&query.get('example')==='naalehu'
 function newField(){
  const d=start()
  d.field.weather.auto={...riskDefaults}
  return d
 }
-const initialField=trial?edgeTrial:placeDemo?placeExample:clusterDemo?clusterExample:riskDemo?riskExample:windDemo?windExample:example?naalehuExample:newField
+let solarMonth=-1
+const initialField=forestDemo?()=>forestExample(placeExample):trial?edgeTrial:placeDemo?placeExample:clusterDemo?clusterExample:riskDemo?riskExample:windDemo?windExample:example?naalehuExample:newField
 let state=initialField(),history=[],scene,data,mode='grove',year=8,plan=0,active=-1,tool='inspect',editing=false,split=.5,notice,modal='',move=-1,baseYear=1,baseV=0,aim=0
 let playing=false,phase=0,rate=1,timer,lastTick,yearStep=0
 let profile=null,fetching=false,layer=null
@@ -63,6 +69,7 @@ function syncProfile(){
    signal('Saved point outside mapped land. Choose a new pin.')
   }
   draw()
+  if($('planChecks'))$('planChecks').innerHTML=siteChecks(data[plan][year-1],profile)
  }).catch(()=>signal('Site layers unavailable. Reopen the map to retry.')).finally(()=>fetching=false)
 }
 function applySite(p,ground){
@@ -94,7 +101,7 @@ function chooseLocation(){
 }
 
 let frames,frame=0,running=false,loop,lastSource='',lastPins='',prevMode=''
-const key=trial?'ulu-grove:edges:v1':placeDemo?'ulu-grove:place:v1':clusterDemo?'ulu-grove:patches:v1':riskDemo?'ulu-grove:risk:v1':windDemo?'ulu-grove:wind:v1':example?'ulu-grove:naalehu:v1':'ulu-grove:plans:v1'
+const key=forestDemo?'ulu-grove:forest:v1':trial?'ulu-grove:edges:v1':placeDemo?'ulu-grove:place:v1':clusterDemo?'ulu-grove:patches:v1':riskDemo?'ulu-grove:risk:v1':windDemo?'ulu-grove:wind:v1':example?'ulu-grove:naalehu:v1':'ulu-grove:plans:v1'
 try{const local=localStorage.getItem(key);if(local)state=restore(JSON.parse(local))}catch{}
 all('[data-icon]').forEach(node=>node.innerHTML=ic(node.dataset.icon))
 $('planPair').innerHTML=compareMarkup(ic)
@@ -180,7 +187,7 @@ function draw(){
  $('stormButton').classList.toggle('on',!!scheduled)
  document.body.classList.toggle('pinnedSite',siteMode())
  document.body.classList.toggle('editing',editing)
- document.body.classList.toggle('lens',mode==='site'||mode==='crowns')
+ document.body.classList.toggle('lens',['site','crowns','sun'].includes(mode))
  $('tip').hidden=true
  $('summary').hidden=both
  $('comparison').hidden=$('splitter').hidden=!both||paired()
@@ -189,7 +196,7 @@ function draw(){
  $('edit').innerHTML=editing?ic('check')+'Done':ic('shovel')+'Edit layout'
  $('drawer').hidden=!editing
  const loi=loiCount(A)
- $('summary').innerHTML=switcher()+`<div class="read"><span class="sub">Year ${year} · ʻUlu harvest</span><div class="big">${f(A.lb,1)}<span class="unit">lb</span></div></div><div class="sub extra">${A.trees} ʻulu · ${loi} loʻi kalo · ${A.beds-loi} ʻuala</div><hr>${row('10-year ʻulu',f(data[plan][9].total,1)+' lb')}${row('Crown cover',f(A.cover)+'%')}${row('Open beds',f(A.open)+' / '+A.area+' m²')}<button class="more" data-mode="split">Compare A and B ${ic('arrow')}</button>`
+ $('summary').innerHTML=switcher()+`<div class="read"><span class="sub">Year ${year} · ʻUlu harvest</span><div class="big">${f(A.lb,1)}<span class="unit">lb</span></div></div><div class="sub extra">${A.trees} ʻulu · ${A.woody>A.trees||A.paths?`${A.woody-A.trees} companion crowns · ${A.beds} beds`:`${loi} loʻi kalo · ${A.beds-loi} ${A.details.some(t=>t&&!['ulu','kalo','uala'].includes(t.kind))?'other beds':'ʻuala'}`}</div><hr>${row('10-year ʻulu',f(data[plan][9].total,1)+' lb')}${row('Crown cover',f(A.cover)+'%')}${row('Open beds',f(A.open)+' / '+A.area+' m²')}<button class="more" data-mode="split">Compare A and B ${ic('arrow')}</button>`
  const [a,b]=data.map(r=>r[year-1])
  if(scheduled&&!both&&!isLab){
   $('summary').querySelector('.big').innerHTML=`<span id="groveYield">${f(A.lb,1)}</span><span class="unit">lb</span>`
@@ -198,7 +205,8 @@ function draw(){
  $('comparison').innerHTML=`<div>Layout A<b>${f(a.lb)} lb</b><small>${f(a.open)} m² open</small></div><button data-action="report">Year ${year} · ʻUlu<small>${a.lb===b.lb?'Same harvest':L(a.lb>b.lb?0:1)+' +'+f(Math.abs(a.lb-b.lb),1)+' lb'} · Report</small></button><div>Layout B<b>${f(b.lb)} lb</b><small>${f(b.open)} m² open</small></div>`
  $('rail').style.left=split*100+'%'
  $('legend').hidden=siteMode()||mode!=='site'&&mode!=='crowns'
- $('legend').innerHTML=mode==='site'?zoneNames.slice(1).map((v,i)=>dot(colours[i+1],v+' · '+A.marks[i+1]+' planted')).join(''):dot('#ffdf63','ʻUlu crown footprint')+dot('#47f0c6','Co-crop beds')+`<div>${A.overlap} of ${A.beds} beds touch crowns</div>`
+ $('legend').innerHTML=mode==='site'?zoneNames.slice(1).map((v,i)=>dot(colours[i+1],v+' · '+A.marks[i+1]+' planted')).join(''):layers.map((l,i)=>A.details.some(t=>t&&t.kind!=='path'&&t.layer===i)?dot(colors[i],l):'').join('')+`<div>${A.overlap} of ${A.beds} beds touch crowns</div>`
+ if(mode==='sun'){$('legend').hidden=false;$('legend').innerHTML=sunLegend(A,solarMonth,active)}
  if(mode==='site'&&!profile&&!editing)$('legend').innerHTML+='<button data-action="mapsite">'+ic('pin')+'Choose a real site</button>'
  all('[data-mode]').forEach(e=>{const on=e.dataset.mode===mode;e.classList.toggle('on',on);e.setAttribute('aria-pressed',on)})
  let out
@@ -219,7 +227,8 @@ function draw(){
  if(paired())rects=measurePair()
  scene.view({mode,plan,split,active,editing,paired:paired(),tool:move===-1?tool:'move'})
  const fieldMap=layer?patchField(w):null
- const shade=layer?{key:layer,weights:fieldMap[layer].strength?fieldMap.surface[layer]:Array(48).fill(0)}:null
+ const sun=solarMonth<0?A.light:A.light.seasons[solarMonth]
+ const shade=mode==='sun'?{key:'sun',weights:sun.ground.map(h=>h/sun.hours)}:layer?{key:layer,weights:fieldMap[layer].strength?fieldMap.surface[layer]:Array(48).fill(0)}:null
  scene.update(a,b,state.site,state.field,out?.effects,out?.obs,profile?.t,shade)
  animateField()
 }
@@ -253,14 +262,15 @@ function drawLabels(){
  lastPins=''
  if(mode!=='grove'||editing||scheduled&&year>=scheduled.year||innerWidth<970||innerHeight<685){lastLabels='';if(node.firstChild)node.replaceChildren();return}
  const a=data[plan][year-1],taken=[],labels=[]
- for(let kind of ['ulu','kalo','uala']){
+ for(const kind of ['ulu','kalo','uala',...Object.keys(names).filter(k=>!['ulu','kalo','uala','path'].includes(k))]){
+  if(labels.length>=5)break
   const choices=a.details.filter(d=>d&&d.kind===kind)
   let best
   for(let d of choices){
    const radius=kind==='ulu'?d.radius+((data[plan][year]?.details[d.id]?.radius??d.radius)-d.radius)*phase:0
-   const [x,y]=scene.project(d.id,kind==='ulu'?radius*1.6+.6:kind==='kalo'?1.6:.8)
+   const [x,y]=scene.project(d.id,kind==='ulu'&&!d.prune?radius*1.6+.6:d.height+.5)
    if(y<125||y>innerHeight-215||x<300||x>innerWidth-95||taken.some(([px,py])=>Math.hypot((x-px)*.68,y-py)<102))continue
-   const score=Math.abs(x/innerWidth-({ulu:.39,kalo:.56,uala:.72}[kind]))+Math.abs(y/innerHeight-(kind==='ulu'?.36:.56))
+   const score=Math.abs(x/innerWidth-({ulu:.39,kalo:.56,uala:.72}[kind]??.5))+Math.abs(y/innerHeight-(kind==='ulu'?.36:.56))
    if(!best||score<best.score)best={x,y,score}
   }
   if(best){
@@ -275,42 +285,50 @@ function drawLabels(){
 function tip(i,e){
  if(recovery)return
  if(i<0){$('tip').hidden=true;return}
- const p=state.plans[plan][i],d=data[plan][year-1].details[i],t=$('tip')
+ const p=plantAt(state.plans[plan][i],year)??(state.plans[plan][i]?.start>year?state.plans[plan][i]:null),d=data[plan][year-1].details[i],t=$('tip')
  t.hidden=false;t.style.left=Math.min(innerWidth-219,e.clientX+13)+'px';t.style.top=Math.max(72,e.clientY-72)+'px'
+ if(mode==='sun'){
+  const light=data[plan][year-1].light
+  t.textContent=cells[i].label+' · '+f((solarMonth<0?light:light.seasons[solarMonth]).ground[i],1)+' h of ground sun'
+  return
+ }
  if(mode==='pasture'){const g=data[plan][year-1].grazing
-  t.textContent=cells[i].label+' · '+({outside:'Add to pasture',bed:'Bed fenced out',grass:g.allowed[i]?'Grazing area':'Deferred paddock',guard:'Guarded tree',defer:'Young tree',trunk:'Check bark'})[g.flags[i]];return}
+  t.textContent=cells[i].label+' · '+({outside:'Add to pasture',bed:'Reserved outside pasture',grass:g.allowed[i]?'Grazing area':'Deferred paddock',guard:'Guarded tree',defer:'Young tree',trunk:'Check bark'})[g.flags[i]];return}
  if(mode==='storms'){
   const a=data[plan][year-1],l=state.field.layouts[plan],w=state.field.weather,obs=frames[frame]
   const failed=a.storm.failureIndex>=0&&frame>=a.storm.failureIndex
   const impact=frameImpact(a,l,w,obs,a.grazing,failed),tree=impact.tree.find(t=>t.id===i)
-  const top=tree?'Tree top '+(tree.rowPct?'in lee':tree.canopyPct?'behind ʻulu':'exposed')+' · '+f(tree.kt,1)+' kt':null
+  const top=tree?'Tree top '+(tree.rowPct?'in lee':tree.canopyPct?'behind a crown':'exposed')+' · '+f(tree.kt,1)+' kt':null
   t.innerHTML=`<b>${cells[i].label} · From ${card(obs.from)}</b><small>${obs.kt?top||(impact.band[i]?'Ground in lee':'Ground exposed'):'Calm'}</small>`;return
  }
- t.innerHTML=`<b>${cells[i].label} · ${p?names[p.kind]:'Open ground'}</b><small>${layer?cellNote(state.field.weather,i):mode==='site'?zoneNames[state.site[i]]:!p?'5 × 5 m square':!d?year<p.start?'Starts in year '+p.start:'Tree lost after storm':p.kind==='ulu'?f(d.lb,1)+' lb · '+f(d.radius*2,1)+' m crown':f(d.open,1)+' of 16 m² open'}</small>`
+ t.innerHTML=`<b>${cells[i].label} · ${p?names[p.kind]:'Open ground'}</b><small>${layer?cellNote(state.field.weather,i):mode==='site'?zoneNames[state.site[i]]:!p?'5 × 5 m square':!d?year<p.start?'Starts in year '+p.start:'No current planting':d.kind==='path'?'5 m access lane':isCrown(d.kind)&&d.kind!=='ulu'?f(d.height,1)+' m tall · '+f(d.sun,1)+' h sun':d.kind==='ulu'?f(d.lb,1)+' lb · '+f(d.radius*2,1)+' m crown':f(d.open,1)+' of 16 m² open'}</small>`
 }
 function drawer(){
- let p=state.plans[plan][active],d=data[plan][year-1].details[active],isSite=mode==='site',z=state.site[active]
+ const root=state.plans[plan][active],p=plantAt(root,year)??root,d=data[plan][year-1].details[active],isSite=mode==='site',z=state.site[active]
  const scroll=$('drawer').scrollTop
  const tools=isSite?[['inspect','Inspect'],['1','Wind','wind'],['2','Wet','wet'],['3','Dry','sun'],['0','Clear','erase'],['undo','Undo']]:[['inspect','Inspect'],['ulu','ʻUlu'],['kalo',names.kalo],['uala','ʻUala'],['erase','Remove'],['undo','Undo']]
  let html=`<div class="head"><h2>${isSite?'Site notes':'Edit layout '+L(plan)}</h2><button data-action="done" aria-label="Close editor">${ic('x')}</button></div>${isSite?'<small>Mark a condition on both layouts. The starting marks are examples.</small>':switcher()}<div class="tools">${tools.map(([k,t,icon])=>`<button data-tool="${k}" class="${tool===k?'on':''}" ${k==='undo'&&!history.length?'disabled':''}>${ic(icon||k)}${t}</button>`).join('')}</div>`
  html+=`<p class="mini">${move!==-1?'Choose an empty destination.':tool==='inspect'?'Select a square to inspect it.':tool==='erase'?'Tap a planting to remove it.':isSite?'Tap squares to mark them.':tool==='kalo'?'Tap an empty square for a 4 × 4 m flooded terrace. Check the water supply and outlet.':'Tap an empty square to plant. Occupied squares open for inspection.'}</p>`
+ if(!isSite)html+=`<label class="row">Plant library<select id="plantTool">${palette(Object.hasOwn(specs,tool)?tool:'','All layers')}</select></label>`
  if(move!==-1)html+=button('cancelmove','Cancel move','x')
  if(!isSite&&Object.hasOwn(names,tool)){
   html+=select('Plant in','newyear',yearOptions,baseYear,1)
+  html+='<small>'+specs[tool].role+' · '+(tool==='path'?'Keep clear':layers[specs[tool].layer]+' layer · '+specs[tool].sun+' h sun')+'</small>'
   if(tool==='ulu')html+=select('Variety','newv',varieties,baseV)
  }
  if(active>=0){
-  html+=`<hr><div class="row"><strong>${cells[active].label} · ${p?names[p.kind]:'Open ground'}</strong><small>${zoneNames[z]}</small></div>`
+  html+=`<hr><div class="row"><strong>${cells[active].label} · ${p&&(!p.end||year<=p.end)?names[p.kind]:'Open ground'}</strong><small>${zoneNames[z]}</small></div>`
   if(state.field.weather.mapped)html+=`<p class="mini">Storm scenario · ${cellNote(state.field.weather,active)}</p>`
   if(z)html+=`<p class="mini gold">${['','Check the windward edge and nearby shelter before planting.','Look for standing water after rain and verify drainage in the field.','Check irrigation reach and soil moisture during establishment.'][z]}</p>`
   if(p&&!isSite&&tool==='inspect'){
-   html+=select('Starts','start',yearOptions,p.start,1)
+   html+=button('manage','Schedule & manage','tune','full')
+   if(!root.next&&!root.end)html+=select('Starts','start',yearOptions,p.start,1)
    if(p.kind==='ulu'){
     html+=select('Variety','v',varieties,p.v)
     html+=d?row('Year '+year+' harvest',f(d.lb,1)+' lb')+row('Crown diameter',f(d.radius*2,1)+' m'):year<p.start?'<small>Planting is scheduled for a later year.</small>':'<small>This tree was lost in the storm.</small>'
-    if(scheduled&&p.start<=scheduled.year&&year>=scheduled.year)html+=button('inspectcare','Recovery or replacement','ulu','full')
+    if(scheduled&&year>=scheduled.year&&data[plan][scheduled.year-1].details[active]?.kind==='ulu')html+=button('inspectcare','Recovery or replacement','ulu','full')
     html+='<p class="mini">The variety label records your choice. All varieties use the same benchmark.</p>'
-   }else{
+   }else if((!p.end||year<=p.end)&&['kalo','uala'].includes(p.kind)){
     const w=windowFor(p)
     html+=select('Planting month','month',months,p.month)
     if(p.kind==='kalo'){
@@ -319,10 +337,18 @@ function drawer(){
     }else html+=row('Harvest window',w.text)+`<small>${w.following?'Following year. ':w.cross?'Crosses New Year. ':''}${w.peak?'Overlaps Sep–Dec. Arrange delivery in advance.':w.check?'Includes August. Confirm with the Co-op.':'Within Jan–Jul. Confirm demand before planting.'} ${calLink}</small>`
     if(d)html+=row(p.kind==='kalo'?'Loʻi outside crowns':'Bed outside crowns',f(d.open,1)+' / 16 m²')
    }
+   if(p.next)html+=row('Next · Year '+p.next.start,names[p.next.kind])
+   else if(p.end)html+=row('Last season','Year '+p.end)
+   if(d&&d.kind!=='path'){
+    html+=row(names[d.kind]+' · light',f(d.sun,1)+' h daily')
+    if(isCrown(d.kind))html+=row('Height × width',f(d.height,1)+' × '+f(2*d.radius,1)+' m')
+    if(d.prune)html+=row(d.pruned?'Pruned this year':'After pruning',f(100*d.yieldFactor)+'% harvest')
+    html+='<small>'+siteAdvice(d.kind,profile,d).join(' ')+'</small>'
+   }
    html+=`<div class="pair">${button('move','Move','move')}${button('remove','Remove','erase')}</div>`
   }
  }
- if(!isSite)html+=`<hr><div class="pair">${button('copy','Copy '+L(plan)+' to '+L(1-plan),'copy') }${button('empty','Clear '+L(plan),'erase')}</div>`
+ if(!isSite)html+=`<hr>${button('farm','Farm plan & templates','map','full')}<div class="pair">${button('copy','Copy '+L(plan)+' to '+L(1-plan),'copy') }${button('empty','Clear '+L(plan),'erase')}</div>`
  else html+=`<hr>${button('restoresite','Restore demo marks','reset','full')}`
  if(isSite&&profile)html=html.replace('The starting marks are examples.','These notes are separate from the mapped layers.').replace('Restore demo marks','Clear field notes')
  $('drawer').innerHTML=html;$('drawer').scrollTop=scroll
@@ -334,7 +360,7 @@ function pick(i){
  if(mode==='split')return
  if(mode==='pasture'){
   const l=state.field.layouts[plan]
-  if(data[plan][year-1].details[i]&&data[plan][year-1].details[i].kind!=='ulu'){signal('Co-crop beds stay outside the fence.');return}
+  if(data[plan][year-1].details[i]&&data[plan][year-1].details[i].kind!=='ulu'){signal('Companion plants, beds and lanes stay outside the fence.');return}
   change(()=>l.mask[i]=!l.mask[i]);return
  }
  if(mode==='storms'){
@@ -343,6 +369,7 @@ function pick(i){
   else signal('Choose a compass pin or edge to change the windbreak.')
   return
  }
+ if(mode==='sun'){active=aim=i;draw();return}
  if(layer){
   active=aim=i
   $('siteReadout').textContent=cells[i].label+' · '+cellNote(state.field.weather,i)
@@ -442,8 +469,9 @@ function setMode(m){
  if(labMode()&&!['pasture','storms'].includes(m))scene.control('home')
  mode=m;active=move=-1;tool='inspect';editing=false
  if(labMode())scene.control('home')
+ if(m==='sun')scene.control('above')
  if(m==='storms')frame=scheduled&&progress!=null?passage(scheduled,progress).index:peakIndex(frames)
- const target=paired()?'#compare':m==='storms'&&state.field.weather.event===2?'#hone':(labMode()||m==='site'&&state.field.weather.pin)?'#'+m:''
+ const target=paired()?'#compare':m==='storms'&&state.field.weather.event===2?'#hone':(labMode()||m==='sun'||m==='site'&&state.field.weather.pin)?'#'+m:''
  if(location.hash!==target)try{window.history.replaceState(null,'',location.pathname+location.search+target)}catch{}
  if(mode==='split'){split=.5;$('divider').value=50}
  draw()
@@ -483,7 +511,8 @@ function showGuide(){
  const sections=guideSections({state,data,year,plan,profile,trial:trial||example})
  const buttons={
   harvest:button('scenario','Adjust assumptions','tune')+button('report','Compare annual results','report'),
-  layout:button('goal','Try the challenge','goal'),
+  layout:button('goal','Try the challenge','goal')+button('farm','Farm plan','map'),
+  build:button('methods','Farm plan methods','book'),
   site:button('guidepin','Drop a pin','pin'),
   storms:button('planstorm','Compare your layouts','wind')+button('severe','Severe storm test','wind')+button('recovery','One-planting trial','trees')+button('research','Research notes','book')+(trial?'':link('?trial=edges#storms','Try the windbreak comparison')),
   pasture:button('research','Research notes','book')
@@ -507,6 +536,8 @@ function showGuide(){
   ${sections.map(({id,title,summary,html})=>`<details id="guide-${id}" ${id==='harvest'?'open':''}>
    <summary>${ic(topics[id][0])}<span><strong>${title}</strong><small>${summary}</small></span>${ic('next')}</summary>
    <div class="article">${html}${buttons[id]?`<div class="guideLinks">${buttons[id]}</div>`:''}</div></details>`).join('')}
+  <h3>Plan a mixed planting</h3><p>Use Farm plan to schedule a crop change, prune a tree, compare goals, check costs and prepare supply estimates. Sun shows direct light at each cell.</p>
+  <div class="guideLinks">${button('methods','Methods and sources','book')}${button('farm','Open farm plan','map')}</div>
   <h3>Grower resources</h3>
   <p>${link('https://coop.ululab.link/browse?topic=agroforestry','ʻUlu Farmer Help')} · ${link('https://www.nohoanafarm.com/kaloinformation','Loʻi kalo at Nohoʻana Farm')} · ${link('https://coop.ululab.link/r/wp-post-7709','ʻUala')} · ${link('https://cropsuit.ctahr.hawaii.edu/map','UH crop suitability map')}</p>
   <small>Farmer Help posts questions publicly. Keep private farm details out of questions and screenshots.</small>
@@ -569,9 +600,10 @@ function show(k){
   <p class="mini">Both layouts use the ${guideLink}, a ${s.width} m year-10 crown and ${s.delay} years of added bearing delay. ${s.loss?s.loss+'% scenario loss in year '+s.event+'.':'No manual setback.'} Open area is a geometric measure. These are illustrative planning scenarios.</p>
   <div class="dialogbar">${button('csv','Export both as CSV','down','lime')}${button('planstorm',scheduled?'Storm settings':'Add storm','wind')}${button('scenario','Assumptions','tune')}${button('guide','Field guide','book')}</div>`
  }
+ if(k==='report')h+=button('farm','Open farm plan','map','full')
  if(k==='scenario'){
-  h=panelTitle('Shared assumptions')+`<p>Apply the same conditions to both layouts. Try narrower managed crowns, a later first harvest or a one-year setback.</p>
-  ${select('Crown diameter at age 10','width',[6,7,8,9,10,11,12].map(v=>v+' m'),s.width,6)}
+  h=panelTitle('Shared assumptions')+`<p>Apply the same conditions to both layouts. Set the reference size before pruning. Use Farm plan to set individual cuts, loss and regrowth.</p>
+  ${select('Reference width at age 10','width',[6,7,8,9,10,11,12].map(v=>v+' m'),s.width,6)}
   ${select('Extra years before bearing','delay',['None','1 year','2 years'],s.delay)}
   ${select('Year of setback','event',yearOptions,s.event,1)}
   <label class="row">ʻUlu lost that year<select data-prop="loss">${[0,10,20,25,30,40,50,60,75,100].concat(s.loss).filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<option value="${v}"${selected(v,s.loss)}>${v}%</option>`).join('')}</select></label>
@@ -633,6 +665,7 @@ function doAction(k){
  if(k==='controls'){showControls($('controls').hidden);return}
  if(k==='guideclose'){$('guideBox').close();return}
  if($('guideBox').open)$('guideBox').close()
+ if(k==='farm'||k==='methods'||k==='manage'){farm(k==='manage'?'cell':k==='methods'?'methods':'design',active);return}
  if(k==='planstorm'){show(k);return}
  if(k==='unstorm'){
   close();change(()=>{state.field.weather.apply=0})
@@ -721,7 +754,7 @@ function doAction(k){
  if(['edit','done','challenge'].includes(k)){
   stop()
   if(k==='challenge'){close();setMode('crowns');year=10;phase=0;progress=null;editing=true;scene.control('above')}
-  else {editing=!editing;if(mode==='split')mode='grove'}
+  else {if(mode==='sun')setMode('grove');editing=!editing;if(mode==='split')mode='grove'}
   active=move=-1;tool='inspect';draw()
  }
 }
@@ -750,6 +783,8 @@ document.addEventListener('click',e=>{
  }
 })
 document.addEventListener('change',e=>{
+ if(e.target.id==='plantTool'){stop();move=active=-1;tool=e.target.value||'inspect';draw();return}
+ if(e.target.id==='solarMonth'){stop();solarMonth=+e.target.value;draw();$('solarMonth').focus();return}
  if(e.target.dataset.field){fieldInput(e.target);return}
  const k=e.target.dataset.prop
  if(!k)return
@@ -757,7 +792,7 @@ document.addEventListener('change',e=>{
  if(k==='newyear'){stop();baseYear=v;year=Math.max(year,v);phase=0;progress=null;draw();return}
  if(k==='newv'){baseV=v;return}
  if(Object.hasOwn(state.settings,k)){change(()=>state.settings[k]=v);show('scenario')}
- else change(()=>{state.plans[plan][active][k]=v;if(k==='start')dropCare(plan,active)})
+ else change(()=>{const root=state.plans[plan][active],target=plantAt(root,year)??root;target[k]=v;if(k==='start')dropCare(plan,active)})
 })
 $('open').onchange=async e=>{
  const file=e.target.files[0];if(!file)return
@@ -808,7 +843,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(running){stop();return}if(editing)doAction('done');else setMode('grove')}
  if(e.target===$('field')&&mode!=='split'){
   let delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[e.key]
-  if(delta){e.preventDefault();aim=Math.max(0,Math.min(47,aim+delta));active=aim;draw();signal(cells[aim].label+' · '+(names[state.plans[plan][aim]?.kind]||'Open ground'))}
+  if(delta){e.preventDefault();aim=Math.max(0,Math.min(47,aim+delta));active=aim;draw();signal(cells[aim].label+' · '+(names[data[plan][year-1].details[aim]?.kind]||'Open ground'))}
   if(e.key==='Enter'){e.preventDefault();pick(aim)}
  }
  if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();play()}
@@ -831,6 +866,8 @@ try{
  else if(hash==='compare')setMode('split')
  else if(hash==='planstorm'){draw();show('planstorm')}
  else if(hash==='guide'){draw();showGuide()}
+ else if(hash==='farm'){if(forestDemo){year=8;plan=1;progress=null}draw();farm()}
+ else if(hash==='sun')setMode('sun')
  else if(hash==='site'){setMode('site')}
  else if(hash==='hone'){
   if(!scheduled){state.field.weather.event=2;if(state.field.weather.mapped)useScreen(state.field.weather);recalc()}
@@ -838,6 +875,7 @@ try{
   if(scheduled&&state.field.weather.event!==2)signal('Your storm is still scheduled. Choose WeatherNext in Event to replace it.')
  }
  else if(['pasture','storms'].includes(hash))setMode(hash)
+ else if(hash===''&&forestDemo){year=8;progress=null;plan=1;setMode('grove')}
  else if(hash==='')setMode(trial?'storms':example?'split':'grove')
  else draw()}
  window.addEventListener('hashchange',route);route();$('loading').hidden=true
@@ -926,3 +964,36 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)stop()
  else if(mode==='storms')draw()
 })
+
+function farm(tab='design',id=-1){
+ stop()
+ modal='farm'
+ const ctx={state,data,plan,year,profile,tab,id,save,ic,canUndo:!!history.length,
+  open:farm,refresh:()=>farm(tab,id),sun:()=>{close();setMode('sun')},
+  switch:(side,y)=>{plan=side;year=y;phase=0;progress=null;active=move=-1;tool='inspect';draw();farm(tab==='cell'?'design':tab)},
+  undo:()=>{undo();farm(tab)},
+  commit:fn=>{change(()=>fn(state));farm(tab,id)},
+  updateCell:(plant,bulk)=>{
+   change(()=>{
+    const items=state.plans[plan],old=items[id],storm=state.field.weather.apply
+    const was=plantAt(old,storm),now=plantAt(plant,storm)
+    if(was?.kind!=='ulu'||now?.kind!=='ulu'||was.start!==now.start)dropCare(plan,id)
+    items[id]=plant
+    for(const source of bulk)for(const root of items)for(const item of [root,root?.next]){
+     if(item?.kind===source.kind)item.prune={...source.prune}
+    }
+   })
+   farm('design')
+  }}
+ $('dialogbody').innerHTML=plannerHTML(ctx)
+ bindPlanner($('planner'),ctx)
+ if(!$('modal').open)$('modal').showModal()
+ $('modal').scrollTop=0
+}
+window.addEventListener('beforeprint',()=>{
+ if(!$('modal').open||!$('sheet'))return
+ const page=$('sheet').cloneNode(true)
+ page.id='printCopy'
+ document.body.append(page)
+})
+window.addEventListener('afterprint',()=>$('printCopy')?.remove())

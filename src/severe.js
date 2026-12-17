@@ -1,6 +1,6 @@
 // This is a damage scenario, not a wind-to-mortality function. A historical
 // storm, an hourly forecast or a custom speed cannot trigger tree loss here.
-import {cells,run} from './model.js'
+import {cells,run,plantAt} from './model.js'
 import {restore,shelter,treeHeight,compass} from './fieldwork.js'
 
 export const severeDefaults={year:5,years:3,height:8,edges:[0,1,0,0],bearing:90,
@@ -48,16 +48,16 @@ export function severeTrial(state,plan,opts={}){
  field.layouts=[{...layout,edges:edges.slice(),height},{...layout,edges:[0,0,0,0],height}]
  // Storm-year geometry is needed to show the trees falling. After the event,
  // recompute the geometry and age of each replacement from the new plan.
- const baseline=run(original,settings,site)
+ const baseline=run(original,settings,site,field.weather.pin?.lat)
  const severe=damageCase(baseline[year-1],choice)
  const rows=severe.lostIds.map(ids=>{
   const gone=new Set(ids)
   const altered=original.map((p,id)=>{
    if(!gone.has(id))return p
    const delay=care[id]?.replant??replant,start=year+delay
-   return delay&&start<=10?{...p,start}:null
+   return delay&&start<=10?{...plantAt(p,year),start}:null
   })
-  const later=run(altered,settings,site)
+  const later=run(altered,settings,site,field.weather.pin?.lat)
   let total=0,lostTotal=0
   return baseline.map((base,i)=>{
    const age=base.year-year

@@ -1,0 +1,139 @@
+#actions button[data-action=goal]{color:var(--gold)}
+#actions button[data-action=farm]{background:var(--lime);color:var(--dark)}
+#actions button[data-action=farm]:hover{background:#e4ffb3}
+#drawer .btn.full{margin:8px 0}
+#legend:has(.sunScale){width:248px}
+#legend:has(.sunScale) label{margin:0 0 8px}
+.sunScale{height:10px;border-radius:4px;background:linear-gradient(90deg,#3c467c,#60bf9c,#ffe077)}
+#sunReading{line-height:1.55}
+#legend [data-action=methods]{color:var(--b);font-size:12px;padding:6px 0 2px}
+#modal:has(#planner){width:min(940px,96vw);height:min(840px,92dvh);max-height:92dvh;overscroll-behavior:contain}
+#dialogbody:has(#planner){padding:0}
+#planner{padding:0 28px 30px}
+.planHeader,.planTabs,.planActions,.plotLegend{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.planHeader{position:sticky;top:0;background:#112822;z-index:4;padding:22px 0 12px;flex-wrap:nowrap}
+.planHeader h2{margin-right:auto}
+.planHeader .close{margin-left:8px}
+.planTabs{gap:4px;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.planTabs button{flex:auto;min-height:38px;padding:0 9px;border-radius:9px;color:#cee4da}
+.planTabs button.on{color:var(--lime)}
+#planContent{margin-top:18px}
+.planGrid,.sheetGrid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:30px}
+.planGrid h3:first-child,#planContent>h3:first-child{margin-top:0}
+.planGrid h3,#planContent>h3{font-size:18px}
+.planGrid .stat{padding:8px 0;font-size:13px;border-bottom:1px solid var(--line)}
+.planGrid .stat b{color:var(--lime);white-space:nowrap}
+.planGrid .mini,#cellEditor .mini,#planContent>.mini{font-size:13px;line-height:1.6;color:#c6dace}
+.planGrid summary{font-weight:750;color:var(--b);cursor:pointer;padding:8px 0}
+.planGrid select{max-width:100%}
+#template{margin:8px 0}
+.planActions{margin:14px 0}
+.plotLink{color:var(--b);padding:6px 3px;text-decoration:underline;text-underline-offset:3px}
+.mapFit{position:relative;margin:10px 0;width:100%}
+.plotMap.chart{width:100%;height:auto;display:block}
+.plotMap text{font:500 10px Plex,monospace;text-anchor:middle;fill:#c2d7cb}
+.plotMap .plotName{fill:#fff;font-size:11px;stroke:#173427;stroke-width:2.6;paint-order:stroke}
+.plotHit{position:absolute;top:3.36%;left:4.545%;width:90.91%;height:89.55%;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(6,1fr)}
+.plotHit button:hover,.plotHit button:focus-visible{outline:2px solid var(--lime);outline-offset:-2px}
+.plotLegend{margin:12px 0;font-size:12px;gap:6px 14px}
+.plotLegend b{font:500 13px Plex,monospace}
+.planInputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:16px 0}
+.planInputs label{display:grid;gap:5px;font-size:13px;color:#c6dace;align-content:end}
+.planInputs :is(select,input[type=number]){max-width:none;width:100%;min-width:0;height:40px;color:white}
+.rule{padding:12px 0;border-block:1px solid var(--line);margin:14px 0}
+.rule label{cursor:pointer}
+.rule fieldset{border:0;min-width:0;padding:0}
+.rule input[type=checkbox]{width:17px;height:17px;vertical-align:middle}
+.workLine{display:grid;grid-template-columns:155px 1fr;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.workLine span{font-size:12px;color:var(--soft);margin-right:8px}
+.methods :is(p,ul){max-width:78ch}
+.methods :is(h3,h4){font-size:18px;margin:22px 0 6px}
+.methods li{font-size:13px}
+.printPage{margin:18px 0 28px}
+.printPage table{font-size:12px}
+.printPage p{font-size:13px}
+.printPage h2{font-size:21px}
+.printPage .plotLegend{font-size:11px}
+#printCopy{display:none}
+@media(min-width:1311px) and (max-width:1490px){nav button{padding:0 10px}}
+@media(min-width:1100px) and (max-width:1310px){nav button{padding:0 8px}}
+@media(min-width:761px) and (max-width:920px){nav button{padding:0 5px}}
+@media(max-width:760px){
+ nav button i,#actions button svg{display:none}
+ #actions button{padding:0 6px}
+ #planner{padding:0 14px 18px}
+ #modal:has(#planner){width:96vw;height:94dvh;max-height:94dvh}
+ .planHeader{padding:12px 0 9px;gap:6px}
+ .planHeader h2{font-size:19px}
+ .planHeader .close{margin:0;width:30px}
+ .planHeader select{padding:6px;font-size:12px;height:36px}
+ .planTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding-bottom:9px}
+ .planTabs button{font-size:12px;min-height:36px;padding:0 3px}
+ .planGrid,.sheetGrid{grid-template-columns:100%;gap:16px}
+ .planGrid .row h3{font-size:16px}
+ .planActions .btn{min-height:40px;font-size:12px;padding:0 10px}
+ .planInputs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .planInputs :is(select,input[type=number]){font-size:16px}
+ .workLine{grid-template-columns:1fr;gap:3px}
+ #sheet{overflow-x:auto;max-width:100%}
+ #sheet table{min-width:552px}
+ #legend:has(.sunScale){max-width:61%;padding:8px 11px}
+ #legend:has(.sunScale) select{font-size:11px;padding:3px}
+ #legend [data-action=methods]{font-size:11px}
+}
+@media(max-width:420px){
+ nav button{font-size:clamp(10px,2.81vw,11.5px)}
+ #actions button{padding:0 3px;font-size:clamp(10px,2.76vw,11.5px)}
+}
+@media(max-width:359px){
+ .planHeader h2{font-size:16px}
+ .planHeader select{font-size:11px;padding:4px}
+ .planTabs button{font-size:11px}
+ #legend:has(.sunScale) label{font-size:11px}
+}
+@media print{
+ @page{margin:12mm;size:portrait}
+ html,body{background:white;color:#163529;overflow:visible;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body:has(#printCopy)>:not(#printCopy){display:none!important}
+ #printCopy{display:block}
+ dialog::backdrop{display:none}
+ .printPage{margin:0;font-size:10pt;break-before:page}
+ .printPage:first-child{break-before:auto}
+ .printPage h2{font-size:18pt}
+ .printPage h3{font-size:12pt}
+ .sheetGrid{grid-template-columns:1.3fr 1fr;gap:6mm}
+ .printPage p{font-size:9pt}
+ .printPage table{min-width:0;color:#163529;font-size:8pt}
+ .printPage th,.printPage td{color:#163529;padding:2pt;border-color:#adc7b8}
+ .printPage tr{break-inside:avoid}
+ .printPage+article table{line-height:1.18}
+ .printPage+article :is(td,th){padding:1pt 2pt}
+ .printPage+article tr:nth-child(even) td{background:#ebf4ee}
+ .printPage .plotLegend{background:#193f31;color:white;padding:8pt;gap:4pt 9pt}
+ .printPage .plotMap text:not(.plotName){fill:#173429}
+}
+
+@media(max-height:750px){
+ body:has(#solarMonth) #summary :is(.read,.extra,.stat,.more,hr){display:none}
+ body:has(#solarMonth) #summary{padding:6px}
+}
+@media(max-height:640px) and (max-width:760px){
+ body:has(#solarMonth) #legend{bottom:calc(var(--bottom) + 3px)}
+ body:has(#solarMonth) :is(#actions,#notice){display:none}
+ #legend:has(.sunScale) label{margin-bottom:3px}
+}
+@media(max-height:490px) and (max-width:760px){
+ body:has(#solarMonth) #summary{right:auto;width:174px}
+ body:has(#solarMonth) #legend{left:auto;right:var(--margin);width:195px}
+ body:has(#solarMonth) #tools{display:none}
+}
+@media(max-width:350px){
+ #actions{gap:3px}
+ #actions button{padding:0 2px}
+ nav{gap:0}
+ nav button{padding:0 1px}
+}
+#cellEditor details summary{cursor:pointer;color:var(--b);font-weight:750;margin:10px 0}
+#cellEditor .plantChoices{display:flex;flex-wrap:wrap;gap:6px}
+#cellEditor .plantChoices button{white-space:normal;text-align:left;display:block;padding:8px 10px}
+#planner #planChecks summary{white-space:normal;font-size:13px}

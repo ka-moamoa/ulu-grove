@@ -1,0 +1,39 @@
+.bud{min-width:0;color:#eff9f4}
+.bud h3{font-size:18px;margin:24px 0 8px}
+.bud h3:first-child{margin-top:14px}
+.bud .mini{font-size:13px;line-height:1.55;max-width:72ch;margin:7px 0 13px;color:#c7dcd1}
+.bud .mini.gold{color:var(--gold)}
+.budScroll{max-width:100%;overflow-x:auto;scrollbar-color:#6d9383 transparent;overscroll-behavior-x:contain}
+.budScroll table{font-size:12.5px;margin:0}
+.budScroll th,.budScroll td{padding:9px 7px;white-space:nowrap}
+.budScroll th{font-weight:700;color:#e4efe8}
+.budScroll thead th{font-size:12px;color:var(--soft)}
+.budScroll th:first-child{padding-left:4px;position:sticky;left:0;background:#122921}
+.budScroll tr.current th:first-child{background:#233d26}
+.budScroll tbody tr:hover{background:#ddffec0c}
+.budActions,.budCheck,.budFarms li{display:flex;gap:8px;align-items:center}
+.budActions{flex-wrap:wrap;margin:13px 0}
+.budActions .btn,.budFarms .btn{padding:8px 13px;border-radius:9px;font-size:13px;min-height:38px}
+.budActions label{display:inline-flex;gap:8px;align-items:center}
+.budCheck{cursor:pointer}
+.budCheck input:focus-visible{outline-offset:1px}
+.budFarms{list-style:none;margin:0;padding:0}
+.budFarms li{justify-content:space-between;border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
+.budSettings{border-block:1px solid var(--line);margin:18px 0}
+.budSettings summary{cursor:pointer;padding:13px 2px;color:var(--lime);font-weight:770}
+.budSettings summary:hover{color:#f6ffe5}
+.budSettings details{border-top:1px solid var(--line)}
+.budSettings details summary{color:#e5f9ec;padding:10px 2px}
+.budSettings form{padding:0 2px 12px}
+.budFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr));gap:12px 10px;margin:10px 0 16px}
+.budFields label{font-size:12px;color:var(--soft);display:flex;flex-direction:column;justify-content:end;gap:4px}
+.budFields input[type=number]{width:100%;min-width:0;height:38px}
+.budFields input:invalid{border-color:var(--gold)}
+.bud :is(button,summary,select,input):focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+@media(max-width:600px){
+ .budScroll table,.budScroll thead th{font-size:12px}
+ .budScroll th,.budScroll td{padding:8px 6px}
+ .budActions .btn,.budFields input[type=number],.budFarms .btn{min-height:43px}
+ .budFields input[type=number]{font-size:16px}
+ .budFields{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
