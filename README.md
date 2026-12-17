@@ -4,6 +4,14 @@
 
 Compare two planting layouts over ten years. See how much space remains for flooded loʻi kalo, ʻuala and livestock as ʻulu crowns expand. Start with a fictional 40 × 30 m block near Hilo or place the block on Hawaiʻi Island. This independent research preview uses public map layers and illustrative crop scenarios.
 
+## Start Here for new farmers
+
+[Start Here](https://ka-moamoa.github.io/ulu-grove/play.html?learn=1) · [Free Play](https://ka-moamoa.github.io/ulu-grove/play.html) · [Field workbook](https://ka-moamoa.github.io/ulu-grove/course.html) · [Print six pages](https://ka-moamoa.github.io/ulu-grove/files/course.pdf)
+
+Plant an ʻulu beside an ʻuala bed and advance to first harvest. Compare two sites, leave access for a cart, manage shade and figure out whether you can pay for labor while the trees grow. Each lesson unlocks a tool or records a decision. **Show me** plays a two-second example. **Field task** pairs the decision with a farm observation and further reading. You can take a separate copy into Free Play at any point.
+
+The [course and playtest notes](TRAINING.md) map ten lessons and two optional projects to [GoFarm Hawaiʻi’s published AgOrchard topics](https://gofarmhawaii.org/agorchard-courses/). This independent sequence uses the game’s small practice block and a separate one-acre workbook. Check local assumptions with a grower.
+
 ## Learn by playing
 
 Choose one windbreak in the [classroom challenge](https://ka-moamoa.github.io/ulu-grove/play.html?lesson=storm). Make a prediction about twelve ʻulu in a 110-knot northeast wind, then play the ten-year timeline. Follow individual trees after the storm and compare the year-six and year-ten harvests. Change only the edge, repeat with new draws and save the evidence as a text file. Teams can answer orally, on a tablet or with the [printed activity and facilitator rubric](docs/files/classroom.pdf). A well-supported revision can earn full credit even when the prediction fails. Notes stay in the tab and the activity does not read or change saved plans.
@@ -182,7 +190,7 @@ Use Node.js 22 and npm. Run `npm ci`, `npm test`, then `npm run build`. Serve `d
 
 The five [films](docs/media) use captured 3D scenes and gameplay, original music and local synthetic English narration (Kokoro, af_heart). Each MP4 has an English WebVTT track. The build embeds these caption files as text for local playback and transcripts. The page fetches a film only when opened. The text and keyboard-accessible chapters are in `docs/launch.js`. Link to an individual film using `#film-teaser`, `#film-tour`, `#film-plant`, `#film-storm` or `#film-harvest`.
 
-For a single file to open in the field without a network connection, run `npm run build -- --offline path.html`. This embeds the planner, island layers, bird photographs and audio together. External source links still require internet access.
+For a single file to open in the field without a network connection, run `npm run build -- --offline path.html`. This embeds both game modes, two-second hints, island layers, bird photographs and audio together. The interactive workbook and website films are separate files. External source links still require internet access.
 
 For browser checks, use `npx playwright install chromium` then `npm run test:browser`. The optional CHROME variable points to an existing Chromium executable. Set DEMO_URL to the deployed play.html and HOME_URL to the project root to exercise an already deployed copy. Browser checks run in temporary profiles and write captures to checks/.
 
@@ -194,6 +202,7 @@ For browser checks, use `npx playwright install chromium` then `npm run test:bro
 - `src/planner.js` provides farm planning, field maps, monthly sunlight controls and print output. `src/orchard.js` holds the starting designs, access checks and calendar.
 - `src/growth.js` computes pruning and succession. `src/forest.js` draws mixed plants and lanes and interpolates pruning and crop changes.
 - `src/budgetEngine.js` and `src/budgetCoop.js` calculate field budgets and combine supply files. `src/ecologyModel.js` calculates diversity and ecological measures.
+- `src/app.js` opens Start Here or Free Play. `src/course.js` guides each step. `src/practice.js` rebuilds the two layouts from decisions. `src/training.js` manages lesson records and exports. `src/courseReadings.js` pairs field tasks with sources. `src/handoff.js` introduces Free Play.
 - `src/main.js` handles editing, reporting, comparison and local files.
 - `src/time.js` controls elapsed time and keyboard stepping. `src/scene.js` interpolates the two layouts and `src/crops.js` attaches growing fruit to branches. `src/loi.js` builds level pools, open gates and a channel network for active loʻi kalo. Water flow is animated and its source is assumed.
 - `src/planStorm.js` handles the shared storm settings, live comparison and report. `src/windControls.js` supplies controls to both storm views. `src/fieldwork.js` applies per-tree penalties to both plans and exports all twenty annual results.

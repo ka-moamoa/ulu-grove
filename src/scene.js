@@ -351,7 +351,7 @@ export function makeScene(canvas,select,hover){
   const overstory=mode==='crowns'?0:(highest-8)*Math.cos(el)
   const map=mode==='sun'&&el>1.45?(sunRect??=sunSpace()):null
   const dist=(map?sunDistance(map):framed?Math.max(86*height/fitWidth,phone?54*height/fitHeight:69+overstory*1.5):Math.max(el>1.45?66:59+overstory*1.9,82/ar))/zoom
-  const shiftX=map?map.x:framed?(left-right)/(2*width):width>850?.047:0
+  const shiftX=canvas.dataset.tutor&&width>760?Math.min(.22,204/width):map?map.x:framed?(left-right)/(2*width):width>850?.047:0
   const shiftY=map?map.y:phone&&framed?(sim?-.164:-.143):height<590?0:phone?-.018:-.028
   const power=weather?.power||0
   scene.fog.near=Math.max(4,Math.max(20,dist-12)-power*15)
@@ -486,7 +486,7 @@ export function makeScene(canvas,select,hover){
   request()
  }
  window.addEventListener('resize',resize);resize()
- return {update,tween,passage,project,control,setLabels:cb=>sendLabels=cb,
+ return {update,tween,passage,project,control,resize,setLabels:cb=>sendLabels=cb,
   watch(ui){journal=ui;birds=flock(scene);journal.attach(request,still.matches)},
   view(opts){
    if(plan!==opts.plan||mode!==opts.mode)dirty=true

@@ -1,6 +1,12 @@
 const $=id=>document.getElementById(id)
 const all=q=>Array.from(document.querySelectorAll(q))
 const menu=$('menu')
+try{
+ const course=JSON.parse(localStorage.getItem('ulu-grove:lessons:v1'))
+ if(course?.v===1&&(course.done||course.phase)){
+  for(const link of all('a[href="./play.html?learn=1"]'))link.firstChild.textContent=course.done===12?'Review lessons ':'Resume lessons '
+ }
+}catch{}
 const closeMenu=()=>menu.setAttribute('aria-expanded','false')
 menu.onclick=()=>menu.setAttribute('aria-expanded',String(menu.getAttribute('aria-expanded')!=='true'))
 document.addEventListener('click',e=>{if(!menu.contains(e.target))closeMenu()})

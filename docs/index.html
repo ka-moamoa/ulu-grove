@@ -7,7 +7,7 @@
  function openExistingPlan(){
   const params=new URLSearchParams(location.search)
   const legacy=['recovery','severe','map','timelapse','compare','planstorm','guide','site','sun','farm','hone','pasture','storms']
-  if(['example','trial','lesson','birds'].some(k=>params.has(k))||legacy.includes(location.hash.slice(1))){
+  if(['example','trial','lesson','birds','learn','practice'].some(k=>params.has(k))||legacy.includes(location.hash.slice(1))){
    location.replace('./play.html'+location.search+location.hash)
   }
  }
@@ -45,7 +45,7 @@
   <a class="brand" href="https://github.com/ka-moamoa/ulu-grove"><img src="leaf.svg" alt="" width="36" height="36">A Ka Moamoa project</a>
   <button id="menu" aria-controls="links" aria-expanded="false">Menu<svg><use href="#plus"/></svg></button>
   <nav id="links" aria-label="On this page">
-   <a href="#watch">How to play</a><a href="#experiment">Storm test</a><a href="#classroom">Classroom</a><a href="#habitat">Birds</a><a href="#research">Research</a>
+   <a href="#learn">Farmer course</a><a href="#watch">Videos</a><a href="#experiment">Storm test</a><a href="#classroom">Classroom</a><a href="#habitat">Birds</a><a href="#research">Research</a>
    <a href="./play.html#guide">Field guide <svg class="up"><use href="#go"/></svg></a>
   </nav>
  </header>
@@ -54,11 +54,31 @@
    <h1 id="title">ʻUlu Grove</h1>
    <div class="island">Hawaiʻi Island</div>
    <p>Plant two breadfruit orchards in 3D. After ten years and one big storm, which would you grow?</p>
-   <div class="ctas"><a class="button primary" href="./play.html">Play now<svg><use href="#go"/></svg></a><a class="button" href="./play.html#map">Pick a site</a></div>
+   <div class="ctas"><a class="button primary" href="./play.html?learn=1">Start Here<svg><use href="#go"/></svg></a><a class="button" href="./play.html">Free Play</a></div>
   </div>
   <div class="featured">
    <button data-film="teaser"><span class="still"><img src="media/teaser.webp" alt=""><i><svg><use href="#play"/></svg></i></span><span class="ident">Teaser <time datetime="PT30S">0:30</time></span></button>
    <button data-film="tour"><span class="still"><img src="media/tour.jpg" alt=""><i><svg><use href="#play"/></svg></i></span><span class="ident">Gameplay tour <time datetime="PT114S">1:54</time></span></button>
+  </div>
+ </div>
+</section>
+<section id="learn" class="wrap block" aria-labelledby="learning">
+ <div class="sectionTitle"><h2 id="learning">New to growing ʻulu?</h2><p>Start with one tree. Build a plan you can explain.</p></div>
+ <div class="trainingIntro">
+  <div>
+   <p class="lead">Plant a tree beside an ʻuala bed. Fast-forward to its first harvest. What will cover the bills while you wait?</p>
+   <p>Start Here introduces one decision at a time. As you learn, you’ll unlock tools for comparing sites, laying out rows and checking costs. Bring your orchard into Free Play when you want to try your own ideas.</p>
+   <div class="ctas"><a class="button primary" href="./play.html?learn=1">Start Here <svg><use href="#go"/></svg></a><a class="textlink" href="./course.html">Field workbook <svg><use href="#go"/></svg></a></div>
+  </div>
+  <div>
+   <h3>Ten lessons and two field exercises</h3>
+   <p>Choose a site, leave room for equipment and trace water to a loʻi. Practice pruning, scouting and mixing crops. Grade a harvest, interview a buyer and budget for your labor.</p>
+   <p>Then try a storm and defend a one-acre redesign. Each lesson pairs a game decision with a task to take to the farm.</p>
+   <details><summary>How this connects to GoFarm Hawaiʻi<svg><use href="#plus"/></svg></summary>
+    <p>We adapted the published topics of <a href="https://gofarmhawaii.org/agorchard-courses/">GoFarm Hawaiʻi’s AgOrchard</a> for an independent sequence. GoFarm combines ten weeks of instruction with visits and a one-acre design project. Our 40 × 30 m practice block is about 0.30 acre. The workbook helps you redraw it at one acre and plan monthly cash flow.</p>
+    <p>Play at your own pace. This activity offers no course credit. Use the <a href="https://gofarmhawaii.org/gofarm-training-program/">official program guide</a> for enrollment and requirements.</p>
+   </details>
+   <div class="resources"><a href="files/course.pdf" download>Print the six-page workbook</a><a href="./play.html#map">Pick a site in Free Play</a></div>
   </div>
  </div>
 </section>
@@ -176,6 +196,7 @@
    <p><a download href="files/field-plan.pdf">Sample field plan (PDF)</a> · <a download href="files/food-forest.json">Example to open in Save (JSON)</a> · <a href="https://github.com/ka-moamoa/ulu-grove/blob/main/BUDGET.md">Budget assumptions</a></p>
   </details>
   <details><summary>Where do my plans and class notes go?<svg><use href="#plus"/></svg></summary>
+   <p>Start Here keeps lessons and field notes in your browser. Taking an orchard into Free Play makes a practice copy. The workbook keeps its own entries in the open tab. Print a copy or save a PDF before closing it.</p>
    <p>The main planner and examples save separately in this browser. Download your plan before clearing site data. A shared plan file can include the exact pin and budget. Online terrain requests can reveal the approximate area to the host.</p>
    <p>Classroom trials leave your saved grove alone. Students can explain decisions aloud or download notes before leaving the page. The activity sends no answers or scores to a teacher. Bird discoveries stay in this browser.</p>
   </details>

@@ -1,3 +1,5 @@
+import {playModes,controlHelp} from './handoff.js'
+import {copyKey} from './training.js'
 import {birding} from './birdUI.js'
 import {lessonField,startLesson} from './lesson.js'
 import {plannerHTML,bindPlanner,palette,sunLegend,siteChecks} from './planner.js'
@@ -36,6 +38,8 @@ const colours=['#e3efd9','#ffac50','#64d6ff','#ffdd6e']
 const dot=(n,label)=>`<div><i class="dot" style="background:${n}"></i>${label}</div>`
 const query=new URLSearchParams(location.search)
 const lesson=query.get('lesson')==='storm'
+const copyMode=!lesson&&query.get('practice')==='1'
+let intro=false
 let classroom
 const trial=query.get('trial')==='edges'
 const windDemo=!trial&&query.get('example')==='wind'
@@ -105,8 +109,19 @@ function chooseLocation(){
 }
 
 let frames,frame=0,running=false,loop,lastSource='',lastPins='',prevMode=''
-const key=forestDemo?'ulu-grove:forest:v1':trial?'ulu-grove:edges:v1':placeDemo?'ulu-grove:place:v1':clusterDemo?'ulu-grove:patches:v1':riskDemo?'ulu-grove:risk:v1':windDemo?'ulu-grove:wind:v1':example?'ulu-grove:naalehu:v1':'ulu-grove:plans:v1'
-try{const local=!lesson&&localStorage.getItem(key);if(local)state=restore(JSON.parse(local))}catch{}
+const key=copyMode?copyKey:forestDemo?'ulu-grove:forest:v1':trial?'ulu-grove:edges:v1':placeDemo?'ulu-grove:place:v1':clusterDemo?'ulu-grove:patches:v1':riskDemo?'ulu-grove:risk:v1':windDemo?'ulu-grove:wind:v1':example?'ulu-grove:naalehu:v1':'ulu-grove:plans:v1'
+try{
+ const local=!lesson&&localStorage.getItem(key)
+ if(local){
+  const record=JSON.parse(local)
+  state=restore(copyMode?record.state:record)
+  if(copyMode){
+   plan=record.plan===1?1:0
+   year=Number.isInteger(record.year)&&record.year>=1&&record.year<=10?record.year:8
+   intro=!!record.tip&&!location.hash
+  }
+ }
+}catch{}
 all('[data-icon]').forEach(node=>node.innerHTML=ic(node.dataset.icon))
 $('planPair').innerHTML=compareMarkup(ic)
 const observePair=new ResizeObserver(()=>{
@@ -126,7 +141,7 @@ function recalc(){
 }
 function store(){
  if(lesson)return
- try{localStorage.setItem(key,JSON.stringify(state))}catch{signal('Browser storage unavailable. Save a plan file before leaving.')}
+ try{localStorage.setItem(key,JSON.stringify(copyMode?{state,year,plan,tip:intro}:state))}catch{signal('Browser storage unavailable. Save a plan file before leaving.')}
 }
 function change(fn){
  stop();phase=0
@@ -311,6 +326,7 @@ function tip(i,e){
 function drawer(){
  const root=state.plans[plan][active],p=plantAt(root,year)??root,d=data[plan][year-1].details[active],isSite=mode==='site',z=state.site[active]
  const scroll=$('drawer').scrollTop
+ const firstEdit=document.body.dataset.bridge==='3'
  const tools=isSite?[['inspect','Inspect'],['1','Wind','wind'],['2','Wet','wet'],['3','Dry','sun'],['0','Clear','erase'],['undo','Undo']]:[['inspect','Inspect'],['ulu','ʻUlu'],['kalo',names.kalo],['uala','ʻUala'],['erase','Remove'],['undo','Undo']]
  let html=`<div class="head"><h2>${isSite?'Site notes':'Edit layout '+L(plan)}</h2><button data-action="done" aria-label="Close editor">${ic('x')}</button></div>${isSite?'<small>Mark a condition on both layouts. The starting marks are examples.</small>':switcher()}<div class="tools">${tools.map(([k,t,icon])=>`<button data-tool="${k}" class="${tool===k?'on':''}" ${k==='undo'&&!history.length?'disabled':''}>${ic(icon||k)}${t}</button>`).join('')}</div>`
  html+=`<p class="mini">${move!==-1?'Choose an empty destination.':tool==='inspect'?'Select a square to inspect it.':tool==='erase'?'Tap a planting to remove it.':isSite?'Tap squares to mark them.':tool==='kalo'?'Tap an empty square for a 4 × 4 m flooded terrace. Check the water supply and outlet.':'Tap an empty square to plant. Occupied squares open for inspection.'}</p>`
@@ -356,10 +372,19 @@ function drawer(){
  if(!isSite)html+=`<hr>${button('farm','Farm plan & templates','map','full')}<div class="pair">${button('copy','Copy '+L(plan)+' to '+L(1-plan),'copy') }${button('empty','Clear '+L(plan),'erase')}</div>`
  else html+=`<hr>${button('restoresite','Restore demo marks','reset','full')}`
  if(isSite&&profile)html=html.replace('The starting marks are examples.','These notes are separate from the mapped layers.').replace('Restore demo marks','Clear field notes')
+ if(firstEdit){
+  const help=tool==='inspect'?'Choose a crop, then tap an empty square.':tool==='kalo'?'Tap an empty square for a loʻi. Verify water access.':'Tap an empty square to plant in year 1.'
+  html=`<div class="head"><h2>Try a planting · ${L(plan)}</h2></div><p class="mini">${help} Undo reverses a change. Done opens the full planner.</p>
+  <div class="tools">${tools.filter(([k])=>!['inspect','erase'].includes(k)).map(([k,t,icon])=>`<button data-tool="${k}" class="${tool===k?'on':''}" ${k==='undo'&&!history.length?'disabled':''}>${ic(icon||k)}${t}</button>`).join('')}</div>
+  <button class="btn" data-action="done">Done · Show all tools</button>`
+ }
  $('drawer').innerHTML=html;$('drawer').scrollTop=scroll
 }
 function pick(i){
  if(recovery)return
+ if(intro&&document.body.dataset.bridge!=='3'){
+  signal('Move the timeline, or choose Show all tools to edit freely.');return
+ }
  stop()
  $('signal').hidden=true
  if(mode==='split')return
@@ -382,6 +407,10 @@ function pick(i){
   return
  }
  const list=state.plans[plan]
+ if(document.body.dataset.bridge==='3'){
+  if(tool==='inspect'){signal('Choose a crop, then tap an empty square.');return}
+  if(list[i]){signal('Already planted. Tap a different square.');return}
+ }
  editing=true
  active=i;aim=i
  if(move!==-1){
@@ -541,6 +570,7 @@ function showGuide(){
   ${sections.map(({id,title,summary,html})=>`<details id="guide-${id}" ${id==='harvest'?'open':''}>
    <summary>${ic(topics[id][0])}<span><strong>${title}</strong><small>${summary}</small></span>${ic('next')}</summary>
    <div class="article">${html}${buttons[id]?`<div class="guideLinks">${buttons[id]}</div>`:''}</div></details>`).join('')}
+  ${controlHelp()}
   <h3>Plan a mixed planting</h3><p>Use Farm plan to schedule a crop change, prune a tree, compare goals, check costs and prepare supply estimates. Sun shows direct light at each cell.</p>
   <div class="guideLinks">${button('methods','Methods and sources','book')}${button('farm','Open farm plan','map')}</div>
   ${location.protocol!=='file:'?'<div class="guideLinks"><a class="btn" href="./#watch" target="_blank" rel="noopener">Watch the lessons</a><a class="btn" href="./#classroom" target="_blank" rel="noopener">Classroom challenges</a><a class="btn" href="./#habitat" target="_blank" rel="noopener">Forest birds</a></div>':''}
@@ -839,7 +869,7 @@ $('divider').oninput=e=>divide(e.target.value/100)
 $('rail').onpointerdown=e=>{$('rail').setPointerCapture(e.pointerId);divide(e.clientX/innerWidth)}
 $('rail').onpointermove=e=>{if($('rail').hasPointerCapture(e.pointerId))divide(e.clientX/innerWidth)}
 document.addEventListener('keydown',e=>{
- if($('assignment')?.open||$('birdBox')?.open)return
+ if($('assignment')?.open||$('birdBox')?.open||$('actionClip')?.open)return
  if(lesson&&e.key==='Escape'){e.preventDefault();classroom?.review();return}
  if($('careBox').open)return
  if(recovery){
@@ -865,7 +895,8 @@ $('atlas').addEventListener('close',()=>{
 try{
  recalc();scene=makeScene($('field'),pick,tip);scene.setLabels(drawLabels)
  if(!lesson)scene.watch(birding({study:query.has('birds'),stop,signal}))
- if(scheduled){year=1;progress=scheduled.year===1?0:null}
+ if(scheduled&&!copyMode){year=1;progress=scheduled.year===1?0:null}
+ if(!lesson)playModes({copy:copyMode,intro,stop,remember:()=>{intro=false;store()}})
  const route=()=>{const hash=location.hash.slice(1)
  if(lesson){setMode('split');return}
  if(hash==='recovery'||hash==='severe'){

@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test *.test.mjs atlas/*/*.test.mjs",
-    "test:browser": "node verify.mjs && node verify-field.mjs && node verify-site.mjs && node verify-guide.mjs && node verify-recovery.mjs && node verify-planned.mjs && node verify-severe.mjs && node verify-automatic.mjs && node verify-risk.mjs && node verify-patches.mjs && node verify-place.mjs && node verify-forest.mjs && node verify-home.mjs && node verify-lesson.mjs && node verify-birds.mjs"
+    "test:browser": "node verify.mjs && node verify-field.mjs && node verify-site.mjs && node verify-guide.mjs && node verify-recovery.mjs && node verify-planned.mjs && node verify-severe.mjs && node verify-automatic.mjs && node verify-risk.mjs && node verify-patches.mjs && node verify-place.mjs && node verify-forest.mjs && node verify-home.mjs && node verify-lesson.mjs && node verify-birds.mjs && node verify-entry.mjs && node verify-course.mjs && node verify-workbook.mjs"
   },
   "dependencies": {
     "three": "0.186.1",

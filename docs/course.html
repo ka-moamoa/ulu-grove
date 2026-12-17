@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102822">
+<meta name="referrer" content="no-referrer">
+<title>Field workbook · ʻUlu Grove</title>
+<meta name="description" content="Try ten guided orchard lessons and two optional projects. Check your plan with a farmer, sketch one acre and work through twelve months of cash flow.">
+<link rel="icon" href="leaf.svg">
+<style>
+@font-face{font-family:Manrope;font-weight:200 800;src:url("fonts/manrope.woff2") format("woff2");font-display:swap}
+*{box-sizing:border-box}
+:root{--ink:#102822;--muted:#3b594e;--green:#225840;--lime:#cdf681;--tint:#e9f4df;--line:#a5bbaf;color-scheme:light;scrollbar-color:#759686 #edf3ed;accent-color:var(--green);caret-color:var(--green);scroll-padding-top:14px}
+body{margin:0;background:#e5eee7;color:var(--ink);font:550 15px/1.45 Manrope,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+::selection{background:#caef96;color:var(--ink)}
+a{color:#15543e;text-decoration-thickness:1px;text-underline-offset:.18em;font-weight:750}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex="-1"]:focus-visible{outline:3px solid #a65807;outline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer;touch-action:manipulation}
+button{border:0}
+button:disabled{opacity:.5;cursor:default}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.16;letter-spacing:-.033em;text-wrap:balance;font-weight:800}
+h1,h2{font-size:34px;margin-bottom:9px}
+h3{font-size:21px;letter-spacing:-.025em;display:flex;gap:10px;align-items:center}
+h3 span{display:grid;place-items:center;font-size:15px;line-height:1;min-width:28px;height:28px;border-radius:50%;background:var(--lime)}
+h3 small{font-size:13px;color:var(--green);margin-left:auto;letter-spacing:0}
+b,strong,th{font-weight:790}
+nav{background:var(--ink);color:white}
+nav div,aside,main,.end{width:min(8.5in,100%);margin:auto}
+nav div,.jump,header,footer,.scale,.sources,.end,nav a,.meta{display:flex;gap:18px;align-items:center}
+nav div{min-height:78px;font-size:14px}
+nav a{color:white;gap:10px;min-height:44px}
+nav a:first-child{margin-right:auto;text-decoration:none;font-size:19px;letter-spacing:-.03em}
+nav button,.end button{background:var(--lime);font-weight:790;color:var(--ink);padding:12px 18px;border-radius:10px}
+nav button:hover,.end button:hover{background:#b6ea52}
+nav :focus-visible,.end :focus-visible{outline-color:#ffd98d}
+aside{margin-block:30px}
+aside p{max-width:75ch;color:var(--muted)}
+.jump{margin-top:15px;flex-wrap:wrap;font-size:14px}
+.jump label{font-weight:760}
+select{padding:9px 13px;border:1px solid #7a998c;background:white;border-radius:9px;min-height:44px;font-weight:700}
+.end{margin:20px auto 42px;justify-content:space-between;background:var(--ink);padding:22px}
+.end a{color:white}
+.sheet{background:white;display:flex;flex-direction:column;padding:30px 42px 32px}
+.sheet+.sheet{margin-top:24px}
+header{border-bottom:1.5px solid var(--ink);padding-bottom:10px;gap:9px}
+header img{padding:2px;background:var(--ink);border-radius:8px}
+header strong{font-size:19px;letter-spacing:-.034em}
+header span{font-size:13px;font-weight:720;color:var(--muted);margin-left:auto;text-align:right}
+footer{justify-content:space-between;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:10px;margin-top:20px;font-weight:740}
+footer a{overflow-wrap:anywhere}
+footer span{white-space:nowrap}
+.spread{display:grid;grid-template-columns:1fr 26%;gap:22px;align-items:center;padding-top:18px}
+.spread img{width:100%;height:100%;max-height:118px;object-fit:cover;border-radius:11px}
+.spread p,.lead{color:var(--muted)}
+.intro,.aside{padding:10px 14px;color:var(--ink);background:var(--tint);margin-top:14px;font-size:14px}
+.module{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+.module p{margin-top:8px}
+.note{display:block;font-size:14px;font-weight:750;margin-top:12px}
+textarea,.answer{display:block;border:0;background:none;width:100%;padding:0;margin-top:4px;line-height:27px;min-height:54px;resize:vertical;background:repeating-linear-gradient(transparent 0 26px,var(--line) 26px 27px)}
+.paper{display:none}
+.sources{flex-wrap:wrap;gap:6px 18px;margin-top:13px;font-size:13px}
+.sources a{display:inline-flex;align-items:center;min-height:26px}
+#acre,#cash{margin-top:20px}
+.map-area{margin:20px 0;display:grid;grid-template-columns:1.75fr 1fr;align-items:start;gap:26px}
+.scale{justify-content:space-between;padding:6px 0;font-weight:680;font-size:13px}
+.parcel{display:grid;grid-template-columns:repeat(10,1fr);border:1px solid #617f72;gap:1px;background:#9aafa2}
+.cell{aspect-ratio:1;width:100%;display:grid;place-items:center;padding:0;font-weight:800}
+.cell:hover{box-shadow:0 0 0 2px #326f55 inset}
+.cell:focus-visible{outline-offset:-3px}
+[data-use=""]{background:white}
+[data-use="U"]{background:#cdf681}
+[data-use="C"]{background:#fae49c}
+[data-use="L"]{background:#e8d4b8}
+[data-use="S"]{background:#264e3c;color:white}
+[data-use="W"]{background:#b8edf3}
+.keys{font-size:14px}
+.keys p+p,.instructions{margin-top:14px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:14px}
+.tools button{display:flex;align-items:center;gap:6px;padding:6px;border-radius:8px;border:1px solid #96aa9e;background:white;min-height:43px;font-size:13px;font-weight:720}
+.tools button:hover:enabled{background:#eff7ec}
+.tools button[aria-pressed=true]{border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset}
+.tools i{width:26px;height:26px;border:1px solid #39544861;display:grid;place-items:center;border-radius:4px;font-style:normal;font-weight:800}
+.tools #undo{justify-content:center;grid-column:1/-1}
+.meta{margin-top:16px;font-size:14px;gap:12px;display:grid;grid-template-columns:1fr 1.7fr 2fr}
+.meta label{display:flex;align-items:baseline;gap:9px;font-weight:750;white-space:nowrap}
+.meta input{min-width:0;width:0;flex:1}
+input{border:none;border-radius:0;background:white;padding:6px;border-bottom:1px solid #81988a;font-variant-numeric:tabular-nums}
+.hint{font-size:13px;line-height:1.42;color:var(--muted);margin-top:11px}
+table{table-layout:fixed;width:100%;border-collapse:collapse;margin-top:14px;font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
+th,td{padding:6px 9px;border-bottom:1px solid var(--line)}
+th+th,td{border-left:1px solid #bacdc0}
+thead th{background:var(--tint);border-top:1px solid var(--line)}
+th:first-child{width:13%;text-align:left}
+td:has(input){padding:0}
+td input{width:100%;text-align:right;padding:9px;border-bottom:none;background:#f6f8f5}
+input:invalid{background:#fee4d0;color:#782b00;outline:1px solid #a54308}
+table :is(td,th){overflow-wrap:anywhere}
+.deficit{color:#883b00}
+#trough{font-weight:760;margin-top:13px;color:var(--green)}
+@media screen and (max-width:878px){
+ nav div,aside{width:91%}
+ nav div{padding:12px 0;flex-wrap:wrap;gap:12px 16px}
+ .sheet{padding:27px 4.5%}
+}
+@media screen and (max-width:690px){
+ .map-area{display:flex;flex-direction:column-reverse;gap:10px}
+ .map-area>div{width:100%}
+ .keys{display:flex;flex-direction:column;gap:5px}
+ .tools{display:flex;flex-wrap:wrap;margin-top:6px}
+ .tools button{padding:6px 10px;min-height:44px}
+ .keys p.instructions{margin-top:4px}
+ .meta{display:grid;grid-template-columns:1fr}
+ .jump{gap:10px 16px}
+ .jump label{flex:0 0 100%}
+ .jump select{width:100%}
+ .jump a{padding:7px 0}
+ .meta input,.note+textarea,td input,select{font-size:16px}
+ .note+textarea{min-height:81px}
+ th,td,td input{padding:10px 3px}
+ th:first-child{width:13%}
+ thead th{text-align:center}
+ table{font-size:12px}
+ .spread{display:block}
+ .spread img{margin-top:14px;max-height:175px;aspect-ratio:16/8}
+ h1,h2{font-size:31px}
+ .sources{gap:5px 16px}
+ .sources a{min-height:36px;font-size:14px}
+ .end{flex-wrap:wrap;gap:12px}
+}
+@media screen and (max-width:540px){
+ nav div{font-size:13px;gap:8px 12px}
+ nav a:first-child{width:100%;font-size:18px}
+ nav button{padding:10px;min-height:44px}
+ header strong{font-size:16px;white-space:nowrap}
+ header span{font-size:12px;text-wrap:balance;text-align:right}
+ footer{gap:12px}
+ .intro,.aside{padding:12px}
+}
+@page{size:letter portrait;margin:0}
+@media print{
+ html,body{background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{font-size:10.5pt;line-height:1.35}
+ nav,.screen,textarea,button#undo,.tools [data-brush=""]{display:none}
+ .paper{display:block}
+ .sheet{width:8.5in;min-height:10.94in;padding:.34in .47in .31in}
+ .sheet+.sheet{margin-top:0;break-before:page}
+ h1,h2{font-size:25pt;margin-bottom:6px}
+ h3{font-size:15pt}
+ .spread{padding-top:14px}
+ .spread p,.lead{font-size:11pt}
+ .intro,.aside{margin-top:12px;padding:8px 11px;font-size:10pt}
+ .module{margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px;break-inside:avoid}
+ .module p{margin-top:5px}
+ .note{margin-top:8px;font-size:10pt}
+ .answer{margin-top:2px;position:relative;min-height:48px;line-height:24px;white-space:pre-wrap;overflow-wrap:anywhere;background:none;border-bottom:1px solid #93ab9e}
+ .answer:empty:after{content:"";height:1px;position:absolute;top:23px;left:0;right:0;border-bottom:1px solid #93ab9e}
+ .sources{margin-top:7px;font-size:9.5pt}
+ .sources a{min-height:0}
+ .sheet>section:last-of-type{margin-bottom:12px}
+ .sheet>.aside{margin-top:0;margin-bottom:10px}
+ footer{margin-top:auto;padding-top:8px}
+ footer a{text-decoration:none}
+ #acre,#cash{margin-top:16px}
+ .map-area{margin:16px 0}
+ .tools{display:block;margin-top:16px}
+ .tools button,.tools button[aria-pressed=true]{padding:5px 0;font-size:11pt;min-height:40px;gap:10px;border:0;box-shadow:none}
+ .keys{font-size:10.5pt}
+ table{margin-top:13px;font-size:10pt}
+ th,td{padding:5px 9px}
+ input{font-size:10pt}
+ td input{padding:7px 9px;background:transparent}
+ .parcel{gap:0;background:white;border-width:0 0 1px 1px}
+ .cell{border-top:1px solid #81988a;border-right:1px solid #81988a}
+ .hint{font-size:9.5pt}
+ tr,footer{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<nav aria-label="Workbook tools">
+<div><a href="./index.html#learn" target="_blank" rel="noopener"><img src="leaf.svg" alt="" width="28" height="28">ʻUlu Grove</a><a href="./play.html?learn=1" target="_blank" rel="noopener">Start Here</a><a href="./play.html" target="_blank" rel="noopener">Free Play</a><a href="./files/course.pdf" download>Blank PDF</a><button type="button" id="print">Print or save</button></div>
+</nav>
+<aside class="screen">
+<h1>Field workbook</h1>
+<p>Try one module each week or go at your own pace. Open <a href="./play.html?learn=1" target="_blank" rel="noopener">Start Here</a> in a second tab and write here as you play. Workbook notes stay in this tab, separate from the game. Print or save a PDF before leaving.</p>
+<div class="jump"><label for="part">Jump to</label>
+<select id="part"><option value="" disabled selected>Choose a lesson</option>
+<option value="module-1">1 · Plant your first ʻulu</option><option value="module-2">2 · Choose a site</option><option value="module-3">3 · Leave a lane</option><option value="module-4">4 · Follow the water</option><option value="module-5">5 · Manage the canopy</option><option value="module-6">6 · Scout a tree</option><option value="module-7">7 · Mix crops</option><option value="module-8">8 · Plan the harvest</option><option value="module-9">9 · Find a buyer</option><option value="module-10">10 · Check cash flow</option><option value="module-11">11 · Weather a storm</option><option value="module-12">12 · Defend your plan</option><option value="acre">One-acre sketch</option><option value="cash">Monthly cash flow</option>
+</select><a href="#acre">Sketch one acre</a><a href="#cash">Cash flow</a></div>
+<noscript>Enable JavaScript for drawing and calculations, or download the blank PDF and work on paper.</noscript>
+</aside>
+<main>
+<article class="sheet" id="page-1">
+<header><img src="leaf.svg" width="30" height="30" alt=""><strong>ʻUlu Grove</strong><span>Field workbook · Modules 1 to 3</span></header>
+<div class="spread">
+<div><h2>Your first orchard</h2><p>Build a practice grove on Hawaiʻi Island. Each week, try a decision in the game, check it with a farmer and record what changed. Ask permission before visiting or taking photos.</p></div>
+<img src="media/teaser.webp" width="182" height="104" alt="">
+</div>
+<p class="intro"><b>Ten lessons and two optional projects.</b> Our independent course draws on <a href="https://gofarmhawaii.org/agorchard-courses/" target="_blank" rel="noreferrer">GoFarm Hawaiʻi’s AgOrchard topics</a> and its <a href="https://gofarmhawaii.org/wp-content/uploads/2020/06/GFH-Business-Training-Workbook.pdf" target="_blank" rel="noreferrer">AgBusiness Workbook</a>. AgOrchard on Hawaiʻi Island has ten nonconsecutive weeks of instruction. Our sequence carries no GoFarm credit.</p>
+<section id="module-1" class="module">
+<h3><span>1</span>Plant your first ʻulu</h3>
+<p><b>Try it.</b> Plant an ʻulu at C3. Predict its first harvest and grow to year 5. Compare the pounds at C3 with the field total. Real timing varies.</p>
+<p><b>In the field.</b> Ask a grower when their first ʻulu bore fruit. Name one cost you would have to cover while waiting.</p>
+<label class="note" for="n1">Who is the fruit for? Record the first modeled pounds at C3 and one early cost.</label><textarea id="n1" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<div class="sources"><a href="https://gofarmhawaii.org/wp-content/uploads/2020/06/GFH-Business-Training-Workbook.pdf#page=5" target="_blank" rel="noopener noreferrer">GoFarm · Farm goals (p. 4)</a><a href="https://ulu.coop/cultivars" target="_blank" rel="noopener noreferrer">ʻUlu Co-op · Cultivars and yield</a></div>
+</section>
+<section id="module-2" class="module">
+<h3><span>2</span>Choose a site</h3>
+<p><b>Try it.</b> Compare June rain at Laupāhoehoe and Nāʻālehu. Both sites show well-drained soil on the map. Where might a dry spell matter more?</p>
+<p><b>In the field.</b> Walk a potential site with permission. Find a spot where water collects and ask what happens there in the driest month.</p>
+<label class="note" for="n2">Which place would you investigate first? Cite a number and one thing the map misses.</label><textarea id="n2" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<div class="sources"><a href="https://ulu.coop/site-selection" target="_blank" rel="noopener noreferrer">ʻUlu Co-op · Site selection</a><a href="https://rainfall.geography.hawaii.edu/" target="_blank" rel="noopener noreferrer">UH · Rainfall Atlas</a><a href="https://gofarmhawaii.org/resources-for-hawaii-landowners-and-farmers/" target="_blank" rel="noopener noreferrer">GoFarm · Land access</a></div>
+</section>
+<section id="module-3" class="module">
+<h3><span>3</span>Leave a lane</h3>
+<p><b>Try it.</b> Use D3 to extend the lane or add a tree. Switch between A and B. Each square is 5 m across. Can your cart still get through in year 10?</p>
+<p><b>In the field.</b> Measure the widest cart you expect to use. Sketch its path from gate to tree, including a turn with a full load.</p>
+<label class="note" for="n3">How wide is the cart? Which trees or beds would you move to make the turn?</label><textarea id="n3" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<div class="sources"><a href="https://gofarmhawaii.org/wp-content/uploads/2020/06/GFH-Business-Training-Workbook.pdf#page=25" target="_blank" rel="noopener noreferrer">GoFarm · Farm layout (p. 24)</a><a href="https://ulu.coop/site-selection" target="_blank" rel="noopener noreferrer">ʻUlu Co-op · Establishment</a></div>
+</section>
+
+<footer><a href="https://ka-moamoa.github.io/ulu-grove/course.html">ka-moamoa.github.io/ulu-grove/course.html</a><span>1 / 6</span></footer>
+</article>
+<article class="sheet" id="page-2">
+<header><img src="leaf.svg" width="30" height="30" alt=""><strong>ʻUlu Grove</strong><span>Field workbook · Modules 4 to 6</span></header>
+<div class="spread">
+<div><h2>How will the trees grow?</h2><p>Picture one wet month and one dry month on the same plot. Where would you check the soil, look for a change in shade or stop to examine a tree?</p></div>
+<img src="media/water.webp" width="182" height="104" alt="">
+</div>
+
+<section id="module-4" class="module">
+<h3><span>4</span>Follow the water</h3>
+<p><b>Try it.</b> Choose loʻi kalo or ʻuala at E3. For a flooded loʻi, trace the inlet and outlet. Check reliable flow and permission to use the water.</p>
+<p><b>In the field.</b> Ask a kalo grower how water enters and leaves a loʻi. Compare that route with drainage at an ʻuala bed after rain.</p>
+<label class="note" for="n4">Mark a soil check, a dry-season water source and someone to consult about access.</label><textarea id="n4" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<div class="sources"><a href="https://gofarmhawaii.org/irrigation-water-management-resources/" target="_blank" rel="noopener noreferrer">GoFarm · Irrigation</a><a href="https://dar.hawaii.gov/learn-explore/habitat/streams/cultural-importance/" target="_blank" rel="noopener noreferrer">DLNR · Streams and loʻi</a></div>
+</section>
+<section id="module-5" class="module">
+<h3><span>5</span>Manage the canopy</h3>
+<p><b>Try it.</b> Prune C3 in year 8. Compare the fruit on that tree and hours of sun at B3 before and after the cut. What does the extra light cost?</p>
+<p><b>In the field.</b> Stand at the edge of a canopy in the morning and afternoon. Mark where shade moves and ask how a grower keeps fruit within reach.</p>
+<label class="note" for="n5">Record a change in shade or light and one reason you might delay the cut.</label><textarea id="n5" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<div class="sources"><a href="https://ulu.coop/pruning" target="_blank" rel="noopener noreferrer">ʻUlu Co-op · Pruning</a><a href="https://ulu.coop/management-calendar" target="_blank" rel="noopener noreferrer">ʻUlu Co-op · Management calendar</a></div>
+</section>
+<section id="module-6" class="module">
+<h3><span>6</span>Scout a tree</h3>
+<p><b>Try it.</b> Open the crew’s note at C3. Which details belong in a field log? Keep observations separate from possible causes. The game cannot diagnose a tree.</p>
+<p><b>In the field.</b> Compare two neighboring trees. Record the date, affected plant part and pattern, then write a question for an Extension agent.</p>
+<label class="note" for="n6">Where and when would you look again? What would you want help identifying?</label><textarea id="n6" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<div class="sources"><a href="https://ulu.coop/pests-disease" target="_blank" rel="noopener noreferrer">ʻUlu Co-op · Pests and disease</a><a href="https://cms.ctahr.hawaii.edu/adsc/Services/Plant-Disease-Diagnostics-Testing" target="_blank" rel="noopener noreferrer">UH CTAHR · Diagnostics</a></div>
+</section>
+<p class="aside"><b>Bring back a question.</b> A grower mentions fruit drop. Which observations about moisture, timing and nearby trees would help an advisor investigate?</p>
+<footer><a href="https://ka-moamoa.github.io/ulu-grove/course.html">ka-moamoa.github.io/ulu-grove/course.html</a><span>2 / 6</span></footer>
+</article>
+<article class="sheet" id="page-3">
+<header><img src="leaf.svg" width="30" height="30" alt=""><strong>ʻUlu Grove</strong><span>Field workbook · Modules 7 to 9</span></header>
+<div class="spread">
+<div><h2>From the field to a buyer</h2><p>Work backward from a delivery. A tree can produce more fruit than you can pick, pack and sell in time. Test what a second crop adds to the workload.</p></div>
+<img src="media/pasture.webp" width="182" height="104" alt="">
+</div>
+
+<section id="module-7" class="module">
+<h3><span>7</span>Mix crops</h3>
+<p><b>Try it.</b> Plant cacao or maiʻa at D4 and check its light under the older trees. In Free Play, try adding a grazing lane or a native planting.</p>
+<p><b>In the field.</b> Find a crop growing under trees. Ask when it went in, how much light reaches it and what the grower will change as the trees mature.</p>
+<label class="note" for="n7">Name a crop, its planting year and a sign that it needs more room or light.</label><textarea id="n7" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<div class="sources"><a href="https://ulu.coop/ulu-primer-cocrops" target="_blank" rel="noopener noreferrer">ʻUlu Co-op · Interplanting</a><a href="https://gofarmhawaii.org/canoe-crop-collection/" target="_blank" rel="noopener noreferrer">GoFarm · Canoe crops</a></div>
+</section>
+<section id="module-8" class="module">
+<h3><span>8</span>Plan the harvest</h3>
+<p><b>Try it.</b> Start with the modeled pounds. Estimate how much will meet your buyer’s grade. For example, if 80% of 100 lb passes inspection, 80 lb can go to that buyer.</p>
+<p><b>In the field.</b> Follow a crate from tree to pickup with the crew. Ask which fruit the buyer accepts and where the farm records rejects.</p>
+<label class="note" for="n8">Record pounds picked and accepted, then name one handling or food safety check.</label><textarea id="n8" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<div class="sources"><a href="https://ulu.coop/fruit-harvesting-guideline" target="_blank" rel="noopener noreferrer">ʻUlu Co-op · Harvest standards</a><a href="https://gofarmhawaii.org/farmer-resources-2/foodsafety/" target="_blank" rel="noopener noreferrer">GoFarm · Food safety</a></div>
+</section>
+<section id="module-9" class="module">
+<h3><span>9</span>Find a buyer</h3>
+<p><b>Try it.</b> Choose a buyer. Multiply pounds you expect to sell by the agreed price per pound. Check who pays for delivery and when you get paid.</p>
+<p><b>In the field.</b> Ask a potential buyer about pounds per delivery, price, grade and payment timing. Mark each answer as confirmed or estimated.</p>
+<label class="note" for="n9">Record price, pounds and expected receipts. What could keep this sale from happening?</label><textarea id="n9" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<div class="sources"><a href="https://gofarmhawaii.org/identify-your-target-market-and-competition/" target="_blank" rel="noopener noreferrer">GoFarm · Target market</a><a href="https://gofarmhawaii.org/wp-content/uploads/2020/06/GFH-Business-Training-Workbook.pdf#page=16" target="_blank" rel="noopener noreferrer">GoFarm · Sales planning (p. 15)</a></div>
+</section>
+<p class="aside"><b>Keep the units straight.</b> Packout is the share that meets a grade. A buyer may accept fewer pounds. Apply each loss once and keep harvested, accepted and sold weights separate.</p>
+<footer><a href="https://ka-moamoa.github.io/ulu-grove/course.html">ka-moamoa.github.io/ulu-grove/course.html</a><span>3 / 6</span></footer>
+</article>
+<article class="sheet" id="page-4">
+<header><img src="leaf.svg" width="30" height="30" alt=""><strong>ʻUlu Grove</strong><span>Field workbook · Modules 10 to 12</span></header>
+<div class="spread">
+<div><h2>Can the plan hold up?</h2><p>Check whether the farm can pay its bills. For two optional weeks, test a storm and ask a peer to challenge your design. Use the worksheets on pages 5 and 6.</p></div>
+<img src="media/tempest.webp" width="182" height="104" alt="">
+</div>
+
+<section id="module-10" class="module">
+<h3><span>10</span>Check cash flow</h3>
+<p><b>Try it.</b> Change the wage assumption. Compare sales with costs and find a year when the balance is lowest. Use page 6 to check timing within a year.</p>
+<p><b>In the field.</b> Time one farm task and count everyone involved. Price those hours, including your own, and check when the bill comes due.</p>
+<label class="note" for="n10">Which month needs the most hands? How would you pay the crew before your first sale?</label><textarea id="n10" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<div class="sources"><a href="https://gofarmhawaii.org/wp-content/uploads/2020/06/GFH-Business-Training-Workbook.pdf#page=32" target="_blank" rel="noopener noreferrer">GoFarm · Cash flow (p. 31)</a><a href="https://docs.google.com/spreadsheets/d/1ZawOhvwm6ddEiT8QWj__XTwMuynBvpbn/edit?usp=sharing" target="_blank" rel="noopener noreferrer">GoFarm · ʻUlu cost worksheet</a><a href="https://gofarmhawaii.org/canoe-crop-collection/" target="_blank" rel="noopener noreferrer">GoFarm · Canoe crops</a></div>
+</section>
+<section id="module-11" class="module">
+<h3><span>11</span>Weather a storm<small>Optional</small></h3>
+<p><b>Try it.</b> Compare two layouts under the same easterly wind. Hold the run fixed, then repeat with a new draw. Look at fruit in year 6 as well as trees lost in year 5.</p>
+<p><b>In the field.</b> In fair weather, sketch a shelter row and mark its gaps. Ask which damage a grower would document first after a storm.</p>
+<label class="note" for="n11">Record one result from each layout. Did the difference persist on the next run?</label><textarea id="n11" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<div class="sources"><a href="https://gofarmhawaii.org/farm-resilience-disaster-recovery/" target="_blank" rel="noopener noreferrer">GoFarm · Disaster recovery</a><a href="https://github.com/ka-moamoa/ulu-grove/blob/main/STORM-EVIDENCE.md" target="_blank" rel="noopener noreferrer">ʻUlu Grove · Storm research</a></div>
+</section>
+<section id="module-12" class="module">
+<h3><span>12</span>Defend your plan<small>Optional</small></h3>
+<p><b>Try it.</b> Take one idea from the practice block into the one-acre sketch. Point to a field observation and a cash flow figure that support your decision.</p>
+<p><b>In the field.</b> Show a grower your one-acre sketch and cash plan. Ask which assumption they would test first, then record one revision.</p>
+<label class="note" for="n12">What did your peer question? How did you change the design or justify keeping it?</label><textarea id="n12" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<div class="sources"><a href="https://gofarmhawaii.org/agorchard-courses/" target="_blank" rel="noopener noreferrer">GoFarm · AgOrchard</a><a href="https://gofarmhawaii.org/wp-content/uploads/2020/06/GFH-Business-Training-Workbook.pdf#page=43" target="_blank" rel="noopener noreferrer">GoFarm · Business plan checklist (p. 42)</a></div>
+</section>
+<p class="aside"><b>Keep comparing.</b> In <a href="./play.html" target="_blank" rel="noopener">Free Play</a>, change one thing at a time. Leave the first design alone so you have a fair comparison. Treat modeled harvests and cash as estimates to check locally.</p>
+<footer><a href="https://ka-moamoa.github.io/ulu-grove/course.html">ka-moamoa.github.io/ulu-grove/course.html</a><span>4 / 6</span></footer>
+</article>
+<article class="sheet" id="page-5">
+<header><img src="leaf.svg" width="30" height="30" alt=""><strong>ʻUlu Grove</strong><span>Field workbook · One-acre design</span></header>
+<section id="acre">
+<h2>Sketch one acre</h2>
+<p class="lead">The game’s 40 × 30 m plot covers about 0.30 acre. <a href="https://gofarmhawaii.org/agorchard-courses/" target="_blank" rel="noreferrer">AgOrchard’s project</a> pairs a one-acre layout with a cash flow projection. Use these pages to practice that step. Recount trees, gates and shared costs at the larger scale.</p>
+<p class="intro">This sample rectangle is <b>220 ft × 198 ft</b> (43,560 ft²). Each square is <b>22 ft × 22 ft</b>. Mark land uses first. Each letter identifies a zone. Count individual plants separately using your proposed spacing.</p>
+<div class="map-area">
+<div>
+<div class="scale"><span>220 ft across</span><b>North up</b></div>
+<div class="parcel" role="group" aria-label="One acre with ten columns and nine rows" aria-describedby="mapHelp">
+<button class="cell" data-use="" aria-label="A1, open" tabindex="0" type="button"></button><button class="cell" data-use="" aria-label="B1, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="C1, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="D1, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="E1, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="F1, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="G1, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="H1, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="I1, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="J1, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="A2, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="B2, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="C2, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="D2, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="E2, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="F2, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="G2, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="H2, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="I2, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="J2, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="A3, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="B3, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="C3, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="D3, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="E3, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="F3, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="G3, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="H3, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="I3, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="J3, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="A4, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="B4, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="C4, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="D4, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="E4, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="F4, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="G4, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="H4, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="I4, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="J4, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="A5, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="B5, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="C5, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="D5, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="E5, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="F5, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="G5, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="H5, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="I5, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="J5, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="A6, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="B6, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="C6, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="D6, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="E6, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="F6, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="G6, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="H6, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="I6, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="J6, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="A7, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="B7, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="C7, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="D7, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="E7, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="F7, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="G7, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="H7, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="I7, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="J7, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="A8, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="B8, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="C8, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="D8, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="E8, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="F8, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="G8, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="H8, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="I8, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="J8, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="A9, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="B9, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="C9, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="D9, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="E9, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="F9, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="G9, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="H9, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="I9, open" tabindex="-1" type="button"></button><button class="cell" data-use="" aria-label="J9, open" tabindex="-1" type="button"></button>
+</div>
+<div class="scale"><span>10 columns × 9 rows</span><span>198 ft deep</span></div>
+</div>
+<div class="keys">
+<p id="mapHelp" class="screen">Select a use, then tap squares. With a keyboard, move with arrow keys and press Space to mark a square.</p>
+<div class="tools" role="group" aria-label="Mark a land use">
+<button type="button" aria-pressed="true" data-brush="U"><i data-use="U">U</i>ʻUlu</button><button type="button" aria-pressed="false" data-brush="C"><i data-use="C">C</i>Co-crop</button><button type="button" aria-pressed="false" data-brush="L"><i data-use="L">L</i>Lane</button><button type="button" aria-pressed="false" data-brush="S"><i data-use="S">S</i>Shelter</button><button type="button" aria-pressed="false" data-brush="W"><i data-use="W">W</i>Water</button><button type="button" aria-pressed="false" data-brush=""><i data-use="">×</i>Erase</button>
+<button type="button" id="undo" disabled>Undo</button></div>
+<p class="instructions">Start at the gate. Mark a route to harvest, water access and the windward edge. Add crops in the remaining space.</p>
+<p class="instructions">Check turns, slope, buffers and access with a grower before laying out rows.</p>
+</div>
+</div>
+<label class="note" for="nspacing">Label your crops. What row length, spacing and tree count can you fit after allowing for access?</label><textarea id="nspacing" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<label class="note" for="nfeedback">Which cost can several rows share? What did your reviewer ask you to change?</label><textarea id="nfeedback" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<div class="sources"><a href="https://gofarmhawaii.org/wp-content/uploads/2020/06/GFH-Business-Training-Workbook.pdf#page=25" target="_blank" rel="noopener noreferrer">GoFarm · Farm layout (p. 24)</a><a href="https://gofarmhawaii.org/resources-for-hawaii-landowners-and-farmers/" target="_blank" rel="noopener noreferrer">GoFarm · Land access</a></div>
+</section>
+<footer><a href="https://ka-moamoa.github.io/ulu-grove/course.html">ka-moamoa.github.io/ulu-grove/course.html</a><span>5 / 6</span></footer>
+</article>
+<article class="sheet" id="page-6">
+<header><img src="leaf.svg" width="30" height="30" alt=""><strong>ʻUlu Grove</strong><span>Field workbook · Monthly cash flow</span></header>
+<section id="cash">
+<h2>Can you cover the lean months?</h2>
+<p class="lead">Pick a year and a scale. Start with cash on hand. Enter receipts when you get paid, and labor, supplies, overhead and setup costs when you pay them. Record any loans separately from farm sales.</p>
+<div class="meta">
+<label>Year <input type="text" maxlength="12" autocomplete="off"></label>
+<label>Area or layout <input type="text" maxlength="24" autocomplete="off"></label>
+<label>Opening cash ($) <input type="text" inputmode="decimal" aria-label="Opening cash in dollars" maxlength="10" autocomplete="off" id="initial" pattern="[0-9]+([.][0-9]{1,2})?"></label>
+</div>
+<p class="intro"><b>Net</b> = cash in minus cash out. <b>Balance</b> = previous balance plus this month’s net. For example, $500 opening cash plus $200 received minus $350 paid leaves $350. A negative balance shows a funding gap.</p>
+<p class="screen hint" id="cashHelp">Enter dollars with 0 for none. Fill both columns in order from January. The running balance stops at the first incomplete month.</p>
+<table aria-describedby="cashHelp"><thead><tr><th scope="col">Month</th><th scope="col">Cash in ($)</th><th scope="col">Cash out ($)</th><th scope="col">Net ($)</th><th scope="col">Balance ($)</th></tr></thead><tbody>
+<tr><th scope="row">Jan</th><td><input type="text" inputmode="decimal" aria-label="Jan cash in" maxlength="10" autocomplete="off" id="in0" pattern="[0-9]+([.][0-9]{1,2})?"></td><td><input type="text" inputmode="decimal" aria-label="Jan cash out" maxlength="10" autocomplete="off" id="out0" pattern="[0-9]+([.][0-9]{1,2})?"></td><td class="net"></td><td class="bal"></td></tr>
+<tr><th scope="row">Feb</th><td><input type="text" inputmode="decimal" aria-label="Feb cash in" maxlength="10" autocomplete="off" id="in1" pattern="[0-9]+([.][0-9]{1,2})?"></td><td><input type="text" inputmode="decimal" aria-label="Feb cash out" maxlength="10" autocomplete="off" id="out1" pattern="[0-9]+([.][0-9]{1,2})?"></td><td class="net"></td><td class="bal"></td></tr>
+<tr><th scope="row">Mar</th><td><input type="text" inputmode="decimal" aria-label="Mar cash in" maxlength="10" autocomplete="off" id="in2" pattern="[0-9]+([.][0-9]{1,2})?"></td><td><input type="text" inputmode="decimal" aria-label="Mar cash out" maxlength="10" autocomplete="off" id="out2" pattern="[0-9]+([.][0-9]{1,2})?"></td><td class="net"></td><td class="bal"></td></tr>
+<tr><th scope="row">Apr</th><td><input type="text" inputmode="decimal" aria-label="Apr cash in" maxlength="10" autocomplete="off" id="in3" pattern="[0-9]+([.][0-9]{1,2})?"></td><td><input type="text" inputmode="decimal" aria-label="Apr cash out" maxlength="10" autocomplete="off" id="out3" pattern="[0-9]+([.][0-9]{1,2})?"></td><td class="net"></td><td class="bal"></td></tr>
+<tr><th scope="row">May</th><td><input type="text" inputmode="decimal" aria-label="May cash in" maxlength="10" autocomplete="off" id="in4" pattern="[0-9]+([.][0-9]{1,2})?"></td><td><input type="text" inputmode="decimal" aria-label="May cash out" maxlength="10" autocomplete="off" id="out4" pattern="[0-9]+([.][0-9]{1,2})?"></td><td class="net"></td><td class="bal"></td></tr>
+<tr><th scope="row">Jun</th><td><input type="text" inputmode="decimal" aria-label="Jun cash in" maxlength="10" autocomplete="off" id="in5" pattern="[0-9]+([.][0-9]{1,2})?"></td><td><input type="text" inputmode="decimal" aria-label="Jun cash out" maxlength="10" autocomplete="off" id="out5" pattern="[0-9]+([.][0-9]{1,2})?"></td><td class="net"></td><td class="bal"></td></tr>
+<tr><th scope="row">Jul</th><td><input type="text" inputmode="decimal" aria-label="Jul cash in" maxlength="10" autocomplete="off" id="in6" pattern="[0-9]+([.][0-9]{1,2})?"></td><td><input type="text" inputmode="decimal" aria-label="Jul cash out" maxlength="10" autocomplete="off" id="out6" pattern="[0-9]+([.][0-9]{1,2})?"></td><td class="net"></td><td class="bal"></td></tr>
+<tr><th scope="row">Aug</th><td><input type="text" inputmode="decimal" aria-label="Aug cash in" maxlength="10" autocomplete="off" id="in7" pattern="[0-9]+([.][0-9]{1,2})?"></td><td><input type="text" inputmode="decimal" aria-label="Aug cash out" maxlength="10" autocomplete="off" id="out7" pattern="[0-9]+([.][0-9]{1,2})?"></td><td class="net"></td><td class="bal"></td></tr>
+<tr><th scope="row">Sep</th><td><input type="text" inputmode="decimal" aria-label="Sep cash in" maxlength="10" autocomplete="off" id="in8" pattern="[0-9]+([.][0-9]{1,2})?"></td><td><input type="text" inputmode="decimal" aria-label="Sep cash out" maxlength="10" autocomplete="off" id="out8" pattern="[0-9]+([.][0-9]{1,2})?"></td><td class="net"></td><td class="bal"></td></tr>
+<tr><th scope="row">Oct</th><td><input type="text" inputmode="decimal" aria-label="Oct cash in" maxlength="10" autocomplete="off" id="in9" pattern="[0-9]+([.][0-9]{1,2})?"></td><td><input type="text" inputmode="decimal" aria-label="Oct cash out" maxlength="10" autocomplete="off" id="out9" pattern="[0-9]+([.][0-9]{1,2})?"></td><td class="net"></td><td class="bal"></td></tr>
+<tr><th scope="row">Nov</th><td><input type="text" inputmode="decimal" aria-label="Nov cash in" maxlength="10" autocomplete="off" id="in10" pattern="[0-9]+([.][0-9]{1,2})?"></td><td><input type="text" inputmode="decimal" aria-label="Nov cash out" maxlength="10" autocomplete="off" id="out10" pattern="[0-9]+([.][0-9]{1,2})?"></td><td class="net"></td><td class="bal"></td></tr>
+<tr><th scope="row">Dec</th><td><input type="text" inputmode="decimal" aria-label="Dec cash in" maxlength="10" autocomplete="off" id="in11" pattern="[0-9]+([.][0-9]{1,2})?"></td><td><input type="text" inputmode="decimal" aria-label="Dec cash out" maxlength="10" autocomplete="off" id="out11" pattern="[0-9]+([.][0-9]{1,2})?"></td><td class="net"></td><td class="bal"></td></tr>
+</tbody></table>
+<p id="trough" class="screen" role="status"></p>
+<label class="note" for="ngap">When is cash lowest? How much extra cash would you need and where might it come from?</label><textarea id="ngap" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<label class="note" for="nsensitivity">What if the buyer pays a month later? Recheck your balance before committing to purchases.</label><textarea id="nsensitivity" maxlength="150" rows="2" autocomplete="off"></textarea><div class="paper answer" aria-hidden="true"></div>
+<p class="hint">Cash timing and profit answer different questions. Include the value of unpaid work when judging profitability. Check costs with local suppliers and repeat for years before and after ʻulu bears.</p>
+<div class="sources"><a href="https://gofarmhawaii.org/wp-content/uploads/2020/06/GFH-Business-Training-Workbook.pdf#page=32" target="_blank" rel="noopener noreferrer">GoFarm · Cash flow (p. 31)</a><a href="https://docs.google.com/spreadsheets/d/1ZawOhvwm6ddEiT8QWj__XTwMuynBvpbn/edit?usp=sharing" target="_blank" rel="noopener noreferrer">GoFarm · ʻUlu cost worksheet</a><a href="https://gofarmhawaii.org/identify-your-target-market-and-competition/" target="_blank" rel="noopener noreferrer">GoFarm · Target market</a></div>
+</section>
+<footer><a href="https://ka-moamoa.github.io/ulu-grove/course.html">ka-moamoa.github.io/ulu-grove/course.html</a><span>6 / 6</span></footer>
+</article>
+</main>
+<div class="screen end"><a href="#page-1">Back to the start</a><button id="printEnd" type="button">Print or save your workbook</button></div>
+<script>
+const byId=id=>document.getElementById(id)
+const list=q=>Array.from(document.querySelectorAll(q))
+const part=byId('part')
+function syncLocation(){
+ const id=location.hash.slice(1)
+ if(list('#part option').some(o=>o.value===id))part.value=id
+}
+syncLocation()
+window.addEventListener('hashchange',syncLocation)
+part.addEventListener('change',()=>{
+ const section=byId(part.value)
+ section.tabIndex=-1
+ section.focus({preventScroll:true})
+ location.hash=part.value
+ section.scrollIntoView()
+})
+const syncNotes=()=>list('textarea').forEach(t=>t.nextElementSibling.textContent=t.value)
+window.addEventListener('beforeprint',syncNotes)
+byId('print').onclick=byId('printEnd').onclick=()=>{syncNotes();window.print()}
+const uses=list('[data-brush]'),cells=list('.cell'),historyOfMarks=[]
+let brush='U'
+const useNames=Object.fromEntries(uses.map(b=>[b.dataset.brush,b.lastChild.textContent]))
+uses.forEach(b=>b.onclick=()=>{
+ brush=b.dataset.brush
+ uses.forEach(other=>other.setAttribute('aria-pressed',String(b===other)))
+})
+const undo=byId('undo')
+const mark=(cell,value)=>{
+ const i=cells.indexOf(cell)
+ cell.textContent=cell.dataset.use=value
+ cell.setAttribute('aria-label',String.fromCharCode(65+i%10)+(Math.floor(i/10)+1)+', '+(value?useNames[value]:'open'))
+ undo.disabled=!historyOfMarks.length
+}
+cells.forEach((cell,i)=>{
+ cell.onfocus=()=>cells.forEach(t=>t.tabIndex=t===cell?0:-1)
+ cell.onclick=()=>{
+  if(cell.dataset.use===brush)return
+  historyOfMarks.push([cell,cell.dataset.use])
+  mark(cell,brush)
+ }
+ cell.onkeydown=e=>{
+  const step={ArrowUp:-10,ArrowDown:10,ArrowRight:i%10===9?0:1,ArrowLeft:i%10===0?0:-1}[e.key]
+  if(step===undefined)return
+  e.preventDefault()
+  cells[i+step]?.focus()
+ }
+})
+undo.onclick=()=>{if(historyOfMarks.length)mark(...historyOfMarks.pop())}
+
+const usd=cents=>(cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+const cents=id=>{
+ const entry=byId(id)
+ return entry.value!==''&&entry.validity.valid?Math.round(100*Number(entry.value)):null
+}
+function calculate(){
+ let balance=cents('initial'),lowest=balance,when='opening',toDate=''
+ list('tbody tr').forEach((row,i)=>{
+  const receipt=cents('in'+i),cost=cents('out'+i)
+  const net=receipt===null||cost===null?null:receipt-cost
+  balance=balance===null||net===null?null:balance+net
+  if(balance!==null){
+   toDate=row.querySelector('th').textContent
+   if(balance<lowest){lowest=balance;when=toDate}
+  }
+  for(const [name,value] of [['net',net],['bal',balance]]){
+   const td=row.querySelector('.'+name)
+   td.textContent=value===null?'':usd(value)
+   td.classList.toggle('deficit',value!==null&&value<0)
+  }
+ })
+ const status=byId('trough')
+ if(byId('cash').querySelector('input:invalid'))status.textContent='Check the highlighted amount. Enter digits and up to two decimal places.'
+ else status.textContent=toDate?'Through '+toDate+', the lowest balance was '+(lowest<0?'−':'')+'$'+usd(Math.abs(lowest))+' ('+when+'). '+(lowest<0?'Extra cash needed to close that gap is $'+usd(-lowest)+'.':''):'Enter opening cash and both January amounts to begin.'
+}
+byId('cash').addEventListener('input',calculate)
+calculate()
+</script>
+</body>
+</html>

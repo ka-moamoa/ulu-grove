@@ -147,7 +147,15 @@ dialog::backdrop{background:#03120fe6}
  .canopy{animation:arrive 1.7s cubic-bezier(.16,1,.3,1) both}
  @keyframes arrive{from{transform:scale(1.035);filter:saturate(.85)}to{transform:none;filter:none}}
 }
+.trainingIntro{display:grid;grid-template-columns:1fr 1fr;gap:7%}
+.trainingIntro p:not(.lead){margin-top:14px;color:var(--muted)}
+.trainingIntro .ctas{gap:18px 26px}
+.trainingIntro details{margin-top:17px;border-bottom:1px solid var(--rule)}
+.trainingIntro details p:last-child{margin-bottom:20px}
+.trainingIntro details p:first-of-type{margin-top:0}
+#learn{border-bottom:1px solid var(--rule)}
 @media(max-width:1020px){
+ nav{gap:15px;font-size:13px}
  header{padding-top:18px}
  .wrap{width:90%}
  .first{gap:20px}
@@ -188,7 +196,7 @@ dialog::backdrop{background:#03120fe6}
  .large i{width:58px;height:58px}
  .sectionTitle{display:block;margin-bottom:24px}
  .sectionTitle p{margin-top:10px}
- .lessons,.teaching,.stage,.birds,.research,.outings{grid-template-columns:1fr;gap:27px}
+ .trainingIntro,.lessons,.teaching,.stage,.birds,.research,.outings{grid-template-columns:1fr;gap:27px}
  .playlist button[data-lesson]{grid-template-columns:24% 1fr auto}
  .playlist small{font-size:12px}
  .steps{gap:4px}

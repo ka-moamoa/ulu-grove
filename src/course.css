@@ -1,0 +1,156 @@
+body.learning{background:var(--dark)}
+.learning main>:not(#field,#learnHUD,#lessonDialog,#loading,.vignette){display:none!important}
+#learnHUD{position:absolute;inset:0;pointer-events:none}
+#learnHUD button,#learnHUD a,#learnHUD input,#learnHUD textarea,#learnPanel,#learnDock{pointer-events:auto}
+#learnBar,#learnDock,.learnBrand,.learnProgress,.underRow,.lessonButtons,.learnRow,.learnInput,.learnTitle,.unlocked,.freeLink{display:flex;align-items:center}
+#learnBar{position:absolute;left:var(--margin);right:var(--margin);top:var(--margin);gap:10px;z-index:3}
+#learnBar>*{height:50px;padding:0 16px}
+.learnBrand{gap:10px;margin-right:auto}
+.learnBrand strong{font-size:19px}
+.learnBrand span{color:var(--lime);border-left:1px solid var(--line);padding-left:12px;font-size:14px}
+#learnBar button:hover,#learnDock button:hover{background:#295343}
+#learnBar [data-do=free]{color:var(--lime)}
+#learnPanel{position:absolute;left:var(--margin);top:calc(66px + var(--margin));padding:24px;width:clamp(325px,29vw,391px);max-height:calc(100dvh - 187px);overflow:auto;scrollbar-color:#628778 transparent;overscroll-behavior:contain}
+#learnPanel h2{font-size:clamp(22px,2vw,27px);outline:none}
+#learnPanel p{font-size:15px;line-height:1.57;color:#eef6ee;margin:15px 0}
+#learnPanel small{font-size:13px}
+.learnProgress{justify-content:space-between;gap:16px;margin:12px 0 16px;color:var(--soft);font-size:12px}
+#learnPanel progress{height:6px;width:100%;border:none;border-radius:6px;overflow:hidden;display:block;background:#365448;accent-color:var(--lime);flex:1}
+#learnPanel progress::-webkit-progress-bar{background:#365448}
+#learnPanel progress::-webkit-progress-value{background:var(--lime)}
+#learnPanel progress::-moz-progress-bar{background:var(--lime)}
+#learnPanel button,.lessonButtons button,#lessonDialog button,.freeLink{white-space:normal;line-height:1.34}
+.learnPrimary,.freeLink{min-height:48px;justify-content:space-between;padding:12px 16px;gap:8px;width:100%;border-radius:11px;font-size:15px;margin-top:16px;text-align:left}
+.freeLink{justify-content:center;text-decoration:none}
+.freeLink.lime{background:var(--lime);color:var(--dark)}
+.underRow,.learnRow,.learnInput{justify-content:space-between;gap:10px}
+.underRow{margin:13px 0 -9px;border-top:1px solid var(--line);padding-top:7px}
+.learnSub{color:var(--b);font-size:13px;min-height:41px;border-radius:9px;gap:6px}
+.learnSub svg{width:16px!important}
+.learnRow{border-bottom:1px solid var(--line);padding:9px 0;color:var(--soft)}
+.learnRow b{color:white;font-weight:800;text-align:right}
+.learnOpts{display:grid;gap:8px;margin-block:14px}
+.learnOpts button{min-height:48px;border-radius:11px;padding:13px;text-align:left;justify-content:space-between;background:#ffffff0e;border:1px solid #b6edd34a;font-size:14px}
+.learnOpts button:hover{background:#345840;border-color:var(--lime)}
+.learnOpts button svg{color:var(--lime)}
+.learnOpts small{font-weight:570;margin-top:4px}
+.unlocked{color:var(--lime);gap:7px;margin:17px 0 8px;font-size:13px}
+.learnInput input,.learnNote textarea{padding:10px 12px;border-radius:9px;border:1px solid #6b907f;background:#18392d;color:white;font:580 16px/1.4 Manrope,sans-serif;cursor:text;caret-color:var(--lime)}
+.learnInput input{width:105px}
+.learnNote textarea{width:100%;display:block;resize:vertical;margin:10px 0}
+.learnNote textarea::placeholder{color:#bad0c6}
+#learnFeedback:not(:empty){font-size:14px;color:var(--gold);margin:13px 0 0}
+#learnYear{position:absolute;top:calc(66px + var(--margin));right:var(--margin);padding:10px 14px;font-size:13px;display:flex;gap:10px}
+#learnYear b{color:var(--lime)}
+#learnYear span{border-left:1px solid var(--line);padding-left:10px}
+#learnDock{position:absolute;bottom:var(--margin);left:50%;transform:translateX(-50%);padding:5px;gap:4px}
+#learnDock button{height:43px;font-size:14px;padding:0 12px;border-radius:10px}
+#learnMark{width:100%;height:100%;position:absolute;inset:0;overflow:visible}
+#learnMark polygon{fill:#efff9444;stroke:#f4ff9c;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 2px 2px #163421)}
+#learnSpot{position:absolute;transform:translate(-50%,calc(-100% - 24px));border-radius:12px;color:white;background:var(--dark);min-height:42px;padding:10px 16px;font-size:15px;opacity:1;box-shadow:0 4px 12px #10251b66;pointer-events:none}
+#learnSpot.isTask{color:var(--dark);background:var(--lime);pointer-events:auto;border:2px solid var(--dark)}
+#learnSpot:after{content:"";position:absolute;bottom:-13px;left:calc(50% - 10px);border-width:13px 10px 0;border-style:solid;border-color:var(--dark) transparent transparent}
+#learnSpot.isTask:before{content:"";position:absolute;left:calc(50% - 9px);bottom:-10px;z-index:1;border-width:11px 9px 0;border-style:solid;border-color:var(--lime) transparent transparent}
+#learnSpot.isTask:hover{background:#f6ffd4}
+#learnToast{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);padding:11px 15px;font-size:14px;background:var(--dark);color:#fff;border-radius:10px;box-shadow:var(--shadow);max-width:90vw}
+#lessonDialog{width:min(540px,95vw);max-height:90dvh;overscroll-behavior:contain}
+#lessonDialog .head{position:sticky;top:0;background:#112822;border-bottom:1px solid var(--line);padding:14px 20px;z-index:2;margin:0}
+#lessonDialog .head button{width:40px;height:40px}
+#learnDialogBody{padding:14px 22px 24px}
+#lessonDialog video{display:block;width:100%;aspect-ratio:16/9;background:var(--dark);border-radius:12px}
+#lessonDialog .btn{min-height:44px}
+#lessonDialog small{font-weight:550}
+.lessonButtons{gap:8px;flex-wrap:wrap;margin:12px 0}
+.courseIndex button{padding:10px 12px;display:grid;grid-template-columns:28px 1fr 20px;text-align:left;width:100%;border-radius:10px}
+.courseIndex button b{font-size:18px;color:var(--lime)}
+.courseIndex button:disabled{opacity:.66}
+.courseIndex button+button{border-top:1px solid var(--line)}
+.courseIndex small{font-size:12px;margin-top:2px}
+.yearLearn,.edgeLearn{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}
+.edgeLearn{grid-template-columns:1fr 1fr}
+.scrollCash{overflow:auto}
+.scrollCash table{min-width:326px}
+@media(max-width:960px){#learnPanel{padding:18px;width:302px}#learnPanel p{font-size:14px}}
+@media(max-width:760px){
+ .learning main{display:flex;flex-direction:column}
+ .learning #field{height:calc(100% - var(--panelHeight,310px) + 45px);top:0}
+ #learnBar{gap:6px}
+ #learnBar>*{padding:0 10px;height:44px;gap:6px;font-size:13px;border-radius:12px}
+ #learnBar strong{font-size:15px}
+ .learnBrand span{display:none}
+ #learnPanel{top:auto;bottom:0;left:0;width:100%;max-height:53dvh;border-radius:19px 19px 0 0;padding:17px 20px max(15px,env(safe-area-inset-bottom));background:#112822}
+ #learnYear{top:63px;right:10px;font-size:12px;padding:7px 11px}
+ #learnDock{bottom:calc(var(--panelHeight,310px) + 7px);width:max-content;max-width:calc(100% - 16px);padding:4px;gap:0}
+ #learnDock button{font-size:11px;gap:2px;flex-direction:column;min-width:44px;height:42px;padding:0 7px}
+ #learnDock button svg{height:16px}
+ #learnPanel p{margin:9px 0 11px;font-size:14px}
+ #learnPanel h2{font-size:21px}
+ .learnProgress{margin:6px 0}
+ .learnOpts{margin:10px 0 0;gap:6px}
+ .learnOpts button,.learnPrimary{padding:10px 13px;min-height:44px;font-size:14px}
+ #learnPanel small{font-size:12px}
+ .underRow{margin-top:9px;padding-top:2px}
+ #learnSpot{font-size:14px}
+ #learnToast{top:58px;width:max-content;max-width:95vw}
+}
+@media(max-width:370px){.learnBrand strong{display:none}.learnBrand .logo{display:block}#learnDock button{padding:0 5px}}
+@media(max-height:600px) and (orientation:landscape){
+ .learning #field{height:100%;top:0;left:20%;width:80%}
+ #learnBar{top:5px}
+ #learnBar>*{height:38px}
+ #learnPanel{top:50px;left:7px;bottom:6px;width:37%;min-width:239px;max-height:none;padding:12px;border-radius:12px}
+ #learnDock{bottom:6px;left:auto;right:7px;transform:none;width:auto}
+ #learnDock button{padding:0 6px;gap:2px;font-size:11px}
+ #learnYear{top:50px}
+}
+.modeLink{display:flex;flex-direction:column;justify-content:center;line-height:1.2;text-decoration:none;color:white;min-height:42px}
+.modeLink small{color:var(--lime);font-weight:800;font-size:12px}
+.modeLink:hover small{text-decoration:underline}
+.controlDemos{display:flex;flex-wrap:wrap;gap:7px}
+#actionClip{width:min(490px,94vw);padding:19px}
+#actionClip video{width:100%;border-radius:10px;aspect-ratio:16/9}
+#actionClip .head button{font-size:25px}
+#bridge{position:absolute;width:min(315px,92vw);padding:17px;top:var(--top);right:var(--margin);z-index:6}
+#bridge strong{font-size:18px}
+#bridge p{color:#e0eee5;font-size:14px;margin:8px 0 13px}
+#bridge div{display:flex;justify-content:space-between;gap:6px}
+body[data-bridge] :is(#actions,#notice,#tools,#birdDock,#pointers,header nav,.commands button:not(#edit),.brand button,.brand .bar,#summary .more,#singleEffect){display:none!important}
+body[data-bridge="1"] #edit{visibility:hidden}
+body[data-bridge="1"] #timeline,body[data-bridge="2"] #edit{outline:3px solid #ffe5a4;outline-offset:4px;border-radius:10px}
+body[data-bridge] .commands{margin-left:auto}
+body[data-bridge] #summary .stat,body[data-bridge] #summary hr,body[data-bridge] #summary .sub.extra{display:none}
+body[data-bridge] .brand{padding-right:14px}
+body[data-bridge] #summary .seg{display:none}
+@media(max-width:760px){
+ body[data-bridge] #summary{top:65px;width:fit-content;padding:8px 11px}
+ body[data-bridge] #bridge{left:var(--margin);right:var(--margin);bottom:calc(var(--bottom) + 15px);top:auto;width:auto;padding:13px}
+ body[data-bridge] #bridge p{margin:5px 0 10px;font-size:13px}
+ .modeLink small{font-size:11px}
+}
+@media(max-width:385px){.brand:has(.modeLink){gap:3px;padding-inline:7px}.modeLink strong{font-size:13px}.commands{gap:5px}}
+@media(max-width:350px){.brand:has(.modeLink)>.logo{display:none}}
+body[data-bridge="3"] #bridge,body[data-bridge="3"] #summary{display:none}
+body[data-bridge="3"] #drawer .tools{grid-template-columns:repeat(4,1fr);gap:5px}
+body[data-bridge="3"] #drawer .tools button{flex-direction:column;padding:6px 0;height:58px;min-width:0}
+body[data-bridge="3"] #drawer .tools:has(button:not(.on)):not(:has(.on)){outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}
+body[data-bridge="3"] #drawer .btn{color:var(--lime);width:100%;min-height:40px}
+@media(max-width:1310px){.modeLink strong span{display:none}}
+@media(max-width:1100px){body.editing #notice{display:none}}
+@media(max-width:930px) and (min-width:761px){.modeLink strong{font-size:15px}.brand:has(.modeLink){gap:5px;padding:0 8px}}
+@media(max-width:760px){body[data-bridge="3"] #drawer{max-height:38dvh}}
+@media(max-height:560px){body[data-bridge="3"] #drawer{max-height:52dvh}}
+#learnPanel #moreSteps{background:#2b4c40;color:var(--lime);border-radius:8px;padding:6px 9px;font-size:12px;min-height:32px;margin-block:-7px;white-space:nowrap}
+#learnPanel .learnProgress progress{min-width:12px}
+body[data-bridge="1"] #timeline{outline-offset:0}
+body[data-bridge="1"] #keys{margin-top:3px}
+#learnPanel:has(.learnOpts) .learnOpts+small{margin-top:7px}
+@media(max-height:640px) and (max-width:760px){
+ #learnPanel{padding-block:11px;max-height:55dvh}
+ #learnPanel h2{font-size:18px}
+ #learnPanel .learnOpts button{font-size:13px;padding:7px 10px}
+ #learnPanel p{font-size:13px;margin:7px 0}
+ #learnPanel .learnProgress{margin:3px 0}
+ .learnRow{padding:6px 0;font-size:13px}
+ .learnPrimary{margin-top:10px}
+ .learnBrand .logo{display:block}
+}
