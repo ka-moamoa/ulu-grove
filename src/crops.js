@@ -252,9 +252,9 @@ function breadfruit(body, fruits, rand, pick) {
   cluster(radial(turn,0.16,5.39),1.21,turn,false);
 }
 
-function garden(body, rand, pick, taro) {
+const level = x => 0.173 - 0.047*Math.cos(TAU*x);
+function dryBed(body, rand, pick) {
   // Four shallow ridges, with bevels down to the edge of each 4 m square.
-  const level = x => 0.173 - 0.047*Math.cos(TAU*x);
   const rows = [];
   for (let i=0; i<=16; i++) {
     const row = [];
@@ -277,7 +277,12 @@ function garden(body, rand, pick, taro) {
     else body.tri(along(p,a,0.065+0.10*rand()),along(p,a+1.55,0.017),
       along(p,a-1.55,0.018),pick(straw));
   }
+}
 
+function garden(body, rand, pick, taro) {
+  // The flooded terrace and its shared ʻauwai are built per layout in loi.js.
+  // Keep kalo stems anchored at water level as the planting grows in.
+  if (!taro) dryBed(body, rand, pick);
   // Kalo has a broad, peltate blade. The ʻuala has a narrower cordate blade.
   function blade(base, angle, size, slope, green) {
     const rim = taro ? [[-0.18,0],[-0.3,0.21],[-0.24,0.37],[0.01,0.456],
@@ -304,20 +309,22 @@ function garden(body, rand, pick, taro) {
     body.tri(point(0.27,-0.013,0.03),point(0.27,0.013,0.03),point(0.75,0,0.046),mid);
   }
 
-  for (let i=0; i<4; i++) for (let j=0; j<5; j++) {
-    const x = i-1.5+(rand()-0.5)*0.09;
-    const base = v(x,0.168,-1.55+j*0.774+(rand()-0.5)*0.09);
+  const columns = taro ? 3 : 4, rows = taro ? 4 : 5;
+  for (let i=0; i<columns; i++) for (let j=0; j<rows; j++) {
+    const x = (taro ? (i-1)*1.06 : i-1.5)+(rand()-0.5)*0.09;
+    const z = (taro ? (j-1.5)*0.82 : -1.55+j*0.774)+(rand()-0.5)*0.09;
+    const base = v(x,taro ? 0 : 0.168,z);
     const spin = TAU*rand();
     if(taro) {
       const height = 0.64+rand()*0.24;
       const stalk = pick(petiole);
-      for (let k=0; k<6; k++) {
+      for (let k=0; k<5; k++) {
         const a = spin+k*2.40;
         const reach = 0.045+0.053*k;
         const end = along(base,a,reach,height*(1.18-k*0.105+0.11*rand()));
         const mid = along(base,a,reach*0.34,(end.y-base.y)*0.58);
         body.stem([base,mid,end],[0.029,0.019,0.013],stalk,4);
-        blade(end,a+0.35*(rand()-0.5),0.53+0.19*rand(),0.87-k*0.12,pick(corm));
+        blade(end,a+0.35*(rand()-0.5),0.49+0.15*rand(),0.87-k*0.12,pick(corm));
       }
     } else {
       for (let k=0; k<3; k++) {

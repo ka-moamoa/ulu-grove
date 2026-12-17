@@ -4,6 +4,7 @@ import {squall} from './squall.js'
 import {treeMarkers} from './treeMarkers.js'
 import {land} from './land.js'
 import {crop} from './crops.js'
+import {irrigation} from './loi.js'
 import {cells} from './model.js'
 const V=(...a)=>new T.Vector3(...a),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),rad=Math.PI/180
 const colours=[0xeff9ca,0xffac50,0x64d6ff,0xffdd6e]
@@ -94,6 +95,8 @@ export function makeScene(canvas,select,hover){
    g.add(ring,line,mulch,bed)
    return {g,ring,line,mulch,bed}
  }))
+ const waterClock={value:0}
+ const waterworks=roots.map(root=>irrigation(root,waterClock))
  const layers=landuse(surface,roots)
  const flags=treeMarkers(canvas)
  let weather,panels,previousCamera,paired=false,markers=null
@@ -182,6 +185,7 @@ export function makeScene(canvas,select,hover){
     const down=felled?.[j]?.[i]>0
     growth(models[j][i],i,from[i],down?from[i]:to[i],t,beforeStorm)
    }
+   waterworks[j].update(models[j],east,south,level)
   }
   if(mode==='storms'&&!beforeStorm)layers.tween(models)
   // Reuse the shadow map between small growth changes on mobile GPUs.
@@ -189,7 +193,7 @@ export function makeScene(canvas,select,hover){
   if(t===0||t===1||now-lastShadow>=70){dirty=true;lastShadow=now}
   request()
  }
- function update(a,b,s,field,impacts,obs,terrain=null){
+ function update(a,b,s,field,impacts,obs,terrain=null,shade=null){
   // Every annual snapshot is also a complete reset when playback stops,
   // an event is removed, the plan changes or a new view opens.
   weather?.clear()
@@ -202,11 +206,19 @@ export function makeScene(canvas,select,hover){
   scene.fog.color.setHex(mode==='storms'?0x9ebcc2:0xc4e1db)
   scene.background.setHex(mode==='storms'?0x91b6c8:0xbde2ed)
   current[0]=a;current[1]=b
-  current.forEach((data,j)=>models[j].forEach((m,i)=>{
-   const d=data.details[i]
-   growth(m,i,d,d,0)
-  }))
-  s.forEach((v,i)=>{zones[i].visible=v>0;zones[i].material.color.setHex(colours[v])})
+  current.forEach((data,j)=>{
+   models[j].forEach((m,i)=>{
+    const d=data.details[i]
+    growth(m,i,d,d,0)
+   })
+   waterworks[j].update(models[j],east,south,level)
+  })
+  s.forEach((v,i)=>{
+   const zone=zones[i]
+   zone.visible=!!shade||v>0
+   zone.material.color.setHex(shade?shade.key==='gust'?0xff9216:0x139aff:colours[v])
+   zone.material.opacity=shade ? .76*shade.weights[i]**2 : .48
+  })
   dirty=true;request()
  }
  function passage(state){
@@ -299,6 +311,8 @@ export function makeScene(canvas,select,hover){
  }
  function draw(){
   animation=0
+  const now=performance.now()
+  waterClock.value=still.matches?0:now*.001
   flags.begin()
   if(paired&&panels){
    pairedDraw()
@@ -307,7 +321,6 @@ export function makeScene(canvas,select,hover){
    return
   }
   cam()
-  const now=performance.now()
   layers.tick(still.matches?0:now)
   const both=mode==='split'
   for(let i=0;i<(both?2:1);i++){
@@ -322,11 +335,16 @@ export function makeScene(canvas,select,hover){
   if(!paired&&!both&&!sim&&!editing)flags.draw(plan,{x:0,y:0,width,height},markers?.[plan],camera,models[plan])
   flags.end()
   dirty=both;sendLabels()
-  if(mode==='storms'&&!still.matches&&document.visibilityState==='visible'){
-   clearTimeout(lastTick);lastTick=setTimeout(request,40)
+  // A slow idle clock keeps the ʻauwai running in the single grove without
+  // rebuilding shadow maps. Both comparison cameras share time during playback.
+  const flowing=(mode==='grove'||mode==='site')&&waterworks[plan].water.visible
+  if((mode==='storms'||flowing)&&!still.matches&&document.visibilityState==='visible'){
+   clearTimeout(lastTick);lastTick=setTimeout(request,flowing?70:40)
   }
  }
  function request(){if(!animation)animation=requestAnimationFrame(draw)}
+ document.addEventListener('visibilitychange',request)
+ still.addEventListener('change',request)
  function resize(){
   width=canvas.clientWidth;height=canvas.clientHeight
   renderer.setSize(width,height,false);request()

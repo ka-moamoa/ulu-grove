@@ -1,4 +1,7 @@
 import {lookup,parseCoords,coord,axisNames,places,proposal,edgeNames,initialPin,windLabel,distance} from './siteData.js'
+import {loadRelief} from '../atlas/terrain/fine.js'
+import {sampleGround} from './siteEffects.js'
+import {sitePreview} from './patchUI.js'
 import {mapView} from './atlasMap.js'
 import {card} from './fieldwork.js'
 import {months,cells} from './model.js'
@@ -25,6 +28,11 @@ export async function loadSiteData(){
   return atlas
  })().catch(e=>{loaded=null;throw e})
  return loaded
+}
+export async function groundAt(p){
+ const local=location.protocol==='file:'&&!globalThis.groveRelief
+ const fine=local?null:await loadRelief(p.pin)
+ return sampleGround(atlas,p,fine)
 }
 export const getSite=pin=>atlas&&pin?lookup(atlas,pin):null
 const grade=t=>t.grade==null?'Slope unavailable near coast':f(t.grade,1)+'% grade'+(t.aspect==null?' · Almost level':' · Downhill '+card(t.aspect))
@@ -63,12 +71,12 @@ function summary(p,ic){
  section(1,'Rainfall',`<strong>${rainLine(r)}</strong>${r?`<div>Driest month · ${months[r.dryMonth-1]} · ${mm(r.driest)}</div>${rainBars(r)}`:''}<small>${rainName} · 1978–2007 · ~250 m</small>`)+
  section(2,'Soil',`<strong>${soilName(s)}</strong><div>${soilMore(s)}</div><small>USDA SSURGO${s?' · '+s.survey+' '+s.code:''}${p.boundary?' · Near a unit boundary':''}</small>`)+
  section(3,'Wind',w?`<div class="windfact"><div><strong>${f(w.speed,1)} m/s mean · ${w.from==null?'Mixed':windLabel(w.from)+' leads ('+f(w.share)+'%)'}</strong><div>${direction(w)}</div></div>${rose(w)}</div><small>UH / PacIOOS WRF · 2023–25 · ~6 km</small>`:'No wind cell')+
- `<div class="pinrow testrow"><strong>${rowLine(p)}</strong><div>${p.weatherEdge.some(Boolean)?'Test the '+edgeNames(p.weatherEdge).toLowerCase()+' edge'+(p.weatherEdge.filter(Boolean).length>1?'s':'')+' against stronger winds.':'Check wind direction locally.'}</div>${p.flags.map(v=>'<small class="gold">'+v+'</small>').join('')}</div>`
+ `<div class="pinrow testrow"><small>Use this site to check gust exposure and wet ground across both layouts. ${globalThis.groveRelief?'Terrain is bundled offline.':'The site requests terrain tiles about 10 km across. Exact coordinates stay here.'}</small><strong>${rowLine(p)}</strong><div>${p.weatherEdge.some(Boolean)?'Test the '+edgeNames(p.weatherEdge).toLowerCase()+' edge'+(p.weatherEdge.filter(Boolean).length>1?'s':'')+' against stronger winds.':'Check wind direction locally.'}</div>${p.flags.map(v=>'<small class="gold">'+v+'</small>').join('')}</div>`
 }
 export async function openMap(current,ic,apply){
  const d=$('atlas'),lastPin=current||initialPin
  if(d.open)return
- d.innerHTML='<div class="atlasload"><b>Opening Hawaiʻi Island…</b><small>Loading the island layers together. Your pin stays on this device.</small><button class="btn" id="atlasCancel">Cancel</button></div>'
+ d.innerHTML='<div class="atlasload"><b>Opening Hawaiʻi Island…</b><small>Loading the island layers together. Your exact pin stays on this device.</small><button class="btn" id="atlasCancel">Cancel</button></div>'
  d.showModal()
  $('atlasCancel').onclick=()=>d.close()
  try{await loadSiteData()}catch{
@@ -112,9 +120,17 @@ export async function openMap(current,ic,apply){
  d.onclose=()=>{view?.close();view=null;d.innerHTML=''}
  $('atlasClose').onclick=()=>d.close()
  $('latlon').oninput=()=>{$('pinApply').disabled=false;$('maperror').hidden=true}
- $('pinApply').onclick=()=>{
+ $('pinApply').onclick=async()=>{
   if($('latlon').value!==coord(p.pin)){choose(parseCoords($('latlon').value),true);return}
-  if(!bad){d.close();apply(p)}
+  if(bad)return
+  const chosen=p,button=$('pinApply'),old=button.innerHTML
+  button.disabled=true
+  button.textContent='Reading terrain…'
+  const ground=await groundAt(chosen)
+  if(!d.open||button!==$('pinApply'))return
+  button.innerHTML=old;button.disabled=bad
+  if(chosen!==p||$('latlon').value!==coord(p.pin))return
+  d.close();apply(chosen,ground)
  }
  $('pinSources').onclick=()=>{
   const box=$('sources')
@@ -140,9 +156,11 @@ export function sources(p){
  const {s,t,r,w}=p
  return `<p>USGS elevation, soil and weather are independent layers. The pin reads each layer at its own resolution. The 40 × 30 m rectangle is a planning example. Roads and town shortcuts help with orientation. They cannot establish ownership, access or a farm boundary.</p>
  <h3>Ground slope</h3><p>${link('https://data.usgs.gov/datacatalog/data/USGS%3A35f9c4d4-b113-4c8d-8691-47c428c29a5b','USGS 3DEP')} elevations come from 1 arc-second cells, about 30 m. A weighted 3 × 3 neighborhood estimates downhill direction and grade. The 3D field uses a plane, capped at 22% for viewing. The dashed lines mark one vertical meter on that plane. The scenery is illustrative. Roads are from ${link('https://www2.census.gov/geo/tiger/TIGER2025/ROADS/','Census TIGER/Line 2025')}.</p>
+ <h3>Terrain in the storm</h3><p>Choosing a site also reads ${link('https://www.usgs.gov/faqs/what-types-elevation-datasets-are-available-what-formats-do-they-come-and-where-can-i-download','USGS 3DEP at about 10 m')}. When unavailable, the site uses the 30 m grid above. A 240 m neighborhood helps trace downslope flow. Ground height and the direction a slope faces help locate exposed areas. The online map requests tiles about 10 km across. Exact coordinates stay on this device.</p>
  <h3>Rain and soil</h3><p>${link(atlasLink,rainName)} uses 1978–2007 normals. ${r?'Annual mean '+mm(r.annual)+' with standard error '+mm(r.error)+'. This describes the uncertainty in the mean. Individual years can vary considerably.':'No data for this pin.'} Confirm irrigation, rooting depth and drainage. ${link(nrcsLink,'USDA NRCS SSURGO')} units combine several soils. Storage is the mapped available water capacity through 100 cm. ${s?.bedrockCm!=null?'Shallowest mapped bedrock among major components is '+f(s.bedrockCm)+' cm.':''}</p>
  <p class="mini">${atlas.rainCredit} ${link('https://rainfall.geography.hawaii.edu/how-to-cite','Noncommercial use and attribution')}</p>
  <h3>Wind</h3><p>${link(pacLink,'UH Mānoa / PacIOOS WRF')} supplies archived 10 m model winds. ${w?`The grid center is ${f(distance(p.pin,w),1)} km away and may be offshore. We sampled ${f(w.count)} forecasts in 2023–25, every third available hour. Missing times include a 16-day gap in 2024. The leading direction excludes winds below 0.5 m/s. The rose shows directions of origin for the fastest tenth, starting at ${f(w.p90,1)} m/s. Arrows on the map point downwind for the most common non-calm sector.`:''} Historical replays use their own hourly vectors. Local gusts require on-site observations.</p>
+ <p>For pinned Iselle and Hone replays we sum 24 hourly WRF precipitation rates before the strongest wind. Some archived hours are zero across the grid. The estimated total may be low. The weather grid cannot show individual runoff channels or tell how wet each root zone was.</p>
  <h3>Planting choices</h3><p>${link('https://ulu.coop/site-selection','Co-op site guidance')} favors sites below 1,500 ft with 60–157 inches of annual rain. These are prompts for field checks. The placement example uses the nearest of four row axes and suggests upwind edges for the leading strong-wind sector. It does not estimate suitability, canopy competition or local yields. Verify row grades and drainage on foot.</p>
  <p>${link(repo,'Full sources and reproduction scripts')}</p>`
 }
@@ -150,7 +168,7 @@ export function locationReport(p){
  return `<h3>Site · ${p.name}</h3><p class="mini">${f(p.t.z)} m · ${grade(p.t)} · ${soilName(p.s)}<br>${rainLine(p.r)} · ${rainName} 1978–2007<br>${p.w?direction(p.w)+' · PacIOOS WRF 2023–25':''}</p>
  <p class="mini gold">${p.flags.join(' ')} The site layers do not adjust the harvest benchmark.</p>`
 }
-export function sitePanels(p,plan,ic,switcher){
+export function sitePanels(p,plan,ic,switcher,weather,layer){
  const {t,r,w,s}=p
  const btn=(action,label,css='')=>`<button class="btn ${css}" data-action="${action}">${label}</button>`
  const left=`<h2>${p.name}</h2><div class="mini">${coord(p.pin)}</div><div class="big">${f(t.z)}<span class="unit">m elevation</span></div><small>${grade(t)}</small><hr>
@@ -159,6 +177,7 @@ export function sitePanels(p,plan,ic,switcher){
  <small>Dashed contours · 1 m intervals on the model slope. ${t.grade>22?'View capped at 22%.':''} The surrounding landscape is illustrative.</small>`
  const right=`<div class="fieldhead"><h2>Site plan</h2><button data-action="siteinfo" aria-label="About this site">${ic('book')}</button></div>${switcher()}
  <div class="fieldbtns">${btn('editplants','Edit layout '+('AB'[plan]))}${btn('planstorm','Compare A and B in a storm')}</div>
+ ${sitePreview(weather,layer)}
  <div class="fieldgroup">
  <strong>${rowLine(p)}</strong>
  <div class="mini">${grade(t)}. ${p.axis==null?'Check the grade on foot.':'Follow the dashed contours and confirm drainage on foot.'}</div>

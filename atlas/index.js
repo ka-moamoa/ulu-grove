@@ -4,7 +4,7 @@ import {inflate,decodeElevation,decodeRoads,terrain} from './terrain/terrain.js'
 import heights from './terrain/island.gz'
 import streets from './terrain/roads.gz'
 
-// These same two grids load regardless of the pin. Coordinates stay in the browser.
+// The overview is shared. Applying a pin can request local relief tiles by area.
 async function open(){
  const grid=decodeElevation(await inflate(heights))
  const roads=decodeRoads(await inflate(streets))

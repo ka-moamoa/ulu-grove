@@ -2,7 +2,7 @@
 
 [Open the 3D field planner](https://ka-moamoa.github.io/ulu-grove/)
 
-Compare two planting layouts over ten years. See how much space remains for kalo, ʻuala and livestock as ʻulu crowns expand. Start with a fictional 40 × 30 m block near Hilo or place the block on Hawaiʻi Island. This independent research preview uses public map layers and illustrative crop scenarios.
+Compare two planting layouts over ten years. See how much space remains for flooded loʻi kalo, ʻuala and livestock as ʻulu crowns expand. Start with a fictional 40 × 30 m block near Hilo or place the block on Hawaiʻi Island. This independent research preview uses public map layers and illustrative crop scenarios.
 
 ## Watch the grove grow
 
@@ -14,9 +14,13 @@ The [field guide](https://ka-moamoa.github.io/ulu-grove/#guide) shows the arithm
 
 ## Play one storm across two layouts
 
+[Explore the Laupāhoehoe example](https://ka-moamoa.github.io/ulu-grove/?example=place#compare). Press **Play** or **Replay storm**. This fictional planting uses an archived Iselle wind sequence and a public town shortcut. Run 19 shows the full assumed strength of both local effects. Layout B has 8 m windbreaks along its east and south edges. The example saves separately.
+
+Choose **Site** to tap **Gust** or **Wet ground** and show its pattern across the 3D grid. Tap a square to inspect it. **Use this site** updates the patterns on both layouts in probability mode. Compare two layouts before moving the pin. In the storm panel, **From pin** recalculates exposure as you change the event. A pin leaves an already scheduled wind source selected. Check the Event menu if you want the local Iselle or Hone replay.
+
 [Watch neighboring trees face the same gust and saturated soil](https://ka-moamoa.github.io/ulu-grove/?example=patches#compare). Press **Play** for the ordinary ten-year comparison or **Replay storm** to jump to year five. Run 656 was selected to illustrate overlapping damage mechanisms. It uses a deliberately high 55% share of severe injuries counted as losses.
 
-In **Add storm → Probability by exposure**, check **Local gust & saturated soil**. Select **Gust** or **Wet soil**, then tap any square to place its center. The two layouts share both centers, the radius and the run number. Amber marks the gust and blue marks weaker root anchorage. A striped area receives both effects. Set either maximum to zero to turn off that effect. Uncheck the option to return to the original probability model. Saved plans keep their prior settings.
+In **Add storm → Probability by exposure**, check **Local gust & saturated soil**. For manual circles choose **Place by hand** if pinned. Select **Gust** or **Wet soil**, then tap any square to place its center. The two layouts share both centers, the radius and the run number. Amber marks the gust and blue marks weaker root anchorage. A striped area receives both effects. Set either maximum to zero to turn off that effect. Uncheck the option to return to the original probability model. Saved plans keep their prior settings.
 
 Tap a marker in the impact year to inspect local wind and the assumed reduction in anchorage. **Next run** changes the strengths and the tree draws in both layouts while preserving the regional weather and patch positions. The **10-year report** identifies lost trees for the same run under four different conditions. Then it shows the averages across strength combinations, odds of losing three or more trees and the pair within 10 m most likely to be lost together. See [evidence, arithmetic and an example](STORM-EVIDENCE.md#why-can-nearby-trees-fail-together).
 
@@ -76,7 +80,7 @@ The starter example brings a hypothetical 45 kt east wind through layout A in ye
 ## Drop a pin on Hawaiʻi Island
 
 1. [Open the island map](https://ka-moamoa.github.io/ulu-grove/#map). Tap land, choose a town or enter decimal coordinates such as `19.69, -155.13`. Try Hilo and Kailua-Kona in **Go to town**. Compare rainfall in the driest month and the directions of the strongest winds.
-2. Switch between **Terrain**, **Rainfall**, **Soil** and **Wind**. **Sources** explains the resolution and uncertainty at the pin. Choose **Use this site** to tilt the 3D block, see planting guidance and enable local wind replays. Both layouts share the site.
+2. Switch between **Terrain**, **Rainfall**, **Soil** and **Wind**. **Sources** explains the resolution and uncertainty at the pin. Choose **Use this site** to tilt the 3D block, see planting guidance and enable local wind replays. Both layouts share the site. The pin uses USGS local relief, USDA drainage, UH rainfall normals, and regional wind. The two pinned storms also use the [modeled 24-hour rain amount before peak wind](atlas/wind/RAIN.md).
 3. Choose **Preview rows for B** to inspect an alternative with ʻulu rows near the contour, ʻuala beds and windbreaks facing the leading strong-wind sector. Confirm **Replace layout B** only if you want to keep the trial. A stays intact. You can also test the suggested windbreak edges on the current layout.
 4. Choose **Compare A and B in a storm** to play the shared event. For a closer look, choose **Replay storms** and compare the hourly wind model at the pin during Iselle or Hone with airport observations. Check whether the proposed row still offers shelter as the wind turns.
 
@@ -136,11 +140,11 @@ Scheduling a storm or applying a wind test affects both layouts, after any manua
 
 **Space.** Each editable square is 5 × 5 m. A co-crop bed reserves a central 4 × 4 m footprint from its start year. A crown is a disk with diameter equal to the selected mature width times the smaller of 1 and (0.095 + 0.0905 × age). This illustrative curve reaches the selected width at age ten. A 25 cm sampling grid measures coverage by the union of the disks, clipping to plot boundaries. Open bed area counts samples within a bed outside every disk. It describes overhead geometry only. Sun angles, light transmission, roots, competition, crop survival, yield and work access require separate evidence.
 
-**Time.** The [Co-op calendar](https://ulu.coop/co-crop-management-calendar) supplies the harvest windows for one planting of kalo or ʻuala and the January–July delivery target. Confirm timing and purchase with the Co-op. Beds are space reservations, with no assumed succession or repeated harvest. In particular, check [ʻuala rotation guidance](https://ulu.coop/uala-production-guide) before planning another planting.
+**Time.** Each kalo square reserves one 4 × 4 m flooded loʻi from its planting year onward. The first harvest window is 10–12 months after the chosen month, following an example from [Waipiʻo farmer Robert Kahele](https://kaiwakiloumoku.ksbe.edu/article/kanaka-insights-kahele-robert-part-4). An April planting gives a February–April window the following year. Timing and water management vary by patch and variety. The scene assumes [cool, flowing water](https://dar.hawaii.gov/learn-explore/habitat/streams/cultural-importance/) arriving through an ʻauwai, entering a level terrace between kuāuna (banks) and leaving through an outlet. Channels follow the steeper downhill grid direction with an assumed fall on flat land. Check water access, sustained flow, grading and the return route on site. Storm saturation cannot establish irrigation feasibility. The [Co-op calendar](https://ulu.coop/co-crop-management-calendar) supplies the ʻuala harvest window and January–July delivery target. Confirm timing and purchase with the Co-op. Both crops reserve space after the first harvest. Plan any replanting separately and check [ʻuala rotation guidance](https://ulu.coop/uala-production-guide).
 
 **Field notes.** Mark individual squares for exposure, wetness or dryness. These marks and variety labels are planning notes, independent of the island layers. The opening marks are fictional. The [O.K. Farms example](https://ulu.coop/ok-farms-1-year-anniversary-blog) inspired the alley exercise. The scene does not reproduce that property.
 
-**Privacy.** The browser downloads the same island layers for every location. Pin and layout calculations run locally. Your saved JSON plan includes the pin coordinates. For pinned fields the CSV includes elevation, slope, soil unit, water storage, rainfall, uncertainty and wind summaries without exact coordinates. Review files and screenshots before sharing, since soil units and regional weather references can still suggest a location.
+**Privacy.** The online version requests a common island atlas, then one to four [terrain tiles](atlas/terrain/FINE.md) about 10 km across when you apply a pin. Tile names can reveal the approximate area to the host. The standalone file embeds every tile and works without network requests. Opening the development `docs/index.html` directly from disk uses the 30 m overview. Use HTTP or build the standalone HTML for the finer relief. Pin and layout calculations run locally. Your saved JSON plan includes the pin coordinates. For pinned fields the CSV includes elevation, slope, soil unit, water storage, rainfall, uncertainty and wind summaries without exact coordinates. Review files and screenshots before sharing, since soil units and regional weather references can still suggest a location.
 
 ## Build and check
 
@@ -156,11 +160,11 @@ For browser checks, use `npx playwright install chromium` then `npm run test:bro
 - `src/landuse.js` and `src/stock.js` draw fences, livestock, windbreaks and wind exposure.
 - `src/scene.js`, `src/land.js`, `src/farm.js` and `src/crops.js` generate the landscape and crops in Three.js.
 - `src/main.js` handles editing, reporting, comparison and local files.
-- `src/time.js` controls elapsed time and keyboard stepping. `src/scene.js` interpolates the two layouts and `src/crops.js` attaches growing fruit to branches.
+- `src/time.js` controls elapsed time and keyboard stepping. `src/scene.js` interpolates the two layouts and `src/crops.js` attaches growing fruit to branches. `src/loi.js` builds level pools, open gates and a channel network for active loʻi kalo. Water flow is animated and its source is assumed.
 - `src/planStorm.js` handles the shared storm settings, live comparison and report. `src/windControls.js` supplies controls to both storm views. `src/fieldwork.js` applies per-tree penalties to both plans and exports all twenty annual results.
 - `src/windScenario.js` explains per-tree exposure, provides the adjustable assumptions and creates the fixed and probabilistic examples.
 - `src/stormRisk.js` supplies probabilities, draws and loss timing. `src/riskSummary.js` calculates the loss-count distribution and expected harvest. `src/riskUI.js` shows the assumptions and explains each outcome.
-- `src/patchUI.js` handles shared patch placement and the four-way comparison. `src/patchView.js` draws the storm footprints in Three.js. The regional wind layers and soil survey never supply patch locations or saturation measurements.
+- `src/patchUI.js` handles shared patch placement and the four-way comparison. `src/patchView.js` draws the storm footprints in Three.js. `src/siteEffects.js` derives relative terrain exposure and drainage from the pin. See the [model equations and limits](STORM-EVIDENCE.md#how-does-a-pin-change-the-storm).
 - `src/recovery.js` calculates the two wind traces, running peak damage and one-planting trial CSV. `src/stormTrial.js` controls playback and the report, `src/stormMethods.js` explains assumptions, and `src/squall.js` animates the passing storm and canopy changes.
 - `src/severe.js` tests assumed structural losses and replants. `src/severeUI.js` handles its controls, results and research notes. `src/treeMarkers.js` projects the tree controls and `src/treeCare.js` handles tree-specific choices.
 - `src/guide.js` builds the explanations and live calculations in the field guide.

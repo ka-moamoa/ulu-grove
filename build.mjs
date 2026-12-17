@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto'
 import {build} from 'esbuild'
-import {readFileSync as read,writeFileSync as write,mkdirSync} from 'node:fs'
+import {readFileSync as read,writeFileSync as write,mkdirSync,readdirSync} from 'node:fs'
 const text=p=>read(p,'utf8')
 const bundle=(await build({entryPoints:['src/main.js'],bundle:true,write:false,format:'iife',target:'es2022',legalComments:'inline',minify:true})).outputFiles[0].text
 const geo=(await build({entryPoints:['atlas/index.js'],loader:{'.gz':'binary'},bundle:true,write:false,format:'iife',target:'es2022',minify:true})).outputFiles[0].text
@@ -11,5 +11,9 @@ const page=text('src/index.html').replace('ATLAS_HASH',hash).replace('/*styles*/
 mkdirSync('docs',{recursive:true});write('docs/index.html',page);write('docs/.nojekyll','')
 write('docs/atlas.js',geo)
 const pos=process.argv.indexOf('--offline')
-if(pos!==-1)write(process.argv[pos+1]||'checks/standalone.html',page.replace('<!--offline-->',()=>'<script>'+geo.replace(/<\/script/ig,'<\\/script')+'</script>'))
+if(pos!==-1){
+ const chunks=Object.fromEntries(readdirSync('docs/relief').filter(f=>f.endsWith('.gz')).sort().map(f=>[f,read('docs/relief/'+f).toString('base64')]))
+ const script='<script>globalThis.groveRelief='+JSON.stringify(chunks)+';</script><script>'+geo.replace(/<\/script/ig,'<\\/script')+'</script>'
+ write(process.argv[pos+1]||'checks/standalone.html',page.replace('<!--offline-->',()=>script))
+}
 console.log('Planner:',Buffer.byteLength(page),'bytes. On-demand atlas:',Buffer.byteLength(geo),'bytes')

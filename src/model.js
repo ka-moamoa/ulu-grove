@@ -1,5 +1,5 @@
 // Local metric coordinates. A cell is an editing handle, not a soil observation.
-export const names={ulu:'ʻUlu',kalo:'Kalo',uala:'ʻUala'}
+export const names={ulu:'ʻUlu',kalo:'Loʻi kalo',uala:'ʻUala'}
 export const varieties=['Unspecified','ʻUlu Maoli','Maʻafala','Puaʻa','Otea','Fiti']
 export const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 export const cells=Array.from({length:48},(_,id)=>{
@@ -20,10 +20,16 @@ export function starter(b=0){
   return null
  })
 }
-export function windowFor({kind,month}){
- const [a,b]=kind==='kalo'?[9,12]:[5,6]
+// A terrace remains reserved from its planting year, even after the first harvest.
+export const loiCount=a=>a.details.filter(d=>d?.kind==='kalo').length
+export function windowFor({kind,month,start}){
+ // Illustrative wetland timing from Robert Kahele's Waipiʻo oral history.
+ const [a,b]=kind==='kalo'?[10,12]:[5,6]
  const range=Array.from({length:b-a+1},(_,i)=>(month+a+i)%12)
- return {text:months[range[0]]+'–'+months[range.at(-1)],peak:range.some(i=>i>=8),check:range.includes(7),following:month+a>=12,cross:month+a<12&&month+b>=12}
+ const first=months[range[0]],last=months[range.at(-1)]
+ const w={text:first+'–'+last,peak:range.some(i=>i>=8),check:range.includes(7),following:month+a>=12,cross:month+a<12&&month+b>=12}
+ if(kind==='kalo'&&start)w.firstHarvest=w.cross?first+' Y'+start+'–'+last+' Y'+(start+1):w.text+' · Y'+(start+1)
+ return w
 }
 export function radius(age,width){
  return age<=0?0:width/2*Math.min(1, .095+.0905*age)

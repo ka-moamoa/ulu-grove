@@ -108,7 +108,7 @@ export function experiment(state,plan,opts={}){
  const clean=restore(state)
  // The independent trial always uses the legacy shelter experiment.
  const {care,...selected}=clean.field.layouts[plan]
- const {auto,...trialWeather}={...clean.field.weather,...weather}
+ const {auto,ground,mapped,...trialWeather}={...clean.field.weather,...weather}
  // Reuse field validation and its deep copy of square masks and coordinates.
  const {field,plans,settings,site}=restore({...clean,field:{
   herd:clean.field.herd,

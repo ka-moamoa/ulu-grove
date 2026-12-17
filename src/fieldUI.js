@@ -1,5 +1,5 @@
 import {run} from './model.js'
-import {card,compass,singleEdges,eventName,eventOptions,frameImpact,hst,lengths,peakIndex,pointFor,sampleSeries,sites,eventImpact} from './fieldwork.js'
+import {useScreen,card,compass,singleEdges,eventName,eventOptions,frameImpact,hst,lengths,peakIndex,pointFor,sampleSeries,sites,eventImpact} from './fieldwork.js'
 import outline from '../data/island.json' with {type:'json'}
 import mini from '../weather/hone.json' with {type:'json'}
 
@@ -15,7 +15,7 @@ const dim=(text)=>`<div class="mini">${text}</div>`
 const cellName=p=>p.lat+'° N · '+(-p.lon)+'° W'
 const fixedPlaces=['Hilo','Kona','Bradshaw']
 export function region(w){
- if(w.event>=4)return 'Pinned site · Archived ~6 km model · No gusts'
+ if(w.event>=4)return 'Pinned site · Archived ~6 km model · '+(w.mapped?'No gusts in WRF · Local effects simulated':'No gusts')
  if(w.event===3)return 'Custom wind'
  if(w.event===2)return cellName(pointFor(w))
  return sites[w.station].name
@@ -38,7 +38,7 @@ export function locationMap(w){
 export function frameLabel(w,obs,frames,index){
  const skip=index>0&&w.event<2?(obs.utc-frames[index-1].utc)/60000:0
  return `<div class="heads"><strong>${obs.from==null?'Calm':card(obs.from)+' · '+f(obs.from)+'°'}</strong><b>${f(obs.kt,1)} kt</b></div>
- <div class="stat"><span>${hst(obs.utc)}</span><b>${w.event>=4?'No gusts':w.event===2?f(obs.mm,1)+' mm / 6 h':w.event===3?'':obs.gust?'Gust '+obs.gust+' kt':'Gust unknown'}</b></div>
+ <div class="stat"><span>${hst(obs.utc)}</span><b>${w.event>=4?w.mapped?'No gusts in WRF':'No gusts':w.event===2?f(obs.mm,1)+' mm / 6 h':w.event===3?'':obs.gust?'Gust '+obs.gust+' kt':'Gust unknown'}</b></div>
  ${skip>60?`<small class="gold">Gap of ${f(skip/60,1)} h since last report</small>`:''}`
 }
 function scrub(frames,index,ticking,ic){
@@ -113,10 +113,12 @@ export function impactDialog(state,data,year,title){
  const clean=w.event===2?state.plans.map(p=>run(p,state.settings,state.site)[year-1]):null
  const ensemble=w.event===2?`<h3>Four WeatherNext 2 Mini runs</h3>
  <table><tr><th>Run</th><th>Peak kt</th><th>Rain mm</th><th>A loss lb</th><th>B loss lb</th></tr>${[0,1,2,3].map(i=>{
-  const frames=sampleSeries({...w,member:i})
+  const scenario={...w,member:i,auto:w.auto&&{...w.auto}}
+  if(w.mapped)useScreen(scenario)
+  const frames=sampleSeries(scenario)
   return `<tr class="${w.member===i?'current':''}"><td>${i+1}</td><td>${f(frames[peakIndex(frames)].kt,1)}</td><td>${f(frames.reduce((s,v)=>s+v.mm,0),1)}</td>${rows.map((_,j)=>{
    const a=clean[j]
-   return `<td>${f(eventImpact(a,state.field.layouts[j],w,frames,rows[j].grazing).lost,1)}</td>`
+   return `<td>${f(eventImpact(a,state.field.layouts[j],scenario,frames,rows[j].grazing).lost,1)}</td>`
   }).join('')}</tr>`
  }).join('')}</table>
  <p class="mini">Regional 36-hour rainfall totals and six sampled 10 m winds per run. The spread illustrates sensitivity. Four runs cannot establish probabilities.</p>`:''
@@ -161,7 +163,7 @@ export function research(title){
  <p>${link('https://www.ctahr.hawaii.edu/oc/freepubs/pdf/PRM-4.pdf#page=2','UH CTAHR PRM-4, table 1')} gives daily dry matter as a share of body weight. Sheep use 1.7% or 4.0% when lactating. Cattle use 2.0% or 2.6%. Demand equals head × weight × days × rate. Enter locally estimated usable kg per hectare after leaving residual forage. No automatic grass yield is assumed.</p>
  <h3>Windbreaks on Hawaiʻi Island</h3>
  <p>Wind comes from the stated bearing, clockwise from true north. On the overhead map north is up. A line reaches a square only if its upwind ray crosses the chosen field edge. The ${link('https://www.fs.usda.gov/nac/assets/documents/agroforestrynotes/an25w01.pdf#page=4','USDA guidance')} identifies strongest shelter at 2–5 row heights and practical reach to 10. The model weakens shelter for oblique winds, short rows and tall crowns. ${link('https://training.oahurcd.org/wp-content/uploads/2024/02/Multi-Purpose_Windbreaks_for_Hawaii__Wilkinson_Elevitch.pdf#page=7','Pacific windbreak guidance')} explains why height matters.</p>
- <p>The colors show possible reach at cell centers. The single-edge comparison counts 25 m² per square reached at peak speed. It compares each row alone at the chosen height. Winds can turn during the storm. The loss test uses the highest modeled wind per tree, a hypothetical reduction and a user-defined loss at 30 knots. Exact weights, crown heights and responses are illustrative. The recovery scenario reduces each tree’s initial penalty in equal yearly steps. You can test tree damage probabilities and windbreak failure in the A/B time-lapse. These are uncalibrated scenario assumptions. The separate severe test accepts counts directly. Terrain acceleration and runoff are omitted.</p>
+ <p>The colors show possible reach at cell centers. The single-edge comparison counts 25 m² per square reached at peak speed. It compares each row alone at the chosen height. Winds can turn during the storm. The loss test uses the highest modeled wind per tree, a hypothetical reduction and a user-defined loss at 30 knots. Exact weights, crown heights and responses are illustrative. The recovery scenario reduces each tree’s initial penalty in equal yearly steps. You can test tree damage probabilities and windbreak failure in the A/B time-lapse. These are uncalibrated scenario assumptions. The separate severe test accepts counts directly. From pin uses terrain, mapped drainage, rainfall normals and wind to estimate relative exposure. The A/B time-lapse can use that pattern or your own circles.</p>
  <h3>Measured and simulated weather</h3>
  <p>For a pinned site, the ${link('https://www.pacioos.hawaii.edu/metadata/wrf_hi.html','UH Mānoa / PacIOOS WRF model')} from Yi-Leng Chen provides archived forecasts of wind 10 m above the surface. Each Iselle or Hone replay follows 24 hourly forecasts on the same UTC dates as the airport reports. The marker shows your pin. Winds come from the nearest grid center, roughly 6 km spacing, which can be offshore. The model cannot resolve individual trees, field barriers or gusts. Compare with local readings before siting a row.</p>
  <p>${link('https://mesonet.agron.iastate.edu/request/download.phtml','Iowa Environmental Mesonet')} provides 327 directional reports for the UTC days of Aug 8, 2014 and Aug 25, 2024. Wind speed and gusts are separate. Replay steps through reports with no interpolation. Bradshaw has a 12-hour gap in Hone. The airport is a regional reference. Local exposure can differ. NOAA reports cover ${link('https://www.nhc.noaa.gov/data/tcr/EP092014_Iselle.pdf','Iselle')} and ${link('https://www.nhc.noaa.gov/data/tcr/CP012024_Hone.pdf','Hone')}.</p>

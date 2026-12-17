@@ -1,4 +1,5 @@
-import {autoDefaults,naalehuExample,card,compass} from './fieldwork.js'
+import ground from '../data/laupahoehoe.json' with {type:'json'}
+import {useScreen,autoDefaults,naalehuExample,card,compass} from './fieldwork.js'
 import {cells} from './model.js'
 import {num,select,sequence} from './windControls.js'
 import {riskDefaults} from './stormRisk.js'
@@ -17,6 +18,16 @@ export function riskExample(){
  const d=windExample()
  d.plans[1]=structuredClone(d.plans[0])
  Object.assign(d.field.weather,{speed:110,auto:{...riskDefaults}})
+ return d
+}
+// Public town shortcut. Save the derived ground just like a JSON plan so
+// a first replay can start before the island atlas finishes loading.
+export function placeExample(){
+ const d=riskExample(),w=d.field.weather
+ Object.assign(w,{ground:structuredClone(ground),pin:{lat:19.983,lon:-155.24},event:4,station:0,loss:25})
+ w.auto.seed=19
+ d.field.layouts[1].edges=[0,1,1,0]
+ useScreen(w)
  return d
 }
 export function clusterExample(){
@@ -62,7 +73,11 @@ export function readAuto(form,w){
  if(val('automatic'))w.auto={...rule,replant:val('replant'),canopy:val('canopy'),fail:val('fail')}
  else delete w.auto
  const patches=w.auto?.seed&&readPatches(form)
- if(patches)w.auto.patches=patches
+ delete w.mapped
+ if(patches){
+  w.auto.patches=patches
+  if(form.mappedDraft&&w.ground)w.mapped=form.mappedDraft.mapped
+ }
  return w
 }
 export function syncAuto(form){

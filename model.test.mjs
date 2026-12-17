@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   cells, defaults, entry, evaluate, initial, parse, radius, run, siteDemo,
-  starter, table, windowFor
+  starter, table, windowFor, loiCount, names
 } from './src/model.js'
 
 const empty = () => Array(48).fill(null)
@@ -136,10 +136,33 @@ test('month windows distinguish the same year, crossing December, and next year'
     text: 'Apr–May', check: false, peak: false, following: true, cross: false
   })
   assert.deepEqual(window('kalo', 0), {
-    text: 'Oct–Jan', check: false, peak: true, following: false, cross: true
+    text: 'Nov–Jan', check: false, peak: true, following: false, cross: true
   })
-  assert.equal(window('kalo', 3).text, 'Jan–Apr')
+  assert.equal(window('kalo', 3).text, 'Feb–Apr')
   assert.equal(window('kalo', 3).following, true)
+})
+
+test('one flooded loʻi per active kalo square, including previously saved layouts', () => {
+  assert.equal(names.kalo, 'Loʻi kalo')
+  const data = initial()
+  data.plans[0] = empty()
+  data.plans[0][1] = entry('uala')
+  data.plans[0][2] = entry('ulu')
+  data.plans[0][4] = entry('kalo', 3)
+  data.plans[0][47] = entry('kalo', 7)
+  const [a, b] = parse(data).plans.map(plan => series(plan))
+  assert.deepEqual(a.map(loiCount), [0, 0, 1, 1, 1, 1, 2, 2, 2, 2])
+  for (const row of a) assert.equal(row.area, 16 * (loiCount(row) + 1))
+  assert.equal(loiCount(b[0]), 6)
+})
+
+test('a loʻi harvest stays 10–12 months after planting even beyond the decade', () => {
+  const harvest = (month, start) => windowFor({...entry('kalo', start), month}).firstHarvest
+  assert.equal(windowFor(entry('kalo')).firstHarvest, 'Feb–Apr · Y2')
+  assert.equal(harvest(0, 4), 'Nov Y4–Jan Y5')
+  assert.equal(harvest(1, 9), 'Dec Y9–Feb Y10')
+  assert.equal(harvest(2, 4), 'Jan–Mar · Y5')
+  assert.equal(harvest(11, 10), 'Oct–Dec · Y11')
 })
 
 test('JSON round trip retains custom edits and strips unrelated properties', () => {

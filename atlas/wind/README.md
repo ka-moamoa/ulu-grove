@@ -17,6 +17,8 @@ These are archived forecast model fields at **10 m above ground**. The 30 × 25 
 
 `windEvent(lat, lon, event)` takes 0 for Iselle or 1 for Hone and returns 24 hourly frames with Unix milliseconds, speed in knots, bearing of origin in degrees and null gust and rain. Both lookups return null outside the clipped grid. Queries stay in the browser.
 
+The [storm rainfall lookup](RAIN.md) supplies a separate estimate of rainfall before peak wind. It leaves the original hourly wind records intact. The screen uses this amount only with the two pinned WRF events.
+
 ## Reproduce
 
 In this directory use Python 3.12, curl, NumPy 2.5.5 and SciPy 1.18.1. Downloading the five NetCDF subsets requires about 50 MB of storage. Choose a cache outside the checkout.

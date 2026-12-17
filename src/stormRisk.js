@@ -1,3 +1,4 @@
+import {screen} from './siteEffects.js'
 import {cells} from './model.js'
 
 // A scenario for conditional risk given a selected storm. The assumptions
@@ -26,17 +27,23 @@ function weight(id,center,radius){
 }
 export function localGust(w,id,intensity=level(w,48)){
  const p=w.auto.patches
- return p.gust*intensity/300*weight(id,p.gustCell,p.radius)
+ return p.gust*intensity/300*(w.mapped?screen(w.ground,w.mapped.from).gust[id]:weight(id,p.gustCell,p.radius))
 }
 export function localWet(w,id,intensity=level(w,49)){
  const p=w.auto.patches
- return p.wet*intensity/300*weight(id,p.wetCell,p.radius)
+ return p.wet*intensity/300*(w.mapped?screen(w.ground,w.mapped.from).wet[id]:weight(id,p.wetCell,p.radius))
 }
 export function patchField(w){
  const p=w.auto?.patches
  if(!p)return null
  const point=(id,strength)=>({...cells[id],strength,radius:p.radius})
- return {gust:point(p.gustCell,localGust(w,p.gustCell)),wet:point(p.wetCell,localWet(w,p.wetCell))}
+ const result={gust:point(p.gustCell,localGust(w,p.gustCell)),wet:point(p.wetCell,localWet(w,p.wetCell))}
+ if(w.mapped){
+  const shape=screen(w.ground,w.mapped.from)
+  result.surface=shape
+  for(const key of ['gust','wet'])result[key].uniform=Math.min(...shape[key])>.93||!result[key].strength
+ }
+ return result
 }
 
 // Only the peak regional sample receives an extra gust. A different

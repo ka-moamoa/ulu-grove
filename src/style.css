@@ -570,7 +570,7 @@ button.mapopen{display:none}
  .atlasright{grid-template-rows:minmax(0,1fr) 47px}
  #pinApply{min-height:34px}
 }
-@media(max-width:375px){.brand [data-action=mapsite]{display:none}}
+@media(max-width:350px){.brand [data-action=mapsite]{display:none}}
 
 .rowpreview{display:grid;grid-template-columns:40% 1fr;gap:19px;align-items:center}
 .rowpreview .chart{height:auto}
@@ -914,3 +914,21 @@ body.stormPair header{z-index:4}
  #patchLegend{font-size:10px}
  .planBanner:has(#patchLegend:not([hidden])) .planEvent button{min-height:16px}
 }
+
+#patternSource{display:flex;gap:6px;margin:6px 0 10px}
+#patternSource .btn[aria-pressed=true]{color:var(--a);border-color:var(--a);background:#204738}
+#patchGrid button.examined{outline:2px solid #fff;outline-offset:1px}
+#planStorm input[readonly]{background:transparent;border-color:transparent;color:var(--a);padding-left:0}
+#pinMethod{max-width:68ch}
+.fieldMaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:8px 0 5px}
+.fieldMaps button{display:block;padding:4px;border-radius:6px;text-align:left;background:#142e28;border:1px solid transparent;width:100%}
+.fieldMaps button:is(:hover,[aria-pressed=true]){border-color:var(--lime)}
+.fieldMaps b{font-size:12px}
+#siteRisks small{line-height:1.4}
+#siteReadout{color:var(--a);min-height:1.35em}
+.fieldMap{display:grid;grid-template-columns:repeat(8,1fr);gap:1.5px;margin:5px 0;background:#102b29}
+.fieldMap.gust{color:#ffc264}
+.fieldMap.wet{color:#74d8ff}
+.fieldMap i{aspect-ratio:1;display:grid;place-items:center;font:8px/1 sans-serif;background:currentColor;border-radius:1px}
+.fieldMap i:not(:empty){position:relative;font-size:0}
+.fieldMap i:not(:empty)::after{content:'';width:42%;height:42%;border-radius:50%;position:absolute;background:#0a302d;box-shadow:0 0 0 1px white}

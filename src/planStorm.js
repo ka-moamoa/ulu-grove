@@ -88,7 +88,7 @@ export function bindPlan(state,apply){
    set('shelter'+i,`Year ${w.apply} · ${hint}`)
   }
  }
- bindPatches(form,update)
+ bindPatches(form,update,state.field.weather)
  $('advanceSeed').onclick=()=>{
   const seed=form.elements.namedItem('seed')
   seed.value=seed.valueAsNumber%999999+1||1
@@ -165,7 +165,7 @@ export function paintStorm(sim,frame,mode,plan,paired){
   set('planStatus',`Year ${year} · ${status}`)
   const note=storm&&storm.utc!=null?hst(storm.utc):age<0?'Peak '+wind(sim.peak.kt,sim.peak.from):
    'No-storm harvest · A '+lbs(rows[0].base)+' / B '+lbs(rows[1].base)
-  set('planNote',storm?.pulse>0?'Local gust · '+fmt(storm.kt*(1+sim.patches.gust.strength*(storm.utc==null?storm.pulse:1)))+' kt at '+sim.patches.gust.label+' before shelter':note)
+  set('planNote',storm?.pulse>0?'Local gust · '+fmt(storm.kt*(1+sim.patches.gust.strength*(storm.utc==null?storm.pulse:1)))+' kt '+(sim.patches.gust.uniform?'':'at '+sim.patches.gust.label+' ')+'before shelter':note)
   $('planProgress').style.transform='scaleX('+(progress??0)+')'
   for(const [i,l] of sim.field.layouts.entries()){
    const r=rows[i]
