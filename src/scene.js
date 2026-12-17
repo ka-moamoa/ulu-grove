@@ -1,3 +1,4 @@
+import {flock} from './songbirds.js'
 import * as T from 'three'
 import {landuse} from './landuse.js'
 import {squall} from './squall.js'
@@ -126,6 +127,7 @@ export function makeScene(canvas,select,hover){
  // Snapshot and animation share the same transforms. Interpolation always starts
  // from the last annual projection so changing direction cannot accumulate drift.
  const current=[null,null]
+ let birds,journal,stormPassing=false,flightTime=0,flightFrame=0
  let lastShadow=0
  const paths=Array(cells.length),frames=Array(cells.length),tops=[8,8]
  function plant(m,i,kind,mask){
@@ -202,6 +204,7 @@ export function makeScene(canvas,select,hover){
  function update(a,b,s,field,impacts,obs,terrain=null,shade=null){
   // Every annual snapshot is also a complete reset when playback stops,
   // an event is removed, the plan changes or a new view opens.
+  stormPassing=false
   weather?.clear()
   sunRect=null
   markers=null
@@ -229,6 +232,7 @@ export function makeScene(canvas,select,hover){
  }
  function passage(state){
   if(!current[0])return
+  stormPassing=!!state.storm
   markers=state.markers
   weather??=squall(surface,roots,scene,sun,sky,layers)
   if(paired&&state.rects)panels=state.rects
@@ -366,6 +370,11 @@ export function makeScene(canvas,select,hover){
   animation=0
   const now=performance.now()
   waterClock.value=still.matches?0:now*.001
+  const visiting=journal&&mode==='grove'&&!paired&&!editing&&!stormPassing&&current[plan]&&!document.hidden
+  const flying=visiting&&journal.flying&&!still.matches
+  if(!visiting){birds?.hide();journal?.display(false)}
+  if(flying&&flightFrame)flightTime+=Math.min(.15,(now-flightFrame)*.001)
+  flightFrame=flying?now:0
   flags.begin()
   if(paired&&panels){
    pairedDraw()
@@ -375,6 +384,10 @@ export function makeScene(canvas,select,hover){
   }
   cam()
   layers.tick(still.matches?0:now)
+  if(visiting){
+   birds.tick(still.matches||journal.ids.length===1?0:flightTime,{details:current[plan].details,rise,ids:journal.ids,camera})
+   journal.display(true,birds.targets(),camera,width,height)
+  }
   const both=mode==='split'
   for(let i=0;i<(both?2:1);i++){
    roots.forEach((root,j)=>root.visible=j===(both?i:plan))
@@ -391,8 +404,8 @@ export function makeScene(canvas,select,hover){
   // A slow idle clock keeps the ʻauwai running in the single grove without
   // rebuilding shadow maps. Both comparison cameras share time during playback.
   const flowing=(mode==='grove'||mode==='site')&&waterworks[plan].water.visible
-  if((mode==='storms'||flowing)&&!still.matches&&document.visibilityState==='visible'){
-   clearTimeout(lastTick);lastTick=setTimeout(request,flowing?70:40)
+  if((mode==='storms'||flowing||flying)&&!still.matches&&document.visibilityState==='visible'){
+   clearTimeout(lastTick);lastTick=setTimeout(request,flowing&&!flying?70:40)
   }
  }
  function request(){if(!animation)animation=requestAnimationFrame(draw)}
@@ -474,6 +487,7 @@ export function makeScene(canvas,select,hover){
  }
  window.addEventListener('resize',resize);resize()
  return {update,tween,passage,project,control,setLabels:cb=>sendLabels=cb,
+  watch(ui){journal=ui;birds=flock(scene);journal.attach(request,still.matches)},
   view(opts){
    if(plan!==opts.plan||mode!==opts.mode)dirty=true
    const pair=opts.mode==='recovery'||(opts.mode==='split'&&opts.paired===true)

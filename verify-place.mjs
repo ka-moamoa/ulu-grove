@@ -8,7 +8,7 @@ import {project,restore} from './src/fieldwork.js'
 
 const out=process.env.SHOTS||'checks'
 mkdirSync(out,{recursive:true})
-const url=new URL(process.env.DEMO_URL||pathToFileURL(resolve('docs/index.html')).href)
+const url=new URL(process.env.DEMO_URL||pathToFileURL(resolve('docs/play.html')).href)
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME||undefined,args:['--enable-unsafe-swiftshader','--enable-gpu']})
 async function check(mobile){
  const prefix=mobile?'mobile':'desktop',errors=[],requests=[]
@@ -19,7 +19,7 @@ async function check(mobile){
  page.on('request',r=>requests.push(r.url()))
  // A file:// source checkout cannot fetch adjacent gzip files. Provide the
  // exact same terrain assets as the offline HTML for that one test path.
- if(url.protocol==='file:'&&url.pathname.endsWith('/docs/index.html')){
+ if(url.protocol==='file:'&&url.pathname.endsWith('/docs/play.html')){
   const chunks={}
   for(const id of ['9-6','1-6'])chunks[id+'.gz']=readFileSync('docs/relief/'+id+'.gz').toString('base64')
   await page.addInitScript(data=>{globalThis.groveRelief=data},chunks)

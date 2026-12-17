@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#112822">
+<title>One windbreak, ten harvests · ʻUlu Grove classroom challenge</title>
+<meta name="description" content="A two-page ʻUlu Grove storm investigation with a team recording sheet, a facilitator guide and an eight-point rubric.">
+<style>
+@font-face{font-family:Manrope;src:url(fonts/manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
+*{box-sizing:border-box}
+:root{--ink:#112d25;--green:#225840;--lime:#cdf681;--muted:#455f54;--line:#a4b8ab;--wash:#ebf3e9}
+body{background:#e4ede6;margin:0;color:var(--ink);font:530 14px/1.38 Manrope,Arial,sans-serif}
+a{color:var(--green);font-weight:760;text-underline-offset:3px}
+nav{background:#112822;color:white}
+nav div{width:min(8.5in,94%);margin:auto;display:flex;align-items:center;gap:18px;padding:16px 0;flex-wrap:wrap}
+nav a,button{font:inherit;font-weight:760;color:inherit}
+nav a:first-child{margin-right:auto;text-decoration:none;font-size:18px;letter-spacing:-.03em}
+nav button{border:0;background:var(--lime);color:var(--ink);padding:11px 18px;border-radius:9px;cursor:pointer}
+:focus-visible{outline:3px solid #df8838;outline-offset:3px}
+a:hover{text-decoration-thickness:2px}button:hover{background:#deffa9}
+main{max-width:8.5in;margin:24px auto}
+.sheet{background:white;min-height:10.95in;padding:.35in .49in .32in;display:flex;flex-direction:column}
+.sheet+.sheet{margin-top:24px}
+header,footer,.names,.label,.blank,.session{display:flex;align-items:center;gap:12px}
+header{border-bottom:1.5px solid var(--ink);padding-bottom:10px;font-weight:750}
+header span{margin-left:auto;color:var(--muted);font-size:13px;text-align:right}
+header strong{font-size:19px;letter-spacing:-.04em}
+header svg{width:30px;height:30px;background:#173d2c;border-radius:8px;padding:2px}
+h1,h2,h3,h4,p{margin:0}
+h1,.title{font-size:36px;line-height:1.14;letter-spacing:-.04em;font-weight:800;margin:13px 0 7px;text-wrap:balance}
+.lead{font-size:15px;line-height:1.42;margin-bottom:10px}
+h2,h3{font-size:19px;line-height:1.22;letter-spacing:-.025em;margin:13px 0 5px;font-weight:800}
+b,strong,th{font-weight:790}
+.names{gap:22px}
+.blank{gap:8px;flex:1;font-size:13px;font-weight:740}
+.blank:first-child{flex:2}
+.blank i{flex:1;min-width:35px;height:19px;border-bottom:1px solid #688374}
+.prediction{display:grid;grid-template-columns:minmax(0,1fr) 219px;gap:18px;align-items:center;margin-top:6px}
+.prediction h2{margin-top:0}
+.diagram{width:100%;max-width:265px;height:auto;justify-self:center;display:block}
+.rule{height:25px;border-bottom:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;margin:8px 0 0;table-layout:fixed;font-variant-numeric:tabular-nums;line-height:1.28}
+th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+td+td,th+th,th+td{border-left:1px solid #bed0c3}
+thead th{background:var(--wash);color:var(--ink);border-top:1.3px solid #779887}
+.team thead th:first-child{width:32%}
+.team table{font-size:13px}
+.team tbody th{font-weight:650}
+.team .evidence tr>*:nth-child(3),.team .evidence tr>*:nth-child(4){width:23%}
+.inline{display:inline-block;min-width:52px;border-bottom:1px solid #698275;line-height:1.25}
+.evidence thead th{vertical-align:bottom}
+.evidence td{height:31px}
+.team table.reruns thead th:first-child{width:18%}
+.reruns td{height:31px}
+.note{color:var(--muted);font-size:12px;line-height:1.38;margin-top:6px}
+.final{margin-top:auto}
+footer{justify-content:space-between;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:9px;margin-top:12px}
+footer a{overflow-wrap:anywhere}
+footer span{white-space:nowrap;font-weight:700}
+.prompt{margin-top:10px;background:#edf6df;padding:9px 12px;line-height:1.38}
+.sequence{list-style:none;margin:8px 0 0;padding:0}
+.sequence li{display:grid;grid-template-columns:65px 1fr;align-items:baseline;gap:12px;border-top:1px solid #c8d7cc;padding:6px 0}
+.sequence li span{font-weight:760;color:var(--green);font-size:13px}
+.sequence li:last-child{padding-bottom:0}
+.rubric{font-size:13px}
+.rubric tr>:first-child{width:17%}
+.rubric tr>:nth-child(2){width:19%}
+.rubric tr>:nth-child(3){width:28%}
+.rubric tr>:nth-child(4){width:36%}
+.rubric td,.rubric th{padding:7px}
+.rubric thead th:last-child{background:#e2f4bf}
+.extension p+p{margin-top:6px}
+@media screen and (max-width:820px){
+ main{margin:0 auto}
+ .sheet{padding:26px 4.5%;min-height:0}
+ .sheet+.sheet{margin-top:12px}
+ nav div{width:91%;gap:12px}
+}
+@media screen and (max-width:620px){
+ .sheet{font-size:15px}
+ h1,.title{font-size:30px;margin-top:20px}
+ h2,h3{font-size:21px;margin-top:26px}
+ header{gap:8px}
+ header strong{font-size:17px}
+ header span{font-size:12px}
+ .prediction{grid-template-columns:100%;margin-top:23px;gap:10px}
+ .diagram{grid-row:1}
+ .lead{font-size:16px}
+ .names{gap:12px}
+ .blank{font-size:12px}
+ nav a:first-child{font-size:16px}
+ nav div{gap:10px;font-size:13px}
+ nav button{padding:10px 12px}
+ table{font-size:12px!important;overflow-wrap:anywhere}
+ th,td{padding:7px 4px}
+ .inline{min-width:29px}
+ .team .evidence thead th:first-child{width:30%}
+ .team .evidence tr>*:nth-child(3),.team .evidence tr>*:nth-child(4){width:24%}
+ .sequence li{grid-template-columns:54px 1fr;gap:8px}
+ .rubric,.rubric tbody,.rubric tr,.rubric td,.rubric th{display:block;width:100%!important}
+ .rubric td,.rubric th{border:0;font-size:14px;padding:5px 6px}
+ .rubric th{background:var(--wash);padding:10px;margin:15px 0 5px}
+ .rubric thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .rubric td{display:grid;grid-template-columns:38px 1fr;gap:8px}
+ .rubric td:before{content:attr(data-score);font-weight:790;color:var(--green)}
+ footer{align-items:flex-start;gap:15px}
+}
+@page{size:letter portrait;margin:0}
+@media print{
+ body,html{background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ nav{display:none}
+ main{margin:0;width:8.5in}
+ .sheet+.sheet{margin-top:0;break-before:page}
+ .sheet{width:8.5in}
+ footer a{text-decoration:none}
+ tr,.prediction,footer{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<nav aria-label="Classroom tools"><div><a href="./index.html">ʻUlu Grove</a><a href="./play.html?lesson=storm">Play the challenge</a><button type="button" onclick="window.print()">Print both pages</button></div></nav>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="leaf" viewBox="0 0 40 40"><path d="M19.5 36C7 35 5 29 4 24l9 2C5 23 3 16 3 12l11 6C10 12 10 7 11 4l7 9L21 1l3 12 7-9c.5 6-1 10-4 14l10-6c0 6-2 10-10 14l9-2c-2 8-7 11-13 12z" fill="#cdf681"/><path d="M20 11v25m-9-16 9 7 9-7m-9 12-9-3m9 3 9-3" stroke="#17332b" fill="none" stroke-width="1.7" stroke-linecap="round"/></symbol></svg>
+<main>
+<article class="sheet team" aria-labelledby="team">
+<header><svg aria-hidden="true"><use href="#leaf"/></svg><strong>ʻUlu Grove</strong><span>Windbreak challenge · Team sheet</span></header>
+<h1 id="team">Where would you put one windbreak?</h1>
+<p class="lead">Two plots start with the same 12 ʻulu trees and crop beds. In year 5, simulated winds blow <b>from the northeast at 110 knots</b>. Leave A open. Protect one edge of B with an 8 m tall windbreak.</p>
+<div class="names"><span class="blank">Team <i></i></span><span class="blank">Date <i></i></span></div>
+<section class="prediction">
+<div><h2>1. Predict which trees will benefit</h2>
+<p>Circle an edge. Mark the trees it might shelter. Will A or B harvest more over ten years, or will they be about even? Explain using the wind path.</p>
+<div class="rule"></div><div class="rule"></div></div>
+<svg class="diagram" viewBox="0 0 250 152" role="img" aria-label="A north-up schematic with twelve trees arranged in three rows of four. The wind moves from the northeast toward the southwest.">
+<defs><g id="row" fill="#e0f1c4" stroke="#205038" stroke-width="1.7"><circle cx="50" cy="0" r="8"/><circle cx="90" cy="0" r="8"/><circle cx="130" cy="0" r="8"/><circle cx="170" cy="0" r="8"/></g></defs>
+<rect x="38" y="23" width="160" height="108" fill="#f8faf5" stroke="#3c6452" stroke-width="1.7"/>
+<use href="#row" y="36"/><use href="#row" y="72"/><use href="#row" y="118"/>
+<g fill="#112d25" font-size="13.5" font-weight="800" text-anchor="middle"><text x="118" y="15">North</text><text x="118" y="147">South</text><text x="18" y="80">West</text><text x="220" y="80">East</text></g>
+<path d="M233 7l-43 42m0-14v14h14" stroke="#136452" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
+</section>
+<section><h2>2. Test your edge, then move it</h2>
+<p>Select <b>Run the decade</b>, then <b>Review trial</b>. Record both layouts. Use <b>Change edge</b> to replay draw 1 with a different windbreak in B. Only the edge should change.</p>
+<table class="evidence" aria-label="First and revised designs under the same storm">
+<thead><tr><th scope="col">Draw 1</th><th scope="col">A · Open</th><th scope="col">B · Edge <span class="inline"></span></th><th scope="col">B · New edge <span class="inline" style="min-width:32px"></span></th></tr></thead>
+<tbody>
+<tr><th scope="row">Trees lost in year 5</th><td></td><td></td><td></td></tr>
+<tr><th scope="row">Injured survivors</th><td></td><td></td><td></td></tr>
+<tr><th scope="row">Year 6 harvest (lb)</th><td></td><td></td><td></td></tr>
+<tr><th scope="row">Year 10 harvest (lb)</th><td></td><td></td><td></td></tr>
+<tr><th scope="row">Ten-year total (lb)</th><td></td><td></td><td></td></tr>
+</tbody></table>
+<p class="note">A lost tree is replanted the next year. An injured survivor may bear less fruit. Select a tree marker to follow its recovery.</p>
+</section>
+<section><h2>3. Repeat with two new draws</h2>
+<p>Use <b>New draw</b> for two more decades with the revised edge. The wind stays fixed, but individual trees can respond differently. Pair A and B within each draw.</p>
+<table class="reruns" aria-label="Repeat results for the revised edge"><thead><tr><th>Draw</th><th>A total (lb)</th><th>B total (lb)</th><th>B minus A (lb)</th></tr></thead>
+<tbody><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr></tbody></table>
+</section>
+<section class="final"><h2>4. Defend your design</h2>
+<p>Use losses and both later harvests to defend one edge. What would you check on the ʻāina?</p>
+<div class="rule"></div><div class="rule"></div>
+<p class="note">Use <b>Save evidence</b> to download your notes as a text file before leaving. You can also make your case aloud or on the board.</p>
+</section>
+<footer><a href="https://ka-moamoa.github.io/ulu-grove/play.html?lesson=storm">ka-moamoa.github.io/ulu-grove/play.html?lesson=storm</a><span>1 / 2</span></footer>
+</article>
+<article class="sheet" aria-labelledby="facilitator">
+<header><svg aria-hidden="true"><use href="#leaf"/></svg><strong>ʻUlu Grove</strong><span>Windbreak challenge · Facilitator guide</span></header>
+<h2 id="facilitator" class="title">What counts as a fair test?</h2>
+<p class="lead">Teams investigate how an edge choice affects storm damage, recovery and ten years of harvest.</p>
+<h3>A 35-minute investigation</h3>
+<p>Give each team a sheet and a device with the <a href="./play.html?lesson=storm">storm challenge</a>. Sharing a screen? Collect predictions before the class votes on the first edge.</p>
+<ol class="sequence">
+<li><span>5 min</span><div><b>Trace the wind.</b> Draw an arrow from northeast to southwest. Ask which trees the air meets first. Have a teammate explain why their chosen edge might matter.</div></li>
+<li><span>10 min</span><div><b>Run a paired test.</b> Assign a player, recorder and observer. Keep A unprotected. Ask the observer to distinguish a damaged survivor from a lost tree. Compare both harvests in years 6 and 10.</div></li>
+<li><span>10 min</span><div><b>Revise, then repeat.</b> Move the windbreak in B while keeping the run fixed. Check that A stays the same. Then try two new draws with the revised edge and collect the paired totals.</div></li>
+<li><span>10 min</span><div><b>Make a case.</b> Ask what evidence might change a team’s recommendation. Compare results across teams only when the draw and settings match.</div></li>
+</ol>
+<p class="prompt"><b>Discuss.</b> Could two layouts have similar harvests in year 10 but very different totals across the decade? Which missed harvests would still matter to a grower?</p>
+<h3>Suggested rubric · 8 points</h3>
+<p>Award points for reasoning and evidence. A failed prediction or smaller harvest can earn full credit. Accept a written case, oral explanation or board demonstration.</p>
+<table class="rubric" aria-label="Four criteria, each worth zero, one or two points">
+<thead><tr><th>Criterion</th><th>0 points</th><th>1 point</th><th>2 points</th></tr></thead>
+<tbody>
+<tr><th scope="row">Prediction</th><td data-score="0 pts">No choice or reason.</td><td data-score="1 pt">Picks an edge and offers a general reason.</td><td data-score="2 pts">Connects wind direction and tree positions to a predicted shelter pattern.</td></tr>
+<tr><th scope="row">Fair test</th><td data-score="0 pts">No paired results.</td><td data-score="1 pt">Compares A and B without paired data.</td><td data-score="2 pts">Pairs A and B, changes only the edge and checks new draws.</td></tr>
+<tr><th scope="row">Recovery</th><td data-score="0 pts">No evidence over time.</td><td data-score="1 pt">Reports damage or one later harvest.</td><td data-score="2 pts">Explains recovery with year 5 losses and year 6 and 10 harvests.</td></tr>
+<tr><th scope="row">Redesign</th><td data-score="0 pts">No next step.</td><td data-score="1 pt">Proposes a change or one field check.</td><td data-score="2 pts">Uses evidence to keep or change an edge and names one check on the ʻāina.</td></tr>
+</tbody></table>
+<section class="extension final"><h3>Take the question outside</h3>
+<p>Ask about observable conditions such as hedge gaps or standing water near roots. Three simulated draws cannot establish a farm’s risk.</p>
+<p><b>Extend the investigation.</b> In the open planner, compare grazing space in Pasture or design a native planting with koa and ʻaʻaliʻi and check diversity in Ecology.</p></section>
+<footer><a href="https://ka-moamoa.github.io/ulu-grove/play.html?lesson=storm">ka-moamoa.github.io/ulu-grove/play.html?lesson=storm</a><span>2 / 2</span></footer>
+</article>
+</main>
+</body>
+</html>

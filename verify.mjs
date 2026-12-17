@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 const out=process.env.SHOTS||'checks'
 mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME||undefined,args:['--enable-unsafe-swiftshader','--enable-gpu']})
-const url=process.env.DEMO_URL||pathToFileURL(resolve('docs/index.html')).href
+const url=process.env.DEMO_URL||pathToFileURL(resolve('docs/play.html')).href
 const errors=[]
 async function check(mobile){
  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},hasTouch:mobile,deviceScaleFactor:1,acceptDownloads:true})

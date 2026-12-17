@@ -1,0 +1,30 @@
+.birdTarget{position:absolute;top:0;left:0;width:46px;height:46px;border-radius:50%;touch-action:manipulation}
+button.birdTarget:not(:disabled):hover,.birdTarget:focus-visible{background:#f0ffcf17;outline:2px solid #efffae;box-shadow:0 2px 7px #061c1855}
+#birdDock{position:absolute;right:var(--margin);top:var(--top);display:flex;align-items:center;padding:3px;border-radius:12px}
+#birdDock button{height:38px;padding:0 10px;border-radius:9px;gap:7px;font-size:13px}
+#birdBook svg,#birdAudio[aria-pressed=true]{color:var(--lime)}
+#birdCount{color:var(--soft);font-size:12px}
+#birdBox{width:min(480px,93vw);overscroll-behavior:contain}
+#birdBox .head{padding:13px 19px 13px 22px;margin:0;background:#112822;position:sticky;top:0}
+#birdBox .birdPhoto{display:block;width:100%;height:auto;max-height:38dvh;object-fit:contain;background:#0c211b}
+.birdText{padding:12px 22px 20px}
+.birdHint{margin-top:12px}
+.birdList{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.birdList button{padding:5px 7px;min-height:50px;justify-content:flex-start;white-space:normal;text-align:left;font-size:13px;border:1px solid var(--line);border-radius:9px}
+.birdList button:disabled{opacity:.72}
+.birdList img{width:40px;height:40px;object-fit:cover;border-radius:6px}
+.birdCheck{display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:16px;color:var(--lime)}
+.birdCheck input{margin:0;width:19px;height:19px}
+#birdBox summary{cursor:pointer;padding:12px 0 0;font-size:13px;color:var(--b)}
+#birdBox details p{font-size:12px;margin:6px 0 0}
+@media(max-width:760px){
+ #birdDock{top:calc(var(--top) + 62px)}
+ #birdDock button{font-size:12px;height:36px}
+ .birdText{padding:9px 15px 17px}
+ .birdList button{font-size:12px;overflow-wrap:anywhere}
+ .birdList img{width:28px;height:34px}
+}
+@media(max-width:760px) and (max-height:665px){
+ #birdDock{left:var(--margin);right:auto}
+ #birdBook span{display:none}
+}

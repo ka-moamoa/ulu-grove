@@ -1,0 +1,1018 @@
+{
+  "version": 1,
+  "plans": [
+    [
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      null,
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      null,
+      {
+        "kind": "path",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      null,
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 5
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 5
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 5
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 5
+      },
+      {
+        "kind": "path",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 5
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 5
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 5
+      },
+      null,
+      null,
+      null,
+      null,
+      {
+        "kind": "path",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      {
+        "kind": "path",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      null,
+      null,
+      null,
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 5
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 5
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 5
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 5
+      },
+      {
+        "kind": "path",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 5
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 5
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 5
+      },
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      null,
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      null,
+      {
+        "kind": "path",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      null,
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      }
+    ],
+    [
+      {
+        "kind": "koa",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "aalii",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "prune": {
+          "first": 4,
+          "every": 1,
+          "height": 4,
+          "width": 5,
+          "atHeight": 5,
+          "atWidth": 7,
+          "loss": 15
+        }
+      },
+      {
+        "kind": "cover",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 3,
+        "next": {
+          "kind": "awapuhi",
+          "start": 4,
+          "month": 10,
+          "v": 0
+        }
+      },
+      {
+        "kind": "path",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "prune": {
+          "first": 4,
+          "every": 1,
+          "height": 4,
+          "width": 5,
+          "atHeight": 5,
+          "atWidth": 7,
+          "loss": 15
+        }
+      },
+      {
+        "kind": "ki",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "niu",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "ki",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 3,
+        "next": {
+          "kind": "cacao",
+          "start": 4,
+          "month": 10,
+          "v": 0
+        }
+      },
+      null,
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "path",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 3,
+        "next": {
+          "kind": "cacao",
+          "start": 4,
+          "month": 10,
+          "v": 0
+        }
+      },
+      null,
+      {
+        "kind": "aalii",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "prune": {
+          "first": 4,
+          "every": 1,
+          "height": 4,
+          "width": 5,
+          "atHeight": 5,
+          "atWidth": 7,
+          "loss": 15
+        }
+      },
+      {
+        "kind": "kalo",
+        "start": 1,
+        "month": 3,
+        "v": 0
+      },
+      {
+        "kind": "maia",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 3,
+        "next": {
+          "kind": "cacao",
+          "start": 4,
+          "month": 10,
+          "v": 0
+        }
+      },
+      {
+        "kind": "path",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "avocado",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "prune": {
+          "first": 4,
+          "every": 1,
+          "height": 4,
+          "width": 4,
+          "atHeight": 6,
+          "atWidth": 6,
+          "loss": 15
+        }
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 3,
+        "next": {
+          "kind": "olena",
+          "start": 4,
+          "month": 10,
+          "v": 0
+        }
+      },
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "prune": {
+          "first": 4,
+          "every": 1,
+          "height": 4,
+          "width": 5,
+          "atHeight": 5,
+          "atWidth": 7,
+          "loss": 15
+        }
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "kalo",
+        "start": 1,
+        "month": 3,
+        "v": 0
+      },
+      {
+        "kind": "ki",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      null,
+      {
+        "kind": "path",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      null,
+      {
+        "kind": "cover",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "noni",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "prune": {
+          "first": 4,
+          "every": 1,
+          "height": 4,
+          "width": 5,
+          "atHeight": 5,
+          "atWidth": 7,
+          "loss": 15
+        }
+      },
+      null,
+      {
+        "kind": "cover",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 3,
+        "next": {
+          "kind": "cacao",
+          "start": 4,
+          "month": 10,
+          "v": 0
+        }
+      },
+      {
+        "kind": "path",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "prune": {
+          "first": 4,
+          "every": 1,
+          "height": 4,
+          "width": 5,
+          "atHeight": 5,
+          "atWidth": 7,
+          "loss": 15
+        }
+      },
+      null,
+      {
+        "kind": "ulu",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "prune": {
+          "first": 4,
+          "every": 1,
+          "height": 4,
+          "width": 5,
+          "atHeight": 5,
+          "atWidth": 7,
+          "loss": 15
+        }
+      },
+      {
+        "kind": "aalii",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "maia",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "aalii",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "path",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "ki",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      },
+      {
+        "kind": "uala",
+        "start": 1,
+        "month": 10,
+        "v": 0,
+        "end": 3,
+        "next": {
+          "kind": "olena",
+          "start": 4,
+          "month": 10,
+          "v": 0
+        }
+      },
+      {
+        "kind": "niu",
+        "start": 1,
+        "month": 10,
+        "v": 0
+      }
+    ]
+  ],
+  "settings": {
+    "width": 8,
+    "loss": 0,
+    "delay": 0,
+    "event": 7
+  },
+  "site": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "field": {
+    "layouts": [
+      {
+        "edges": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "height": 8,
+        "guard": true,
+        "mask": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "edges": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "height": 8,
+        "guard": true,
+        "mask": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    ],
+    "herd": {
+      "species": "sheep",
+      "size": 5,
+      "kg": 50,
+      "days": 2,
+      "milk": false,
+      "forage": null
+    },
+    "weather": {
+      "grid": 0,
+      "event": 4,
+      "station": 0,
+      "member": 0,
+      "bearing": 90,
+      "speed": 110,
+      "reduction": 30,
+      "loss": 25,
+      "apply": 5,
+      "recovery": 3,
+      "auto": {
+        "seed": 19,
+        "midpoint": 120,
+        "replace": 20,
+        "replant": 1,
+        "canopy": 15,
+        "fail": 0,
+        "patches": {
+          "gustCell": 24,
+          "wetCell": 4,
+          "gust": 28,
+          "wet": 29,
+          "radius": 17
+        }
+      },
+      "pin": {
+        "lat": 19.983,
+        "lon": -155.24
+      },
+      "ground": {
+        "resolution": 10,
+        "partial": false,
+        "wet": [
+          231,
+          245,
+          258,
+          270,
+          276,
+          274,
+          271,
+          266,
+          211,
+          225,
+          237,
+          249,
+          259,
+          267,
+          263,
+          258,
+          188,
+          200,
+          212,
+          224,
+          234,
+          244,
+          252,
+          253,
+          168,
+          177,
+          188,
+          199,
+          209,
+          218,
+          227,
+          235,
+          164,
+          163,
+          166,
+          175,
+          183,
+          190,
+          199,
+          207,
+          159,
+          159,
+          157,
+          155,
+          156,
+          164,
+          172,
+          181
+        ],
+        "rise": [
+          3,
+          -43,
+          -86,
+          -126,
+          -162,
+          -195,
+          -225,
+          -254,
+          50,
+          5,
+          -38,
+          -79,
+          -117,
+          -151,
+          -183,
+          -212,
+          104,
+          62,
+          20,
+          -21,
+          -60,
+          -98,
+          -134,
+          -168,
+          159,
+          118,
+          78,
+          40,
+          2,
+          -36,
+          -73,
+          -109,
+          215,
+          173,
+          135,
+          102,
+          68,
+          35,
+          0,
+          -37,
+          280,
+          239,
+          203,
+          170,
+          138,
+          105,
+          71,
+          34
+        ],
+        "east": [
+          -93,
+          -88,
+          -82,
+          -76,
+          -70,
+          -64,
+          -62,
+          -64,
+          -91,
+          -88,
+          -83,
+          -78,
+          -72,
+          -66,
+          -65,
+          -67,
+          -86,
+          -84,
+          -82,
+          -80,
+          -77,
+          -74,
+          -73,
+          -75,
+          -83,
+          -81,
+          -79,
+          -77,
+          -76,
+          -75,
+          -76,
+          -80,
+          -84,
+          -78,
+          -73,
+          -69,
+          -68,
+          -69,
+          -74,
+          -83,
+          -83,
+          -76,
+          -71,
+          -67,
+          -66,
+          -68,
+          -74,
+          -83
+        ],
+        "south": [
+          88,
+          88,
+          88,
+          86,
+          84,
+          82,
+          81,
+          79,
+          98,
+          99,
+          100,
+          100,
+          99,
+          97,
+          95,
+          91,
+          106,
+          108,
+          110,
+          114,
+          115,
+          115,
+          113,
+          108,
+          115,
+          117,
+          121,
+          125,
+          127,
+          128,
+          127,
+          123,
+          125,
+          128,
+          130,
+          133,
+          135,
+          137,
+          137,
+          136,
+          138,
+          141,
+          143,
+          144,
+          145,
+          146,
+          146,
+          146
+        ],
+        "p90": 819
+      },
+      "mapped": {
+        "from": 138.5386015975916,
+        "rainMm": 55.6
+      }
+    }
+  }
+}

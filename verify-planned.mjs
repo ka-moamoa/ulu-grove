@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 
 const out=process.env.SHOTS||'checks'
 mkdirSync(out,{recursive:true})
-const url=new URL(process.env.DEMO_URL||pathToFileURL(resolve('docs/index.html')).href)
+const url=new URL(process.env.DEMO_URL||pathToFileURL(resolve('docs/play.html')).href)
 url.hash='map'
 const browser=await chromium.launch({
  headless:true,executablePath:process.env.CHROME||undefined,

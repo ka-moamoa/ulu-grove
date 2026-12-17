@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url'
 import {readFileSync,mkdirSync} from 'node:fs'
 const out=process.env.SHOTS||'checks'
 mkdirSync(out,{recursive:true})
-const app=new URL(process.env.DEMO_URL||pathToFileURL(resolve('docs/index.html')).href)
+const app=new URL(process.env.DEMO_URL||pathToFileURL(resolve('docs/play.html')).href)
 app.searchParams.set('example','forest')
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME||undefined,args:['--enable-unsafe-swiftshader','--enable-gpu']})
 async function run(mobile){

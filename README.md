@@ -1,8 +1,16 @@
 # ʻUlu Grove
 
-[Open the 3D field planner](https://ka-moamoa.github.io/ulu-grove/)
+[Project site](https://ka-moamoa.github.io/ulu-grove/) · [Open the 3D planner](https://ka-moamoa.github.io/ulu-grove/play.html) · [Teaser](https://ka-moamoa.github.io/ulu-grove/#film-teaser) · [Gameplay tour](https://ka-moamoa.github.io/ulu-grove/#film-tour) · [Lessons](https://ka-moamoa.github.io/ulu-grove/#watch)
 
 Compare two planting layouts over ten years. See how much space remains for flooded loʻi kalo, ʻuala and livestock as ʻulu crowns expand. Start with a fictional 40 × 30 m block near Hilo or place the block on Hawaiʻi Island. This independent research preview uses public map layers and illustrative crop scenarios.
+
+## Learn by playing
+
+Choose one windbreak in the [classroom challenge](https://ka-moamoa.github.io/ulu-grove/play.html?lesson=storm). Make a prediction about twelve ʻulu in a 110-knot northeast wind, then play the ten-year timeline. Follow individual trees after the storm and compare the year-six and year-ten harvests. Change only the edge, repeat with new draws and save the evidence as a text file. Teams can answer orally, on a tablet or with the [printed activity and facilitator rubric](docs/files/classroom.pdf). A well-supported revision can earn full credit even when the prediction fails. Notes stay in the tab and the activity does not read or change saved plans.
+
+The [interactive storm story](https://ka-moamoa.github.io/ulu-grove/#experiment) uses a different case, a custom easterly wind near Nāʻālehu. Run 1 shows one striking possible outcome at G6. The expected harvest difference is much smaller than this draw suggests. Keep the event, draw, plantings and all other management decisions fixed when comparing windbreaks.
+
+[Spot four Hawaiian honeycreepers](https://ka-moamoa.github.io/ulu-grove/play.html?birds=1). Grove includes ʻapapane and Hawaiʻi ʻamakihi. Turn on Forest study in the bird journal for ʻiʻiwi and ʻakiapōlāʻau. Tap a moving or perched bird, or use Identify visitor. The journal saves discovered species IDs in this browser. The speaker turns on ambient calls for this session. See [bird research and photograph credits](BIRDS.md) and [recording credits, edits and licenses](BIRDSONGS.md). These are illustrative encounters. They have no effect on production, the storm model or species distribution estimates.
 
 ## Plan a five-layer food forest
 
@@ -166,15 +174,17 @@ Scheduling a storm or applying a wind test affects both layouts, after any manua
 
 **Field notes.** Mark individual squares for exposure, wetness or dryness. These marks and variety labels are planning notes, independent of the island layers. The opening marks are fictional. The [O.K. Farms example](https://ulu.coop/ok-farms-1-year-anniversary-blog) inspired the alley exercise. The scene does not reproduce that property.
 
-**Privacy.** The online version requests a common island atlas, then one to four [terrain tiles](atlas/terrain/FINE.md) about 10 km across when you apply a pin. Tile names can reveal the approximate area to the host. The standalone file embeds every tile and works without network requests. Opening the development `docs/index.html` directly from disk uses the 30 m overview. Use HTTP or build the standalone HTML for the finer relief. Pin and layout calculations run locally. Your saved JSON plan includes the pin coordinates. For pinned fields the CSV includes elevation, slope, soil unit, water storage, rainfall, uncertainty and wind summaries without exact coordinates. Review files and screenshots before sharing, since soil units and regional weather references can still suggest a location.
+**Privacy.** The online version requests a common island atlas, then one to four [terrain tiles](atlas/terrain/FINE.md) about 10 km across when you apply a pin. Tile names can reveal the approximate area to the host. The standalone file embeds every tile and works without network requests. Opening the development `docs/play.html` directly from disk uses the 30 m overview. Use HTTP or build the standalone HTML for the finer relief. Pin and layout calculations run locally. Your saved JSON plan includes the pin coordinates. For pinned fields the CSV includes elevation, slope, soil unit, water storage, rainfall, uncertainty and wind summaries without exact coordinates. Review files and screenshots before sharing, since soil units and regional weather references can still suggest a location.
 
 ## Build and check
 
-Use Node.js 22 and npm. Run `npm ci`, `npm test`, then `npm run build`. Serve `docs/` as static files in a browser with WebGL 2 and gzip DecompressionStream support. The web build loads `docs/atlas.js` on demand. GitHub Pages publishes `docs/` from main. Rebuild and commit both `docs/index.html` and `docs/atlas.js` after source or data changes.
+Use Node.js 22 and npm. Run `npm ci`, `npm test`, then `npm run build`. Serve `docs/` as static files in a browser with WebGL 2 and gzip DecompressionStream support. The web build loads `docs/atlas.js` on demand. GitHub Pages publishes `docs/` from main. The hand-written home page is `docs/index.html`, with `launch.css` and `launch.js`. Existing scenario links go directly to the planner. Rebuild and commit the generated `docs/play.html`, `docs/captions.js` and `docs/atlas.js` after source, caption or data changes.
 
-For a single file to open in the field without a network connection, run `npm run build -- --offline path.html`. This embeds the planner and island layers together. External source links still require internet access.
+The five [films](docs/media) use captured 3D scenes and gameplay, original music and local synthetic English narration (Kokoro, af_heart). Each MP4 has an English WebVTT track. The build embeds these caption files as text for local playback and transcripts. The page fetches a film only when opened. The text and keyboard-accessible chapters are in `docs/launch.js`. Link to an individual film using `#film-teaser`, `#film-tour`, `#film-plant`, `#film-storm` or `#film-harvest`.
 
-For browser checks, use `npx playwright install chromium` then `npm run test:browser`. The optional CHROME variable points to an existing Chromium executable. Set DEMO_URL to exercise an already deployed copy. Browser checks run in temporary profiles and write captures to checks/.
+For a single file to open in the field without a network connection, run `npm run build -- --offline path.html`. This embeds the planner, island layers, bird photographs and audio together. External source links still require internet access.
+
+For browser checks, use `npx playwright install chromium` then `npm run test:browser`. The optional CHROME variable points to an existing Chromium executable. Set DEMO_URL to the deployed play.html and HOME_URL to the project root to exercise an already deployed copy. Browser checks run in temporary profiles and write captures to checks/.
 
 - `src/atlasMap.js`, `src/siteData.js` and `src/placeUI.js` draw the island map, interpret the pin and preview rows. [Atlas sources](atlas/README.md) document the data.
 - `src/model.js` has the field layout, production, calendar, geometry and import checks.

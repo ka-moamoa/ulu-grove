@@ -1,0 +1,40 @@
+body.lesson #actions,body.lesson #notice,body.lesson header,body.lesson #nextRun,body.lesson #stormSource{display:none}
+body.lesson #planPair{bottom:var(--bottom);top:78px}
+#lessonBar{position:absolute;top:12px;left:var(--margin);right:var(--margin);height:56px;display:flex;justify-content:space-between;align-items:center;padding:6px 12px 6px 18px;background:var(--pane);border-radius:14px;gap:10px}
+#lessonBar a{color:var(--a);font-weight:850;font-size:18px;letter-spacing:-.04em}
+#lessonBar .btn{min-height:42px}
+#testTitle{font-size:17px;letter-spacing:0}
+#assignment{width:min(740px,96vw);padding:24px 28px;max-height:94dvh;overscroll-behavior:contain}
+#assignment h2{font-size:25px}
+#assignment .head{margin-bottom:14px}
+#assignment #hideTrial{width:auto;height:auto}
+#assignment fieldset{border:0;padding:0;margin:0 0 12px;min-width:0}
+#assignment legend,#assignment .explain{font-size:15px;font-weight:770;display:block;line-height:1.5}
+#assignment .explain{margin-top:15px}
+#assignment .guessGrid{display:grid;grid-template-columns:1fr 1.12fr;gap:22px;align-items:center;margin:14px 0}
+#assignment fieldset label{display:flex;gap:6px;background:#ffffff0b;cursor:pointer;border:1px solid var(--line);border-radius:9px;align-items:center;padding:8px 10px;min-height:43px;margin:6px 0 0}
+#assignment label:has(:checked){background:#284b34;border-color:var(--a);color:var(--a)}
+#assignment .edges{display:grid;grid-template-columns:1fr 1fr;gap:0 7px}
+#assignment input{width:18px;height:18px;margin:0}
+#assignment label:has(:disabled){opacity:.42;cursor:default}
+#assignment textarea{display:block;width:100%;padding:10px 12px;background:#1d392f;border:1px solid #6f9084;border-radius:10px;font:550 16px/1.35 Manrope,sans-serif;color:white;resize:vertical;margin:8px 0}
+#assignment textarea::placeholder{color:#c3d7ce}
+#assignment .lessonActions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:14px 0}
+#assignment .btn{min-height:44px}
+#assignment td{font-size:14px}
+#assignment p{overflow-wrap:anywhere}
+#windSketch{max-width:326px;margin:auto}
+@media(max-width:620px){
+ #lessonBar{padding:4px 7px;top:7px;gap:5px}
+ #lessonBar a,#testTitle{font-size:12px}
+ #lessonBar .btn{padding:0 8px;font-size:12px}
+ body.lesson #planPair{top:69px}
+ body.lesson .planBanner{display:flex}
+ body.lesson .planEvent{display:none}
+ #assignment{padding:14px 16px}
+ #assignment .guessGrid{grid-template-columns:1fr;gap:14px}
+ #windSketch{max-width:178px}
+ #assignment h2{font-size:20px}
+ #assignment td,#assignment th{font-size:12px}
+ #assignment .btn{padding:0 8px;font-size:12px}
+}

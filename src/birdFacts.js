@@ -1,0 +1,55 @@
+// Educational profiles for Hawaiʻi Island. See BIRDS.md for research and image rights.
+const schmierer = {
+  credit: 'Alan Schmierer',
+  license: 'CC0 1.0',
+  licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+}
+
+export const birdFacts = {
+  apapane: {
+    name: 'ʻApapane',
+    scientific: 'Himatione sanguinea',
+    status: 'Hawaiian endemic',
+    field: 'Look for a red body, a black bill and a flash of white under the tail.',
+    habitat: 'Flocks travel between flowering ʻōhiʻa trees, carrying pollen as they feed. On Hawaiʻi Island, most live in upland native forest.',
+    source: 'https://dlnr.hawaii.gov/wildlife/birds/apapane/',
+    ...schmierer,
+    photoSource: 'https://commons.wikimedia.org/wiki/File:Apapane_(9-12-2017)_Kilauea_Iki_Trail,_Hawai%27i_Volcanoes_National_Park,_Hawai%27i_co,_Hawaii_-03_(37065569871).jpg',
+    alt: 'A red ʻapapane with a black bill and white undertail perches on a branch at Kīlauea Iki.',
+  },
+  amakihi: {
+    name: 'Hawaiʻi ʻAmakihi',
+    scientific: 'Chlorodrepanis virens',
+    status: 'Hawaiian endemic',
+    field: 'Males are yellow-green with a dark mark between eye and bill. The short bill curves down.',
+    habitat: 'This honeycreeper hunts insects and drinks nectar. It uses restored upland koa stands and also breeds in some lowland forests on Hawaiʻi Island.',
+    source: 'https://dlnr.hawaii.gov/wildlife/birds/hawaii-amakihi/',
+    ...schmierer,
+    photoSource: 'https://commons.wikimedia.org/wiki/File:Hawaii_Amakihi_(8-30-2017)_Hakalau_Forest_National_Wildlife_Refuge,_Hawaii_co,_Hawaii-01_male_(36642779184).jpg',
+    alt: 'A yellow-green male Hawaiʻi ʻamakihi looks out between leaves and red blossoms at Hakalau.',
+  },
+  iiwi: {
+    name: 'ʻIʻiwi',
+    scientific: 'Drepanis coccinea',
+    status: 'Federally threatened',
+    field: 'Adults have scarlet plumage, dark wings and a long, curved pink bill.',
+    habitat: 'ʻIʻiwi follow ʻōhiʻa blooms through upland forests. Cooler elevations offer some refuge from mosquitoes that spread avian malaria.',
+    source: 'https://www.fws.gov/project/iiwi-critical-habitat',
+    ...schmierer,
+    photoSource: 'https://commons.wikimedia.org/wiki/File:I%27iwi_(8-30-2017)_Hakalau_Forest_National_Wildlife_Refuge,_Hawaii_co,_Hawaii_-20_(37405363496).jpg',
+    alt: 'A scarlet ʻiʻiwi peers from dark leaves at Hakalau, its curved bill in profile.',
+  },
+  aki: {
+    name: 'ʻAkiapōlāʻau',
+    scientific: 'Hemignathus wilsoni',
+    status: 'Federally endangered',
+    field: 'The short lower bill chisels into wood. The much longer, hooked upper bill pulls out prey.',
+    habitat: 'Found only on Hawaiʻi Island, this upland forest specialist searches koa branches for insects and often nests in ʻōhiʻa.',
+    source: 'https://dlnr.hawaii.gov/wildlife/birds/akiapolaau/',
+    credit: 'Carter Atkinson, U.S. Geological Survey',
+    photoSource: 'https://www.usgs.gov/media/images/akiapolaau-honeycreeper',
+    license: 'U.S. public domain',
+    licenseUrl: 'https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits',
+    alt: 'A person holds a yellow and olive ʻakiapōlāʻau, showing how far the black upper bill curves past the lower bill.',
+  },
+}

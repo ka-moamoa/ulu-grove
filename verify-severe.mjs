@@ -7,7 +7,7 @@ import {naalehuExample,start} from './src/fieldwork.js'
 
 const out=process.env.SHOTS||'checks'
 mkdirSync(out,{recursive:true})
-const url=new URL(process.env.DEMO_URL||pathToFileURL(resolve('docs/index.html')).href)
+const url=new URL(process.env.DEMO_URL||pathToFileURL(resolve('docs/play.html')).href)
 url.searchParams.delete('example')
 const key='ulu-grove:plans:v1'
 const errors=[]

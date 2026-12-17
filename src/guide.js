@@ -117,6 +117,9 @@ export function guideSections({state,data,year,plan,profile,trial}){
    <h4>Annual results and weather</h4>
    <p>Each edit recalculates 20 results, one per year for A and B. The animation scales tree crowns between neighboring years. Select a whole year to match the scene to the annual report.</p>
    <p>Only the optional WeatherNext replay uses an AI weather model. Its four historical simulations were prepared in advance. Your pin uses archived regional forecasts for storm tests. Row choices, grazing checks and crop estimates use explicit rules.</p>
+   <h4>Who’s singing?</h4>
+   <p>In Grove, tap a bird or use Birds → Identify visitor. The speaker turns on real ${link(repo+'/blob/main/BIRDSONGS.md','Hawaiʻi Island recordings')}. Choose Next visitor for a still view. Forest study adds the threatened ʻiʻiwi and endangered ʻakiapōlāʻau. Open a journal entry to see field marks, a photograph and credits.</p>
+   <p>These enlarged 3D models take turns flying to branches or passing over an empty plot. What you plant changes where they can perch. It does not determine which birds appear. The ${link(repo+'/blob/main/BIRDS.md','habitat studies')} describe native forest and restoration sites. A sighting here is a game discovery, independent of the pin and all yield calculations.</p>
    <h4>What stays private</h4>
    <p>The online version requests terrain tiles about 10 km across. Those requests can reveal a general area to the host. Exact coordinates stay on this device unless you share them. The offline edition includes all terrain tiles and all four map layers. External links still need an internet connection.</p>
    <p>${trial?'This example saves separately from your main plans. ':''}The browser keeps a local copy when storage is available. Save a backup before clearing browser data.</p>

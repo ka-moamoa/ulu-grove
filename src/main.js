@@ -1,3 +1,5 @@
+import {birding} from './birdUI.js'
+import {lessonField,startLesson} from './lesson.js'
 import {plannerHTML,bindPlanner,palette,sunLegend,siteChecks} from './planner.js'
 import {forestExample,colors,siteAdvice} from './orchard.js'
 import {layers,specs,isCrown} from './species.js'
@@ -33,6 +35,8 @@ const yearOptions=Array.from({length:10},(_,i)=>'Year '+(i+1))
 const colours=['#e3efd9','#ffac50','#64d6ff','#ffdd6e']
 const dot=(n,label)=>`<div><i class="dot" style="background:${n}"></i>${label}</div>`
 const query=new URLSearchParams(location.search)
+const lesson=query.get('lesson')==='storm'
+let classroom
 const trial=query.get('trial')==='edges'
 const windDemo=!trial&&query.get('example')==='wind'
 const riskDemo=!trial&&query.get('example')==='risk'
@@ -46,7 +50,7 @@ function newField(){
  return d
 }
 let solarMonth=-1
-const initialField=forestDemo?()=>forestExample(placeExample):trial?edgeTrial:placeDemo?placeExample:clusterDemo?clusterExample:riskDemo?riskExample:windDemo?windExample:example?naalehuExample:newField
+const initialField=lesson?lessonField:forestDemo?()=>forestExample(placeExample):trial?edgeTrial:placeDemo?placeExample:clusterDemo?clusterExample:riskDemo?riskExample:windDemo?windExample:example?naalehuExample:newField
 let state=initialField(),history=[],scene,data,mode='grove',year=8,plan=0,active=-1,tool='inspect',editing=false,split=.5,notice,modal='',move=-1,baseYear=1,baseV=0,aim=0
 let playing=false,phase=0,rate=1,timer,lastTick,yearStep=0
 let profile=null,fetching=false,layer=null
@@ -102,7 +106,7 @@ function chooseLocation(){
 
 let frames,frame=0,running=false,loop,lastSource='',lastPins='',prevMode=''
 const key=forestDemo?'ulu-grove:forest:v1':trial?'ulu-grove:edges:v1':placeDemo?'ulu-grove:place:v1':clusterDemo?'ulu-grove:patches:v1':riskDemo?'ulu-grove:risk:v1':windDemo?'ulu-grove:wind:v1':example?'ulu-grove:naalehu:v1':'ulu-grove:plans:v1'
-try{const local=localStorage.getItem(key);if(local)state=restore(JSON.parse(local))}catch{}
+try{const local=!lesson&&localStorage.getItem(key);if(local)state=restore(JSON.parse(local))}catch{}
 all('[data-icon]').forEach(node=>node.innerHTML=ic(node.dataset.icon))
 $('planPair').innerHTML=compareMarkup(ic)
 const observePair=new ResizeObserver(()=>{
@@ -121,6 +125,7 @@ function recalc(){
  if(id!==lastSource){frame=peakIndex(frames);lastSource=id}
 }
 function store(){
+ if(lesson)return
  try{localStorage.setItem(key,JSON.stringify(state))}catch{signal('Browser storage unavailable. Save a plan file before leaving.')}
 }
 function change(fn){
@@ -430,7 +435,7 @@ function tick(now){
   const ms=progress==null?trialTime(year+phase,scheduled.year):(scheduled.year-1)*yearMs+progress*stormMs
   position(null,trialFrame(ms+dt*rate,scheduled.year))
  }else position(advance(year+phase,dt,rate))
- if(year===10&&progress==null)stop()
+ if(year===10&&progress==null){stop();classroom?.finish()}
  else timer=requestAnimationFrame(tick)
 }
 function play(){
@@ -538,6 +543,7 @@ function showGuide(){
    <div class="article">${html}${buttons[id]?`<div class="guideLinks">${buttons[id]}</div>`:''}</div></details>`).join('')}
   <h3>Plan a mixed planting</h3><p>Use Farm plan to schedule a crop change, prune a tree, compare goals, check costs and prepare supply estimates. Sun shows direct light at each cell.</p>
   <div class="guideLinks">${button('methods','Methods and sources','book')}${button('farm','Open farm plan','map')}</div>
+  ${location.protocol!=='file:'?'<div class="guideLinks"><a class="btn" href="./#watch" target="_blank" rel="noopener">Watch the lessons</a><a class="btn" href="./#classroom" target="_blank" rel="noopener">Classroom challenges</a><a class="btn" href="./#habitat" target="_blank" rel="noopener">Forest birds</a></div>':''}
   <h3>Grower resources</h3>
   <p>${link('https://coop.ululab.link/browse?topic=agroforestry','ʻUlu Farmer Help')} · ${link('https://www.nohoanafarm.com/kaloinformation','Loʻi kalo at Nohoʻana Farm')} · ${link('https://coop.ululab.link/r/wp-post-7709','ʻUala')} · ${link('https://cropsuit.ctahr.hawaii.edu/map','UH crop suitability map')}</p>
   <small>Farmer Help posts questions publicly. Keep private farm details out of questions and screenshots.</small>
@@ -634,6 +640,7 @@ function show(k){
 }
 function close(){modal='';$('modal').close()}
 function inspectTree(side,id){
+ if(classroom)return classroom.inspect(side,id)
  if(recovery){recovery.inspect(side,id);return}
  if(!scheduled||year<scheduled.year)return
  stop()
@@ -733,6 +740,7 @@ function doAction(k){
  if(k==='start'){if(recovery)recovery.seek(1);else rewind();return}
  if(k==='defaults'){change(()=>state.settings=defaults());show('scenario');return}
  if(k==='confirm'){
+  if(!['copy','empty','resetall'].includes(modal))return
   let action=modal;close();active=move=-1;tool='inspect'
   change(()=>{if(action==='resetall'){state=initialField();plan=0;year=8;mode='grove';editing=false}
    else if(action==='copy'){state.plans[1-plan]=structuredClone(state.plans[plan]);state.field.layouts[1-plan]=structuredClone(state.field.layouts[plan]);plan=1-plan}
@@ -809,7 +817,7 @@ $('open').onchange=async e=>{
   signal('Both layouts loaded.')
  }catch{close();signal('Cannot open that file. Choose an exported ʻUlu Grove JSON plan.')}
 }
-$('modal').addEventListener('close',()=>modal='')
+$('modal').addEventListener('close',()=>{if(!$('modal').open)modal=''})
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))close()})
 function seek(v){if(recovery)return recovery.seek(v);stop();position(v)}
 $('scrub').oninput=e=>seek(+e.target.value)
@@ -831,6 +839,8 @@ $('divider').oninput=e=>divide(e.target.value/100)
 $('rail').onpointerdown=e=>{$('rail').setPointerCapture(e.pointerId);divide(e.clientX/innerWidth)}
 $('rail').onpointermove=e=>{if($('rail').hasPointerCapture(e.pointerId))divide(e.clientX/innerWidth)}
 document.addEventListener('keydown',e=>{
+ if($('assignment')?.open||$('birdBox')?.open)return
+ if(lesson&&e.key==='Escape'){e.preventDefault();classroom?.review();return}
  if($('careBox').open)return
  if(recovery){
   if($('rcPanel').open)return
@@ -854,8 +864,10 @@ $('atlas').addEventListener('close',()=>{
 })
 try{
  recalc();scene=makeScene($('field'),pick,tip);scene.setLabels(drawLabels)
+ if(!lesson)scene.watch(birding({study:query.has('birds'),stop,signal}))
  if(scheduled){year=1;progress=scheduled.year===1?0:null}
  const route=()=>{const hash=location.hash.slice(1)
+ if(lesson){setMode('split');return}
  if(hash==='recovery'||hash==='severe'){
   if(recovery)endRecovery(false)
   startRecovery(false,hash==='severe');return
@@ -878,6 +890,12 @@ try{
  else if(hash===''&&forestDemo){year=8;progress=null;plan=1;setMode('grove')}
  else if(hash==='')setMode(trial?'storms':example?'split':'grove')
  else draw()}
+ if(lesson){
+  speed.value='2';readSpeed()
+  classroom=startLesson({stop,save,seek,play,begin:field=>{
+   state=field;year=1;phase=0;recalc();setMode('split');rewind();return data
+  }})
+ }
  window.addEventListener('hashchange',route);route();$('loading').hidden=true
 }catch(err){
  $('loading').innerHTML='<b>3D view unavailable</b><span>Open this page in a browser with WebGL 2 enabled.</span>';console.error(err)
