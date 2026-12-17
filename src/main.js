@@ -10,7 +10,7 @@ import {advance,rates,snapshot,stepYear,yearMs,trialFrame,trialTime,stormMs} fro
 import {openTrial} from './stormTrial.js'
 import {treeDialog} from './treeCare.js'
 import {riskDefaults} from './stormRisk.js'
-import {windExample,riskExample} from './windScenario.js'
+import {windExample,riskExample,clusterExample} from './windScenario.js'
 import {plannedStorm,passage} from './recovery.js'
 import {planDialog,bindPlan,compareMarkup,measurePair,plannedFrame,paintStorm,stormReport} from './planStorm.js'
 const icons={fence:Fence,pin:MapPin,trees:Trees,layers:Layers,split:Columns2,save:Save,book:BookOpen,shovel:Shovel,slide:ChevronsLeftRight,map:Map,view:Mountain,turn:RotateCw,plus:Plus,minus:Minus,home:Scan,goal:Trophy,tune:SlidersHorizontal,report:ChartNoAxesCombined,reset:RotateCcw,play:Play,pause:Pause,arrow:ArrowRight,switch:ArrowLeftRight,x:X,check:Check,kalo:Sprout,uala:Leaf,inspect:MousePointer2,undo:Undo2,erase:Eraser,copy:Copy,wind:Wind,sun:Sun,wet:Droplets,down:Download,open:Upload,move:Move,next:ChevronRight,ulu:TreeDeciduous,circles:Blend}
@@ -31,13 +31,14 @@ const query=new URLSearchParams(location.search)
 const trial=query.get('trial')==='edges'
 const windDemo=!trial&&query.get('example')==='wind'
 const riskDemo=!trial&&query.get('example')==='risk'
-const example=riskDemo||windDemo||!trial&&query.get('example')==='naalehu'
+const clusterDemo=!trial&&query.get('example')==='patches'
+const example=clusterDemo||riskDemo||windDemo||!trial&&query.get('example')==='naalehu'
 function newField(){
  const d=start()
  d.field.weather.auto={...riskDefaults}
  return d
 }
-const initialField=trial?edgeTrial:riskDemo?riskExample:windDemo?windExample:example?naalehuExample:newField
+const initialField=trial?edgeTrial:clusterDemo?clusterExample:riskDemo?riskExample:windDemo?windExample:example?naalehuExample:newField
 let state=initialField(),history=[],scene,data,mode='grove',year=8,plan=0,active=-1,tool='inspect',editing=false,split=.5,notice,modal='',move=-1,baseYear=1,baseV=0,aim=0
 let playing=false,phase=0,rate=1,timer,lastTick,yearStep=0
 let profile=null,fetching=false
@@ -84,7 +85,7 @@ function chooseLocation(){
 }
 
 let frames,frame=0,running=false,loop,lastSource='',lastPins='',prevMode=''
-const key=trial?'ulu-grove:edges:v1':riskDemo?'ulu-grove:risk:v1':windDemo?'ulu-grove:wind:v1':example?'ulu-grove:naalehu:v1':'ulu-grove:plans:v1'
+const key=trial?'ulu-grove:edges:v1':clusterDemo?'ulu-grove:patches:v1':riskDemo?'ulu-grove:risk:v1':windDemo?'ulu-grove:wind:v1':example?'ulu-grove:naalehu:v1':'ulu-grove:plans:v1'
 try{const local=localStorage.getItem(key);if(local)state=restore(JSON.parse(local))}catch{}
 all('[data-icon]').forEach(node=>node.innerHTML=ic(node.dataset.icon))
 $('planPair').innerHTML=compareMarkup(ic)

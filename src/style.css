@@ -877,3 +877,40 @@ body.stormPair header{z-index:4}
  #planStorm #rcAssumptions .rcFields input{min-width:0;width:100%}
  .planBanner:has(#nextRun:not([hidden])) .planReplays .btn{min-height:30px}
 }
+
+/* One board for both plots. Each cell has a label and two separate center outlines. */
+#patchBox{border-top:1px solid var(--line);margin-top:12px;padding-top:9px}
+#planStorm .patchToggle{display:flex;gap:9px;align-items:center;font-size:14px;color:var(--a);cursor:pointer;min-height:30px;font-weight:700}
+#planStorm .patchToggle input{width:18px;height:18px;accent-color:var(--a);margin:0}
+.patchTools{margin:14px 0;display:grid;grid-template-columns:1.2fr 1fr;align-items:start;gap:18px}
+#planStorm .patchTools .patchNumbers{display:grid;grid-template-columns:1fr}
+#planStorm .patchNumbers input{width:100%;min-width:0}
+.patchPick{display:flex;gap:6px;margin-bottom:8px}
+.patchPick .btn{flex:1;min-height:34px;font-size:12px;padding:0 6px;color:var(--tag)}
+#pickGust{--tag:#ffcf74}
+#pickWet{--tag:#84dfff}
+.patchPick .btn[aria-pressed=true]{color:#142925;background:var(--tag)}
+#patchGrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+#patchGrid button{font:500 11px Plex,monospace;border-radius:5px;height:auto;min-height:0;padding:0;aspect-ratio:1;color:#fafffd;
+ text-shadow:0 1px 2px #061e19;background:linear-gradient(130deg,rgba(255,166,21,var(--warm)) 20%,transparent 95%),linear-gradient(310deg,rgba(28,161,252,var(--cool)) 20%,transparent 95%),#23413a}
+#patchGrid button.gustCenter{outline:2px dashed #ffce6c;outline-offset:-1px}
+#patchGrid button.wetCenter{box-shadow:inset 0 0 0 3px #83e2ff}
+#patchGrid button:is(:hover,:focus-visible){outline:2px solid white}
+#placeHint{display:block;margin-top:6px}
+.patchKey{font-size:12px;line-height:1.5;display:flex;flex-wrap:wrap;gap:2px 14px;font-weight:700}
+.patchKey span{display:flex;align-items:center;gap:5px}
+.patchKey span:first-child{color:#ffcf74}
+.patchKey span:last-child{color:#84dfff}
+.patchKey span::before{content:'';width:9px;height:9px;box-sizing:border-box;border:2px solid currentColor;border-radius:50%}
+.patchKey span:first-child::before{border-style:dashed}
+.planEvent{min-width:0;text-align:left}
+#patchReport td{white-space:normal}
+@media(max-width:680px){
+ .patchTools{grid-template-columns:minmax(0,1fr);gap:10px}
+ #planStorm .patchTools .patchNumbers{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #planStorm .patchNumbers label{grid-column:auto;align-content:end}
+ #patchGrid{max-width:365px;margin:auto}
+ .patchKey{font-size:11px;gap:0 9px}
+ #patchLegend{font-size:10px}
+ .planBanner:has(#patchLegend:not([hidden])) .planEvent button{min-height:16px}
+}

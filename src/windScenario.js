@@ -2,6 +2,7 @@ import {autoDefaults,naalehuExample,card,compass} from './fieldwork.js'
 import {cells} from './model.js'
 import {num,select,sequence} from './windControls.js'
 import {riskDefaults} from './stormRisk.js'
+import {patchFields,readPatches,syncPatches,treePatch} from './patchUI.js'
 import {riskGraphic,riskNote,riskMethods,showChance} from './riskUI.js'
 
 // Storm planning uses the normal A/B project, storage and timeline. Keep this
@@ -18,6 +19,14 @@ export function riskExample(){
  Object.assign(d.field.weather,{speed:110,auto:{...riskDefaults}})
  return d
 }
+export function clusterExample(){
+ const d=riskExample(),w=d.field.weather
+ // Selected to show both single effects and their overlap. These are
+ // deliberately strong stress assumptions, not estimated field values.
+ w.speed=85
+ Object.assign(w.auto,{seed:656,replace:55,patches:{gust:55,wet:40,radius:17,gustCell:21,wetCell:18}})
+ return d
+}
 
 const fmt=(v,n=1)=>v.toLocaleString('en-US',{maximumFractionDigits:n})
 export function autoFields(w){
@@ -31,6 +40,7 @@ export function autoFields(w){
  </div>
  <div id="runControls">${num('Run number','seed',auto.seed??1,999999,1)}<button id="advanceSeed" type="button" class="btn">Next run</button></div>
  <small id="autoHelp"></small>
+ ${patchFields(w)}
  </div>`
 }
 export function autoOptions(w){
@@ -51,6 +61,8 @@ export function readAuto(form,w){
  const rule=val('automatic')===2?{seed:val('seed'),midpoint:val('midpoint'),replace:val('replace')}:{limit:val('limit')}
  if(val('automatic'))w.auto={...rule,replant:val('replant'),canopy:val('canopy'),fail:val('fail')}
  else delete w.auto
+ const patches=w.auto?.seed&&readPatches(form)
+ if(patches)w.auto.patches=patches
  return w
 }
 export function syncAuto(form){
@@ -62,7 +74,9 @@ export function syncAuto(form){
  form.querySelector('#runControls').hidden=!chance
  form.querySelector('#riskSettings').hidden=!chance
  form.querySelector('#windDetail').hidden=!on
+ syncPatches(form,chance)
  form.querySelector('#autoHelp').textContent=chance?'Same wind and run number for A and B. Next run changes which trees are vulnerable. These are scenarios, not measured odds.':on?'A tree is lost at the chosen local wind speed. Choose Probability by exposure to vary outcomes.':'Only trees you mark lost will fall. Choose Probability by exposure to simulate tree damage.'
+ if(chance&&fields.namedItem('patches').checked)form.querySelector('#autoHelp').textContent='Replay repeats the event. Next run changes both patch strengths and tree responses together for A and B.'
  if(chance&&form.matches(':valid')){
   const w=readAuto(form,{loss:Number(fields.namedItem('loss').value)})
   form.querySelector('#windOdds').innerHTML=riskGraphic(w)
@@ -85,6 +99,7 @@ export function windExplanation(sim,side,id){
  <small>${fmt(obs.open,2)} kt from ${card(obs.from)}${sample} · ${fmt(obs.height)} m treetop</small>
  <div>${edge} edge · ${fmt(obs.distance)} m to ${row==='no row'?'boundary':'row'}${row==='row'?'':' · '+row} <b>${obs.rowPct?'−':''}${fmt(obs.rowPct)}%</b></div>
  <div>${tree} <b>${obs.canopyPct?'−':''}${fmt(obs.canopyPct)}%</b></div>
+ ${treePatch(w,id,obs,a.storm)}
  ${o.risk?riskNote(o,w):`<small>Reductions apply in sequence. The wind ${loss} the assumed ${w.auto.limit} kt threshold. ${reason}</small>`}</div>`
 }
 

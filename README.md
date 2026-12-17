@@ -14,6 +14,12 @@ The [field guide](https://ka-moamoa.github.io/ulu-grove/#guide) shows the arithm
 
 ## Play one storm across two layouts
 
+[Watch neighboring trees face the same gust and saturated soil](https://ka-moamoa.github.io/ulu-grove/?example=patches#compare). Press **Play** for the ordinary ten-year comparison or **Replay storm** to jump to year five. Run 656 was selected to illustrate overlapping damage mechanisms. It uses a deliberately high 55% share of severe injuries counted as losses.
+
+In **Add storm → Probability by exposure**, check **Local gust & saturated soil**. Select **Gust** or **Wet soil**, then tap any square to place its center. The two layouts share both centers, the radius and the run number. Amber marks the gust and blue marks weaker root anchorage. A striped area receives both effects. Set either maximum to zero to turn off that effect. Uncheck the option to return to the original probability model. Saved plans keep their prior settings.
+
+Tap a marker in the impact year to inspect local wind and the assumed reduction in anchorage. **Next run** changes the strengths and the tree draws in both layouts while preserving the regional weather and patch positions. The **10-year report** identifies lost trees for the same run under four different conditions. Then it shows the averages across strength combinations, odds of losing three or more trees and the pair within 10 m most likely to be lost together. See [evidence, arithmetic and an example](STORM-EVIDENCE.md#why-can-nearby-trees-fail-together).
+
 [Try probability by exposure](https://ka-moamoa.github.io/ulu-grove/?example=risk#compare). Press **Play**. Two identical plantings face a hypothetical 110 kt east wind in year five. Only B has a windbreak. Tap a tree marker to see the local wind, four outcome probabilities and the draw for that square. **Replay storm** repeats it. **Next run** changes tree responses on both sides while keeping weather and design fixed. Open the **10-year report** for averages across possible runs, loss-count percentiles and the chance of losing at least one tree. These are conditional scenarios for one selected event.
 
 [Revisit the fixed 75 kt example](https://ka-moamoa.github.io/ulu-grove/?example=wind#compare). Press **Play** to run ten years or **Replay storm** to jump to the event. In this custom scenario, open A loses 12 of 12 trees. With an 8 m east row and a different planting pattern, B loses two of eight. Both the layout and shelter change. Try turning off just B’s east row to isolate its effect. This example and the archived replay below each save separately from your own plans.
@@ -154,6 +160,7 @@ For browser checks, use `npx playwright install chromium` then `npm run test:bro
 - `src/planStorm.js` handles the shared storm settings, live comparison and report. `src/windControls.js` supplies controls to both storm views. `src/fieldwork.js` applies per-tree penalties to both plans and exports all twenty annual results.
 - `src/windScenario.js` explains per-tree exposure, provides the adjustable assumptions and creates the fixed and probabilistic examples.
 - `src/stormRisk.js` supplies probabilities, draws and loss timing. `src/riskSummary.js` calculates the loss-count distribution and expected harvest. `src/riskUI.js` shows the assumptions and explains each outcome.
+- `src/patchUI.js` handles shared patch placement and the four-way comparison. `src/patchView.js` draws the storm footprints in Three.js. The regional wind layers and soil survey never supply patch locations or saturation measurements.
 - `src/recovery.js` calculates the two wind traces, running peak damage and one-planting trial CSV. `src/stormTrial.js` controls playback and the report, `src/stormMethods.js` explains assumptions, and `src/squall.js` animates the passing storm and canopy changes.
 - `src/severe.js` tests assumed structural losses and replants. `src/severeUI.js` handles its controls, results and research notes. `src/treeMarkers.js` projects the tree controls and `src/treeCare.js` handles tree-specific choices.
 - `src/guide.js` builds the explanations and live calculations in the field guide.

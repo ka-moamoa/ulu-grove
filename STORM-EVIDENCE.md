@@ -2,6 +2,43 @@
 
 Start with one planting and compare it with and without a row. Keep the trees, ages, incoming wind and storm year the same. Ask how much fruit the row might save this season, then how many trees would have to survive for the row to matter over a decade. Those questions call for different field evidence.
 
+## Why can nearby trees fail together?
+
+[Play the paired storm](https://ka-moamoa.github.io/ulu-grove/?example=patches#compare). Twelve trees in each layout face an 85 kt east wind in year five. Only B has an 8 m east windbreak. Gusts concentrate around F3, weaker root anchorage around C3. Each patch extends 17 m. We selected run 656 to show an overlap effect. This deliberate stress test raises the share of severe cases counted as losses from 20% to 55%. Both patch strengths reach their selected maxima in this run. The regional storm and wet ground are hypothetical.
+
+| Effects enabled in run 656 | Lost in A | Lost in B | Ten-year A | Ten-year B |
+|---|---|---|---:|---:|
+| Neither | G1 | G1 | 6,489 lb | 6,523 lb |
+| Gust only | G1, G3 | G1, G3 | 5,891 lb | 5,902 lb |
+| Wet soil only | G1, C3 | G1, C3 | 5,931 lb | 5,945 lb |
+| Both | G1, C3, E3, G3 | G1, C3, G3 | 4,775 lb | 5,343 lb |
+
+At E3, the maximum gust increase tapers to 45.9% and anchorage weakens by 17.1%. In A the simulated peak reaches 118.2 kt. Either local effect alone leaves that tree standing. Together they push its loss probability just over its draw. In B the windbreak reduces the local wind enough for E3 to survive with severe damage. In both layouts, G1 is lost even with both patches switched off. Inspecting the four versions separates these pathways.
+
+### What the field evidence supports
+
+- **Damage occurs in patches.** [Ogle et al., Fig. 6.7 and section 6.5.3.2](https://www.columbia.edu/~mu2126/publications_files/Ogle_et%20al%202006%20Hurricanes_Proofs.pdf#page=17) modeled residual spatial variation after Hurricane Hugo in Puerto Rico. Terrain, vegetation and land-use history can create common exposure. [Gao and Yu (2021), Fig. 5](https://www.mdpi.com/2072-4292/13/12/2262) also documented spatial dependence in canopy-height change on a 50 m grid in Guánica. Their spatial error coefficient of 0.79 describes grid-cell residuals. It cannot be used as a correlation between two ʻulu trees.
+- **A burst can load several crowns.** [Kamimura et al. (2019)](https://ccl.northwestern.edu/2019/winddamage.pdf#page=5) simulated gusts separately from background wind. [Patton et al. (2016), Fig. 12](https://journals.ametsoc.org/view/journals/atsc/73/4/jas-d-15-0068.1.pdf#page=19) examined flow coherence over a canopy. These are modeling precedents. A circular 17 m patch is an adjustable design experiment, with no claim of a measured Hawaiian gust radius.
+- **Rain and root support matter.** [Hall et al. (2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7062726/) found hurricane rainfall especially informative for mapping Puerto Rico forest damage. [Hawaiʻi Sea Grant, Table 2-2](https://repository.library.noaa.gov/view/noaa/36090/noaa_36090_DS1.pdf#page=21) describes wet-ground vulnerability of breadfruit. [Fan et al. (2022), Fig. 4](https://www.mdpi.com/1999-4907/13/11/1875) estimated 40–45% less resisting moment for 18–23 cm diameter camphors in near-saturated conditions than under low moisture. [Défossez et al. (2021)](https://doi.org/10.1016/j.foreco.2020.118614) found important changes near saturation for maritime pines in sand. Species, soil and rooting conditions differ. Torque reduction cannot be read as a mortality percentage.
+
+### What the planner adds
+
+1. Choose the two centers in field coordinates before applying any layout-specific shelter. For a square at distance `d` from a center, use `max(0, 1 − (d/R)²)²` as its weight. Both layouts use the same radius R. A run draws one of three levels for each patch, independently of the other patch and of individual tree draws. Each level uses one third, two thirds or all of the chosen maximum with equal weight. All trees share those levels. The whole patch can therefore have a strong or mild effect together.
+2. Increase the highest regional wind sample by the local gust fraction, then apply the original row and crown shelter. Check every sample because a later, weaker regional wind from a different direction can dominate at one crown. A custom wind builds to a brief pulse. The pulse duration on screen is illustrative. Reported station gusts remain separate. Row failure still uses regional wind.
+3. Assume saturated soil weakens anchorage for the event. If the local reduction is `D`, use `v / √(1 − D)` in the structural risk curve, based on wind loading proportional to speed squared. For example, a 20% reduction increases equivalent demand speed by 11.8%. The wind displayed on the tree and the crop-only penalty use the actual modeled crown speed `v`. This simplified structural pathway combines uprooting and snapping. It cannot distinguish which occurred. No damage occurs in calm conditions.
+4. Calculate a distribution of losses conditional on each of the nine shared strength pairs, then average those distributions before reading percentiles. Each tree retains a separate susceptibility draw within a case. For a pair, average `pᵢ × pⱼ` over the same cases. The independent comparison multiplies the two average risks. This preserves each tree’s mean risk and removes shared variation. The report ranks pairs up to 10 m apart by joint loss probability, excluding grower-fixed outcomes. The three-or-more statistic counts losses anywhere in the plot.
+
+| Across possible runs of the selected storm | Open A | East row B |
+|---|---:|---:|
+| Mean trees lost | 1.56 | 1.35 |
+| Chance of losing at least three trees | 19.85% | 14.55% |
+| Same individual risks, independent | 19.69% | 14.39% |
+| Both E3 and G3 lost | 5.64% | 4.40% |
+| Same pair, independent | 5.29% | 4.11% |
+| Mean ten-year harvest | 6,078 lb | 6,223 lb |
+
+The effects can be dramatic in one run and modest on average. The extra dependence alone adds about 0.16 percentage points to A’s chance of at least three losses. Turning the patches off entirely also changes individual exposure. It answers a different question. To test this on farms, map the coordinates of damaged and undamaged trees, log synchronized wind and root-zone wetness across the block and compare observed co-failure by distance after accounting for tree traits and shelter. Validate on storms and farms held out of the fit. The pilot does not infer saturation from annual rainfall or survey drainage, simulate water flow or let falling trees strike neighbors.
+
 ## What changes when loss is probabilistic?
 
 [Play the paired probability example](https://ka-moamoa.github.io/ulu-grove/?example=risk#compare). The same 12 trees face a hypothetical 110 kt east wind in year five. Only B has an 8 m east row. In run 1, G6 is lost in A and severely injured in B. Its modeled local wind falls from 110 to 105.7 kt. Its loss probability falls from 7.93% to 7.08%. The same simulated susceptibility draw (7.23 out of 100) sits between these two values. A small change makes a large difference for this one tree in this one run.

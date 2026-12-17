@@ -1,5 +1,5 @@
 import {cells,parse,initial,run,evaluate,table,entry} from './model.js'
-import {sampleTree,riskDefaults} from './stormRisk.js'
+import {sampleTree,riskDefaults,patchDefaults,localGust,localWet,patchField} from './stormRisk.js'
 import {riskSummary} from './riskSummary.js'
 import wind from '../data/wind.json' with {type:'json'}
 import mini from '../weather/hone.json' with {type:'json'}
@@ -101,9 +101,15 @@ export function restore(raw){
   const a=weather.auto
   check(record(a))
   const chance=Object.hasOwn(a,'seed'),schema=chance?riskDefaults:autoDefaults
-  check(Object.keys(a).length===Object.keys(schema).length&&Object.keys(schema).every(k=>Object.hasOwn(a,k)))
+  const patches=chance&&Object.hasOwn(a,'patches')
+  check(Object.keys(a).length===Object.keys(schema).length+Number(patches)&&Object.keys(schema).every(k=>Object.hasOwn(a,k)))
   const rule=chance?{seed:num(a.seed,1,999999),midpoint:num(a.midpoint,20,200),replace:num(a.replace,0,100)}:{limit:num(a.limit,1,160)}
   weatherPlan.auto={...rule,replant:num(a.replant,0,5),canopy:num(a.canopy,0,40),fail:num(a.fail,0,160)}
+  if(patches){
+   const p=a.patches
+   check(record(p)&&Object.keys(p).length===Object.keys(patchDefaults).length)
+   weatherPlan.auto.patches={gust:num(p.gust,0,80),wet:num(p.wet,0,60),radius:num(p.radius,5,40),gustCell:num(p.gustCell,0,47),wetCell:num(p.wetCell,0,47)}
+  }
  }
  if(pin!==undefined){
   check(pin===null||validPin(pin))
@@ -162,6 +168,12 @@ export function pointFor(w){
  return mini.points.find(p=>p.lat===Math.round(s.lat)&&p.lon===Math.round(s.lon))
 }
 export function sampleSeries(w){
+ const frames=regionalSeries(w)
+ if(!w.auto?.patches)return frames
+ const index=peakIndex(frames)
+ return frames.map((f,i)=>i===index?{...f,burst:true}:f)
+}
+function regionalSeries(w){
  if(w.event<2){
   const ev=w.event?'hone':'iselle'
   const midnight=Date.parse(w.event?'2024-08-25T00:00Z':'2014-08-08T00:00Z')
@@ -237,8 +249,10 @@ export function frameImpact(a,l,w,frame,pasture,failed=false){
   const height=treeHeight(t),ray=intercept(t,frame.from)
   const fraction=active?rowShelter(ray,l,height):0,rowPct=fraction*w.reduction
   const {canopyPct,blocker}=frame.kt&&w.auto?.canopy?canopyShelter(t,height,trees,u,v,w.auto.canopy):{canopyPct:0,blocker:null}
-  const kt=frame.kt*(1-rowPct/100)*(1-canopyPct/100)
-  tree.push({id:t.id,fraction,kt,height,rowPct,canopyPct,blocker,edge:ray.side,distance:ray.distance})
+  const boost=frame.burst&&w.auto?.patches?localGust(w,t.id):0
+  const base=frame.kt*(1-rowPct/100)*(1-canopyPct/100)
+  const kt=base*(1+boost)
+  tree.push({id:t.id,fraction,kt,height,rowPct,canopyPct,blocker,edge:ray.side,distance:ray.distance,base,boost})
  }
  return {band,tree,grazing,bed,hit:tree.filter(t=>t.fraction>0).length}
 }
@@ -248,20 +262,28 @@ const treeBaseline=t=>t?.baseLb??t?.lb??0
 export function eventImpact(a,l,w,frames=sampleSeries(w),g=visit(a,l,animals())){
  const peaks=Array(48).fill(0),noRow=Array(48).fill(0)
  const worst=Array(48).fill(null),crossing=Array(48).fill(-1)
+ const patch=w.auto?.patches?{basePeaks:Array(48).fill(0),atPeak:Array(48).fill(0)}:null
+ const peakAt=patch?peakIndex(frames):-1
  let open=0,failureIndex=-1
  for(const [index,frame] of frames.entries()){
   open=Math.max(open,frame.kt)
   if(failureIndex===-1&&rowFails(l,w,frame))failureIndex=index
   const failed=failureIndex!==-1
-  for(const t of frameImpact(a,l,w,frame,g,failed).tree){
+  const obs=patch&&!frame.burst&&index===peakAt?{...frame,burst:true}:frame
+  for(const t of frameImpact(a,l,w,obs,g,failed).tree){
    const {id,kt,height,edge,distance,rowPct,canopyPct,blocker}=t
+   if(patch){
+    patch.basePeaks[id]=Math.max(patch.basePeaks[id],t.base)
+    if(index===peakAt)patch.atPeak[id]=t.base
+   }
    if(!worst[id]||kt>peaks[id]){
     peaks[id]=kt
     worst[id]={index,from:frame.from,open:frame.kt,kt,height,edge,distance,rowPct,canopyPct,blocker,failed}
+    if(patch)Object.assign(worst[id],{boost:t.boost,weakening:localWet(w,id)})
    }
    if(w.auto&&crossing[id]===-1&&(w.auto.seed?sampleTree(kt,w,id).kind==='lost':kt>=w.auto.limit))crossing[id]=index
    // The strongest no-row wind can occur at a different time or bearing.
-   noRow[id]=Math.max(noRow[id],frame.kt*(1-canopyPct/100))
+   noRow[id]=Math.max(noRow[id],frame.kt*(1+t.boost)*(1-canopyPct/100))
   }
  }
  // A fresh-event preview, before any grower overrides. A full crop loss
@@ -271,7 +293,7 @@ export function eventImpact(a,l,w,frames=sampleSeries(w),g=visit(a,l,animals()))
  const lost=costs.reduce((a,b)=>a+b,0)
  const base=a.potential??a.base??a.lb
  const bare=w.auto?noRow.reduce((sum,kt,id)=>sum+cost(kt,id),0):base*lossFraction(open,w)
- return {open,peaks,costs,lost,bare,remaining:base-lost,worst,crossing,failureIndex}
+ return {open,peaks,costs,lost,bare,remaining:base-lost,worst,crossing,failureIndex,...patch}
 }
 
 // Applied plans have adjusted tree yields, while the independent comparison
@@ -387,6 +409,8 @@ export function results(d,profile=null){
   'auto_lost_trees','auto_lost_cells','effective_lost_trees','effective_lost_cells','effective_gaps','effective_replacements','effective_replacement_cells')
  const risks=w.auto?.seed&&w.apply?series.map(rows=>riskSummary(rows,w,d.settings)):null
  if(w.auto?.seed)raw[0].push('storm_run','severe_midpoint_kt','replacement_given_severe_pct','expected_trees_lost','expected_damaged_survivors','chance_any_loss_pct','lost_count_p10','lost_count_p90','expected_ten_year_lb')
+ const patches=patchField(w)
+ if(patches)raw[0].push('gust_center','wet_center','radius_m','max_gust_boost_pct','max_anchorage_loss_pct','run_gust_boost_pct','run_anchorage_loss_pct','shared_chance_3plus_lost_pct','independent_chance_3plus_lost_pct','highest_risk_pair_within_10m','shared_pair_lost_pct','independent_pair_lost_pct')
  // Precise pin coordinates belong only to the user's local plan.
  const location=w.event<2?sites[w.station].id:w.event===3?'custom':
   w.event>=4?'Pinned site - archived WRF model ~6 km - no gusts':pointFor(w).lat+'N '+(-pointFor(w).lon)+'W'
@@ -418,6 +442,12 @@ export function results(d,profile=null){
    if(w.auto.seed){
     const s=risks?.[i]
     r.push(w.auto.seed,w.auto.midpoint,w.auto.replace,s?.lost.toFixed(4),s?.damaged.toFixed(4),s?(100*s.any).toFixed(3):'',s?.low,s?.high,s?.total.toFixed(2))
+    if(patches){
+     const {gust,wet}=patches,p=w.auto.patches
+     r.push(gust.label,wet.label,p.radius,p.gust,p.wet,(gust.strength*100).toFixed(2),(wet.strength*100).toFixed(2),
+      s?(100*s.three).toFixed(4):'',s?(100*s.independentThree).toFixed(4):'',s?.pair?.name??'',
+      s?.pair?(100*s.pair.joint).toFixed(4):'',s?.pair?(100*s.pair.independent).toFixed(4):'')
+    }
    }
   }
  }))

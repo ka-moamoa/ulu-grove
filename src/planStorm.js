@@ -7,6 +7,7 @@ import {markersFor} from './treeCare.js'
 import {autoFields,autoOptions,syncAuto,readAuto,treeSummary} from './windScenario.js'
 import {riskReport} from './riskUI.js'
 import {riskSummary} from './riskSummary.js'
+import {bindPatches,patchKey,patchReport} from './patchUI.js'
 
 const $=id=>document.getElementById(id)
 const fmt=(n,d=1)=>n.toLocaleString('en-US',{maximumFractionDigits:d})
@@ -19,6 +20,8 @@ const label=w=>w.event>=4?(w.event===4?'Iselle':'Hone')+' · WRF · '+near(w.pin
  (w.event===0?'Iselle':'Hone')+' · '+sites[w.station].name
 const zeros=Array(48).fill(0)
 const set=(id,v)=>{const el=$(id);if(el&&el.textContent!==v)el.textContent=v}
+// Compare with open air at the same squares, including the gust there.
+const shelterPct=(hit,peak)=>100*hit.tree.reduce((sum,t)=>sum+1-t.kt/(peak.kt*(1+t.boost)),0)/hit.tree.length
 
 export function planDialog(state,title,button){
  const {weather:w,layouts}=state.field
@@ -77,14 +80,15 @@ export function bindPlan(state,apply){
    const summary=w.auto?`${n} lost · ${hurt} damaged · ${a.trees-n-hurt} unaffected`+(expected?' · Mean lost '+fmt(expected.lost,2):''):'Manual loss only'
    set('outcome'+i,summary+(a.storm.failureIndex>=0?' · Row failed':'')+(manual?' · '+manual+' overrides':''))
    const tops=hit.tree.map(t=>treeHeight(a.details[t.id]))
-   const mean=hit.tree.reduce((n,t)=>n+t.kt,0)/hit.tree.length
-   let hint=!peak.kt?'Calm at peak':hit.hit+' of '+a.trees+' in lee · '+fmt((1-mean/peak.kt)*100)+'% mean wind reduction'
+   const reduction=peak.kt&&hit.tree.length?shelterPct(hit,peak):0
+   let hint=!peak.kt?'Calm at peak':hit.hit+' of '+a.trees+' in lee · '+fmt(reduction)+'% mean wind reduction'
    if(!a.trees)hint='No trees planted yet'
-   else if(!l.edges.some(Boolean))hint=a.trees+' trees · No windbreak'+(w.auto&&peak.kt?' · '+fmt(100*(1-mean/peak.kt))+'% canopy shelter':'')
+   else if(!l.edges.some(Boolean))hint=a.trees+' trees · No windbreak'+(w.auto&&peak.kt?' · '+fmt(reduction)+'% canopy shelter':'')
    else if(a.storm.failureIndex<0&&l.height<=Math.min(...tops))hint=`Treetops reach ${fmt(Math.min(...tops))} m or higher. Try a taller row.`
    set('shelter'+i,`Year ${w.apply} · ${hint}`)
   }
  }
+ bindPatches(form,update)
  $('advanceSeed').onclick=()=>{
   const seed=form.elements.namedItem('seed')
   seed.value=seed.valueAsNumber%999999+1||1
@@ -110,7 +114,8 @@ export function compareMarkup(ic){
   <div class="planViewport" id="planView${i}"></div>
  </div>`).join('')}</div>
  <div class="planBanner">
-  <button data-action="planstorm" id="stormSource">${ic('wind')}<span id="planSource"></span></button>
+  <div class="planEvent"><button data-action="planstorm" id="stormSource">${ic('wind')}<span id="planSource"></span></button>
+   <div class="patchKey" id="patchLegend" hidden></div></div>
   <div><strong id="planStatus"></strong><small id="planNote"></small></div>
   <div class="planReplays"><button data-action="replayplanned" class="btn">${ic('play')}<span>Replay storm</span></button>
   <button id="nextRun" data-action="nextrun" class="btn" hidden title="Same wind, different tree responses">Next run</button></div>
@@ -130,7 +135,8 @@ export function plannedFrame(sim,year,phase,progress){
  const damage=storm?.damage||rows.map((r,i)=>r.damage.map((v,k)=>year<sim.year?0:v+(next[i].damage[k]-v)*phase))
  const felled=storm?.felled??rows.map(r=>year===sim.year?r.outcomes.map(o=>Number(!!o?.lost)):zeros)
  const rowFall=storm?.rowFall??sim.rows.map(r=>Number(year>=sim.year&&r[sim.year-1].storm.failureIndex>=0))
- return {storm,rows,next,damage,phase,progress,felled,rowFall,fallFrom:storm?.fallFrom??sim.fallFrom,markers:markersFor(sim,year,storm,progress),from:storm?.from??sim.peak.from??0,
+ const patches=sim.patches&&year===sim.year?{...sim.patches,from:sim.peak.from,pulse:storm?.pulse??0,active:!!storm}:null
+ return {storm,rows,next,damage,phase,progress,felled,rowFall,patches,fallFrom:storm?.fallFrom??sim.fallFrom,markers:markersFor(sim,year,storm,progress),from:storm?.from??sim.peak.from??0,
   kt:storm?.kt??0,peak:sim.peak.kt,seconds:(progress??0)*stormMs/1000,
   wind:storm?.wind||[zeros,zeros],stormYear:sim.year,recoveryYears:sim.years}
 }
@@ -149,11 +155,17 @@ export function paintStorm(sim,frame,mode,plan,paired){
  if(paired){
   const hideRun=!rule?.seed
   if($('nextRun').hidden!==hideRun)$('nextRun').hidden=hideRun
+  const key=$('patchLegend')
+  if(key.hidden!==!sim.patches)key.hidden=!sim.patches
+  if(sim.patches&&key.field!==sim.patches){
+   key.field=sim.patches
+   key.innerHTML=patchKey(sim.patches)
+  }
   set('planSource',source)
   set('planStatus',`Year ${year} · ${status}`)
   const note=storm&&storm.utc!=null?hst(storm.utc):age<0?'Peak '+wind(sim.peak.kt,sim.peak.from):
    'No-storm harvest · A '+lbs(rows[0].base)+' / B '+lbs(rows[1].base)
-  set('planNote',note)
+  set('planNote',storm?.pulse>0?'Local gust · '+fmt(storm.kt*(1+sim.patches.gust.strength*(storm.utc==null?storm.pulse:1)))+' kt at '+sim.patches.gust.label+' before shelter':note)
   $('planProgress').style.transform='scaleX('+(progress??0)+')'
   for(const [i,l] of sim.field.layouts.entries()){
    const r=rows[i]
@@ -194,12 +206,12 @@ export function stormReport(sim){
  const mean=i=>hits[i].tree.reduce((s,t)=>s+t.kt,0)/hits[i].tree.length
  const outcomes=rows.map(r=>r[year-1].outcomes.filter(Boolean))
  const line=(label,fn)=>`<tr><td>${label}</td>${rows.map((r,i)=>`<td class="${i?'b':'a'}">${fn(r,i)}</td>`).join('')}</tr>`
- return `<section id="sharedReport">${riskReport(sim)}<h3>Shared storm · Year ${year}${weather.auto?.seed?' · Run '+weather.auto.seed:''}</h3>
+ return `<section id="sharedReport">${patchReport(sim)}${riskReport(sim)}<h3>Shared storm · Year ${year}${weather.auto?.seed?' · Run '+weather.auto.seed:''}</h3>
  <p>${label(weather)} · Peak ${wind(sim.peak.kt,sim.peak.from)}<br>Each layout is compared with its own harvest without this storm.</p>
  <table><thead><tr><th>Impact</th><th class="a">A</th><th class="b">B</th></tr></thead><tbody>
  ${line('Trees when the storm hits',r=>r[year-1].trees)}
  ${line('Mean crown wind at peak',(_,i)=>hits[i].tree.length?fmt(mean(i))+' kt':'—')}
- ${line('Mean speed reduction',(_,i)=>hits[i].tree.length&&sim.peak.kt?pct(100*(1-mean(i)/sim.peak.kt)):'—')}
+ ${line('Mean speed reduction',(_,i)=>hits[i].tree.length&&sim.peak.kt?pct(shelterPct(hits[i],sim.peak)):'—')}
  ${weather.auto?line(weather.auto.seed?'Lost before overrides':'Reached loss threshold',(_,i)=>outcomes[i].filter(t=>t.autoLost).length)+line('Windbreak', (r,i)=>!sim.field.layouts[i].edges.some(Boolean)?'None':r[year-1].storm.failureIndex>=0?'Failed':'Standing'):''}
  ${line('Trees lost',(_,i)=>outcomes[i].filter(t=>t.lost).length)}
  ${line('Damaged survivors',r=>r[year-1].outcomes.filter((o,id)=>o&&!o.lost&&r[year-1].damage[id]>0).length)}

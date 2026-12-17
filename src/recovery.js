@@ -1,13 +1,20 @@
 // Storm replay for the grower's two plans and the separate paired trial.
 // Both read the saved state and return independent wind traces.
 import {cells,run} from './model.js'
-import {fallSpeed} from './stormRisk.js'
+import {fallSpeed,patchField} from './stormRisk.js'
 import {applyRecovery,compass,cropShock,eventImpact,eventName,frameImpact,lengths,lossFraction,peakIndex,pointFor,project,restore,sampleSeries,sites,stormPenalty,visit} from './fieldwork.js'
 
 const zeros=()=>Array(cells.length).fill(0)
 const rampFor=n=>n===1?.22:.08
-const sampleStart=(i,n)=>rampFor(n)+(1-2*rampFor(n))*i/n
+// Give a short archived peak extra screen time to make the localized
+// burst visible. Its weight in the damage calculation stays unchanged.
+const sampleStart=(i,n,hold=-1)=>{
+ const extra=hold>=0?.22:0
+ return rampFor(n)+(1-2*rampFor(n)-extra)*i/n+(i>hold?extra:0)
+}
 const ease=v=>{const t=Math.max(0,Math.min(1,v));return t*t*(3-2*t)}
+const pulseStart=.29,pulsePeak=.49
+const pulseAt=t=>ease((t-pulseStart)/(pulsePeak-pulseStart))*ease((.79-t)/.19)
 
 function windTrace(a,layout,weather,frames,grazing){
  // Prefix maxima make seeking repeatable in both directions, independent
@@ -26,10 +33,11 @@ function windTrace(a,layout,weather,frames,grazing){
 // A scheduled storm uses the model's exact local failure samples. The
 // first sample eases in from calm, so invert that easing for crossings
 // inside the entrance ramp (including a single custom wind).
-function scheduledTrace(a,layout,w,frames,peak){
+function scheduledTrace(a,layout,w,frames,peak,hold){
  const ramp=rampFor(frames.length)
- const start=i=>sampleStart(i,frames.length)
- const rising=ratio=>ramp*(.5-Math.sin(Math.asin(1-2*Math.min(1,ratio))/3))
+ const start=i=>sampleStart(i,frames.length,hold)
+ const inverse=ratio=>.5-Math.sin(Math.asin(1-2*Math.min(1,ratio))/3)
+ const rising=ratio=>ramp*inverse(ratio)
  const failure=a.storm.failureIndex??-1
  const failAt=failure<0?null:failure===0?rising(w.auto.fail/frames[0].kt):start(failure)
  const sample=(obs,weather,failed)=>{
@@ -39,7 +47,10 @@ function scheduledTrace(a,layout,w,frames,peak){
  }
  // A row that fails partway through the first ramp still attenuates the
  // wind until the unmodified speed actually reaches the failure setting.
- const intact=failure===0?sample(frames[0],{...w,auto:{...w.auto,fail:0}},false):null
+ const pulse=frames.length===1&&w.auto?.patches?.gust>0
+ const first=pulse?{...frames[0],burst:false}:frames[0]
+ const baseline=pulse?sample(first,w,failure===0):null
+ const intact=failure===0?sample(first,{...w,auto:{...w.auto,fail:0}},false):null
  const highest=zeros()
  const trace=frames.map((obs,i)=>{
   const wind=sample(obs,w,failure>=0&&i>=failure)
@@ -59,15 +70,17 @@ function scheduledTrace(a,layout,w,frames,peak){
   let at=start(i)
   if(automatic&&i===0){
    const limit=fallSpeed(w,id)
-   at=rising(limit/trace[0].wind[id])
-   if(intact){
+   const v=baseline?.[id]??trace[0].wind[id]
+   if(baseline&&limit>v){
+    at=pulseStart+(pulsePeak-pulseStart)*inverse((limit-v)/(trace[0].wind[id]-v))
+   }else if(intact){
     const before=intact[id]>=limit?rising(limit/intact[id]):Infinity
-    at=Math.min(before,Math.max(at,failAt))
-   }
+    at=Math.min(before,Math.max(rising(limit/v),failAt))
+   }else at=rising(limit/v)
   }
   falls.push({id,at,automatic})
  }
- return {trace,fallFrom,falls,failAt,intact}
+ return {trace,fallFrom,falls,failAt,intact,baseline}
 }
 
 // Both real layouts experience the same event. Their ages, plantings and
@@ -78,9 +91,10 @@ export function plannedStorm(d,data){
  const weather=field.weather,year=weather.apply,years=weather.recovery??1
  const rows=data??project(d)
  const frames=sampleSeries(weather),index=peakIndex(frames)
- const sides=rows.map((series,i)=>scheduledTrace(series[year-1],field.layouts[i],weather,frames,index))
+ const hold=frames.length>1&&weather.auto?.patches?.gust>0?index:-1
+ const sides=rows.map((series,i)=>scheduledTrace(series[year-1],field.layouts[i],weather,frames,index,hold))
  const trace=sides.map(s=>s.trace),fallFrom=sides.map(s=>s.fallFrom)
- return {year,years,field,settings,weather,frames,peakIndex:index,peak:frames[index],rows,trace,fallFrom,sides}
+ return {year,years,field,settings,weather,frames,peakIndex:index,peak:frames[index],rows,trace,fallFrom,sides,hold,patches:patchField(weather)}
 }
 
 export function experiment(state,plan,opts={}){
@@ -127,8 +141,9 @@ export function passage(sim,p){
  // Compare against the same boundaries used for failures. Inverting the
  // sample clock and flooring it can select the previous report at a join.
  let index=0
- while(index+1<n&&t>=sampleStart(index+1,n))index++
+ while(index+1<n&&t>=sampleStart(index+1,n,sim.hold))index++
  const obs=sim.frames[index],wind=[],damage=[],lb=[]
+ const pulse=obs.burst&&obs.kt>0&&sim.patches?.gust.strength?(n===1?pulseAt(t):envelope):0
  const felled=[zeros(),zeros()],rowFall=[0,0],failed=[false,false]
  // Keep even a last-sample failure on screen long enough to settle.
  const collapse=at=>ease((t-at)/Math.min(.19,.98-at))
@@ -139,9 +154,10 @@ export function passage(sim,p){
    failed[side]=true
    rowFall[side]=collapse(seq.failAt)
   }
-  const speed=seq?.intact&&!failed[side]?seq.intact:sample.wind
+  const speed=seq?.intact&&!failed[side]?seq.intact:seq?.baseline?
+   seq.baseline.map((v,id)=>v+(sample.wind[id]-v)*pulse):sample.wind
   const current=speed.map(v=>v*envelope)
-  const loss=t<ramp?current.map((v,id)=>cropShock(v,sim.weather,id)):sample.damage.slice()
+  const loss=t<ramp||seq?.baseline&&t<pulsePeak?current.map((v,id)=>cropShock(v,sim.weather,id)):sample.damage.slice()
   if(seq)for(const {id,at,automatic} of seq.falls){
    if(t<at)continue
    felled[side][id]=collapse(at)
@@ -152,7 +168,7 @@ export function passage(sim,p){
   damage.push(loss)
   lb.push(a.base-stormPenalty(a,loss))
  }
- return {index,utc:obs.utc,gust:obs.gust,envelope,kt:obs.kt*envelope,from:obs.from,wind,damage,lb,
+ return {index,utc:obs.utc,gust:obs.gust,envelope,kt:obs.kt*envelope,from:obs.from,wind,damage,lb,pulse,
   felled,rowFall,failed,fallFrom:sim.fallFrom?.map(a=>a.slice())??[zeros(),zeros()]}
 }
 

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {cells} from './model.js'
 import {random} from './land.js'
+import {patchView} from './patchView.js'
 
 const clamp=t=>Math.max(0,Math.min(1,t))
 const smooth=t=>clamp(t)**2*(3-2*clamp(t))
@@ -124,6 +125,7 @@ function litter(root,fruit){
 
 export function squall(surface,roots,scene,sun,sky,layers){
  const rainAt=rain(surface)
+ const patches=patchView(surface)
  const debris=roots.map(root=>[litter(root,false),litter(root,true)])
  const lawn=surface.children.find(n=>n.material?.map?.isCanvasTexture)
  const initial=color(0xffebc3),cloud=color(0xadccdf),mist=color(0x93a8b5)
@@ -160,6 +162,7 @@ export function squall(surface,roots,scene,sun,sky,layers){
  }
  function clear(){
   light(0);rainAt(0,0,0,0)
+  patches(null)
   for(const side of debris)for(const pieces of side){pieces.begin();pieces.finish()}
  }
  function update(state,models,level,reduced,year,mode){
@@ -175,6 +178,7 @@ export function squall(surface,roots,scene,sun,sky,layers){
   const mood=state.displayForce!=null?force:state.peak?onset*(.32+.68*clamp(kt/peak)):0
   light(mood,mode==='storms')
   rainAt(reduced?0:t,mood,dx,dz)
+  patches(state.patches,t,reduced)
   const gust=reduced?0:Math.sin(t*5)+.46*Math.sin(t*11.7)
   const lean=force*(.155+.029*gust)
   layers.bend(dx*lean,dz*lean,state.rowFall)
@@ -187,7 +191,8 @@ export function squall(surface,roots,scene,sun,sky,layers){
     if(!m.g.visible||m.kind!=='ulu')continue
     const fall=clamp(state.felled?.[j]?.[id]??0)
     const loss=Math.max(fall,clamp(damage?.[j]?.[id]??0))
-    const local=onset*(state.displayForce??clamp((wind?.[j]?.[id]??kt)/peak))
+    // Allow a localized gust to bend a crown beyond the regional peak.
+    const local=onset*(state.displayForce??Math.min(state.patches?1.35:1,(wind?.[j]?.[id]??kt)/peak))
     const shake=reduced?0:Math.sin(t*7.1+id*2.2)+.44*Math.cos(13.7*t+id)
     const flex=(.26+.045*gust+.035*shake)*local**1.45
     m.body.matrixAutoUpdate=false
